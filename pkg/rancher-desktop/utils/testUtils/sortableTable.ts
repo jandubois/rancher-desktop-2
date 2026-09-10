@@ -12,6 +12,8 @@ import { createStore } from 'vuex';
 
 import { t } from './translations';
 
+import { getters as prefsGetters } from '@pkg/store/prefs';
+
 /**
  * The `global` mount options shared by the specs that render a SortableTable,
  * plus any extra mocks.
@@ -32,6 +34,8 @@ export function sortableTableGlobal(mocks: Record<string, unknown> = {}) {
       $store: {
         getters:  {
           'i18n/t':                                    t,
+          // The real getter over an empty state, so every preference has its default.
+          'prefs/get':                                 prefsGetters.get({ data: {} }),
           'resource-fetch/isTooManyItemsToAutoUpdate': false,
           'resource-fetch/manualRefreshIsLoading':     false,
         },

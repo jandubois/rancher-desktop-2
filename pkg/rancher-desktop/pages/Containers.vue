@@ -17,7 +17,6 @@
       no-rows-key="containers.sortableTables.noRows"
       :row-actions="true"
       :paging="true"
-      :rows-per-page="10"
       :loading="containers === null"
       :groupings="groupings"
       default-group-by="group:projectGroup"
