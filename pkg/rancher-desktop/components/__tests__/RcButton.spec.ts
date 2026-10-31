@@ -3,6 +3,17 @@ import { mount, RouterLinkStub } from '@vue/test-utils';
 
 import RcButton from '../RcButton.vue';
 
+/** Mount the button with the given props, and expect it to warn that `name` is deprecated. */
+function mountDeprecated(props: Record<string, unknown>, name: string) {
+  const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
+  const wrapper = mount(RcButton, { props });
+
+  expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining(`The "${ name }"`));
+  warnSpy.mockRestore();
+
+  return wrapper;
+}
+
 describe('rcButton.vue', () => {
   it('renders with default variant', () => {
     const wrapper = mount(RcButton);
@@ -13,45 +24,35 @@ describe('rcButton.vue', () => {
   });
 
   it('applies correct variant', () => {
-    const wrapper = mount(RcButton, { props: { primary: true } });
+    const wrapper = mountDeprecated({ primary: true }, 'primary');
     const button = wrapper.find('button');
 
     expect(button.classes()).toContain('variant-primary');
   });
 
   it('defaults to primary variant if multiple variants are provided', () => {
-    const wrapper = mount(
-      RcButton,
-      {
-        props: {
-          primary:   true,
-          secondary: true,
-          tertiary:  true,
-        },
-      },
-    );
+    const wrapper = mountDeprecated({
+      primary:   true,
+      secondary: true,
+      tertiary:  true,
+    }, 'primary');
     const button = wrapper.find('button');
 
     expect(button.classes()).toContain('variant-primary');
   });
 
   it('defaults to secondary variant if both secondary and tertiary variants are provided', () => {
-    const wrapper = mount(
-      RcButton,
-      {
-        props: {
-          secondary: true,
-          tertiary:  true,
-        },
-      },
-    );
+    const wrapper = mountDeprecated({
+      secondary: true,
+      tertiary:  true,
+    }, 'secondary');
     const button = wrapper.find('button');
 
     expect(button.classes()).toContain('variant-secondary');
   });
 
   it('applies correct size class', () => {
-    const wrapper = mount(RcButton, { props: { small: true } });
+    const wrapper = mountDeprecated({ small: true }, 'small');
     const button = wrapper.find('button');
 
     expect(button.classes()).toContain('btn-sm');
@@ -91,7 +92,7 @@ describe('rcButton.vue', () => {
   });
 
   it('applies ghost button styles correctly', () => {
-    const wrapper = mount(RcButton, { props: { ghost: true } });
+    const wrapper = mountDeprecated({ ghost: true }, 'ghost');
     const button = wrapper.find('button');
 
     expect(button.classes()).toContain('variant-ghost');
@@ -127,7 +128,7 @@ describe('rcButton.vue', () => {
     });
 
     it('applies variant-multi-action class when variant="multiAction"', () => {
-      const wrapper = mount(RcButton, { props: { variant: 'multiAction' } });
+      const wrapper = mountDeprecated({ variant: 'multiAction' }, 'multiAction');
       const button = wrapper.find('button');
 
       expect(button.classes()).toContain('variant-multi-action');

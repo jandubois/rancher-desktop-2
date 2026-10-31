@@ -7,6 +7,7 @@
  */
 
 import { jest } from '@jest/globals';
+import { Dropdown } from 'floating-vue';
 
 import { t } from './translations';
 
@@ -16,6 +17,7 @@ import { t } from './translations';
  */
 export function sortableTableGlobal(mocks: Record<string, unknown> = {}) {
   return {
+    components: { VDropdown: Dropdown },
     directives: {
       'clean-html':      {},
       'clean-tooltip':   {},
