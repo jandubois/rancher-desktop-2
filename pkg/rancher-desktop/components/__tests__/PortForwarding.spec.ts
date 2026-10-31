@@ -2,31 +2,39 @@
 // SPDX-FileCopyrightText: SUSE LLC
 // SPDX-FileCopyrightText: The Rancher Desktop Authors
 
-import { mount, shallowMount } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
 import { defineComponent, h } from 'vue';
 
-import PortForwarding from '@pkg/components/PortForwarding.vue';
+import { headerFieldId } from '@pkg/utils/table-views/fields';
+import mockModules from '@pkg/utils/testUtils/mockModules';
 import { switchableT } from '@pkg/utils/testUtils/translations';
 
-// Replaces SortableTable and renders only the listen port cell of each row.
-const TableStub = defineComponent({
-  props: { rows: { type: Array, default: () => [] } },
+// Renders only the listen port cell of each row.
+const viewTableStub = defineComponent({
+  name:  'ViewTable',
+  props: {
+    coreColumns: { type: Array, default: () => [] },
+    headers:     { type: Array, default: () => [] },
+    rows:        { type: Array, default: () => [] },
+  },
   setup(props, { slots }) {
-    return () => h('div', props.rows.map(row => slots['col:listenPort']?.({ row })));
+    return () => h('table', props.rows.map(row => slots['col:listenPort']?.({ row })));
   },
 });
+
+mockModules({ '@pkg/components/TableViews/ViewTable.vue': viewTableStub });
+
+const { default: PortForwarding } = await import('@pkg/components/PortForwarding.vue');
 
 describe('PortForwarding', () => {
   it('focuses the listen port field of the row being edited', () => {
     const service = {
       namespace: 'default', name: 'web', port: 80, listenPort: 8080,
     };
-    const wrapper = mount(PortForwarding, {
+    const wrapper = mount(PortForwarding as any, {
       attachTo: document.body,
-      global:   {
-        mocks: { t: (key: string) => key }, stubs: { SortableTable: TableStub }, directives: { tooltip: {} },
-      },
-      props: { services: [service], serviceBeingEdited: service },
+      global:   { mocks: { t: (key: string) => key }, directives: { tooltip: {} } },
+      props:    { services: [service], serviceBeingEdited: service },
     });
 
     expect(document.activeElement).toBe(wrapper.find('input').element);
@@ -35,13 +43,25 @@ describe('PortForwarding', () => {
 
   it('translates its headers after a locale switch', async() => {
     const { t, switchLocale } = switchableT();
-    const wrapper = shallowMount(PortForwarding, {
+    const wrapper = mount(PortForwarding as any, {
       global: { mocks: { t } },
       props:  { services: [] },
     });
 
     await switchLocale();
-    expect(wrapper.getComponent({ name: 'SortableTable' }).props('headers'))
+    expect(wrapper.getComponent(viewTableStub).props('headers'))
       .toContainEqual(expect.objectContaining({ label: t('portForwarding.manage.table.header.listenPort') }));
+  });
+
+  it('keeps the listen port column, which holds the only input for a forward', () => {
+    const wrapper = mount(PortForwarding as any, {
+      props:  { services: [] },
+      global: { mocks: { t: (key: string) => key } },
+    });
+    const table = wrapper.getComponent(viewTableStub);
+    const headers = table.props('headers') as { name: string }[];
+    const listenPort = headers.find(header => header.name === 'listenPort')!;
+
+    expect(table.props('coreColumns')).toContain(headerFieldId(listenPort));
   });
 });

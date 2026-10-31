@@ -31,6 +31,16 @@ mockModules({
 
 const { default: Images } = await import('@pkg/components/Images.vue');
 
+describe('Images size column', () => {
+  it('gives the size that the cell shows', () => {
+    const { sizeFormatter } = (Images as any).data.call({ t });
+    const headers = (Images as any).computed.headers.call({ t, sizeFormatter });
+    const size = headers.find((header: { name: string }) => header.name === 'size');
+
+    expect(size.value({ size: 1536 })).toBe(sizeFormatter.format(1536));
+  });
+});
+
 describe('Images deleteImages', () => {
   const deleteButton = 0;
   const cancelButton = 1;
@@ -91,13 +101,13 @@ describe('Images headers', () => {
       global: {
         directives: { tooltip: {} },
         mocks:      { t: tt },
-        stubs:      { SortableTable: true },
+        stubs:      { ViewTable: true },
       },
       props: { images: [], imageNamespaces: [] },
     });
 
     await switchLocale();
-    expect(wrapper.getComponent({ name: 'SortableTable' }).props('headers'))
+    expect(wrapper.getComponent({ name: 'ViewTable' }).props('headers'))
       .toContainEqual(expect.objectContaining({ label: tt('images.manager.table.header.imageId') }));
   });
 });
