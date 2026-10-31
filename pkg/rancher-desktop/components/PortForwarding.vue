@@ -12,7 +12,9 @@
     >
       {{ errorMessage }}
     </Banner>
-    <SortableTable
+    <ViewTable
+      table-id="portForwarding"
+      :core-columns="['listenport']"
       :headers="headers"
       :rows="rows"
       no-rows-key="portForwarding.sortableTables.noRows"
@@ -93,7 +95,7 @@
           </button>
         </div>
       </template>
-    </SortableTable>
+    </ViewTable>
   </div>
 </template>
 
@@ -102,7 +104,7 @@ import { defineComponent } from 'vue';
 
 import Banner from '@pkg/components/Banner.vue';
 import RdInput from '@pkg/components/RdInput.vue';
-import SortableTable from '@pkg/components/SortableTable/index.vue';
+import ViewTable from '@pkg/components/TableViews/ViewTable.vue';
 import Checkbox from '@pkg/components/form/Checkbox.vue';
 
 import type { PropType } from 'vue';
@@ -110,7 +112,7 @@ import type { PropType } from 'vue';
 export default defineComponent({
   name:       'port-forwarding',
   components: {
-    SortableTable, Checkbox, Banner, RdInput,
+    ViewTable, Checkbox, Banner, RdInput,
   },
   directives: {
     focus: {
