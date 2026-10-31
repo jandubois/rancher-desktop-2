@@ -77,6 +77,9 @@ An upstream `<name>.test.ts` is `__tests__/<name>.spec.ts` next to our copy.
   the deprecation, and keeps the warning out of the test output.
 - **`unsupportedFields`** stays in `TableViewControls.vue` though nothing sets
   it, so that a merge there stays simple.
+- **View menu values:** `TableViewControls.vue` gives `.menu-nav-value`
+  `--dropdown-hover-text` on a highlighted row, because `--muted` is
+  unreadable on our `--dropdown-hover-bg`.
 
 ## Left out
 
