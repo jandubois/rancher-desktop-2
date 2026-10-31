@@ -96,13 +96,14 @@ export default {
     },
 
     groupBy: {
-      // Field to group rows by, row[groupBy] must be something that can be a map key
-      type:    String,
+      // Field to group rows by, row[groupBy] must be something that can be a map key. Or a function
+      // that takes the row and returns that key
+      type:    [String, Function],
       default: null,
     },
     groupRef: {
       // Object to provide as the reference for rendering the grouping row
-      type:    String,
+      type:    [String, Function],
       default: null,
     },
     groupSort: {
@@ -267,6 +268,25 @@ export default {
     noDataKey: {
       type:    String,
       default: 'sortableTable.noData', // i18n-uses sortableTable.noData
+    },
+
+    /**
+     * The rows are already filtered by a query that this table doesn't know about, so having none
+     * means that nothing matched rather than there being nothing to show
+     */
+    queried: {
+      type:    Boolean,
+      default: false,
+    },
+
+    /**
+     * Lays the header out for the table views toolbar. The bulk actions, or the `header-left` slot that
+     * replaces them, share a top row with the `header-middle` slot, and the `header-right` slot gets a
+     * full-width row under it.
+     */
+    tableViewsLayout: {
+      type:    Boolean,
+      default: false,
     },
 
     /**
@@ -499,6 +519,12 @@ export default {
       return this.$store.getters['activeNamespaceCache'];
     },
 
+    tableViewsTopRowEmpty() {
+      // Upstream moves the bulk actions to a menu in the filter row, but ours stay in the top row, so they
+      // keep it from being empty.
+      return this.tableViewsLayout && !this.tableActions && !this.$slots['header-left'] && !this.$slots['header-middle'];
+    },
+
     initialLoad() {
       return !!(!this.isLoading && !this._didinit && this.rows?.length);
     },
@@ -537,7 +563,7 @@ export default {
     },
 
     noResults() {
-      return !!this.searchQuery && this.pagedRows.length === 0;
+      return (!!this.searchQuery || this.queried) && this.pagedRows.length === 0;
     },
 
     noRows() {
@@ -1006,7 +1032,7 @@ export default {
       <div
         v-if="showHeaderRow"
         class="fixed-header-actions"
-        :class="{ button: !!$slots['header-button'], 'advanced-filtering': hasAdvancedFiltering }"
+        :class="{ button: !!$slots['header-button'], 'advanced-filtering': hasAdvancedFiltering, 'table-views-layout': tableViewsLayout, 'no-top-row': tableViewsTopRowEmpty }"
       >
         <div
           :class="bulkActionsClass"
@@ -2034,6 +2060,64 @@ export default {
           .button-divider {
             border-color: var(--disabled-text);
           }
+        }
+      }
+    }
+
+    // Table views mode: the bulk actions and the middle cell on top, then the filter row across the full width
+    &.table-views-layout {
+      // The bulk cell takes the free space. `protectedUpdateHiddenBulkActions` measures the cell while the
+      // buttons are still hidden, so a cell sized to its content would be too narrow for any of them, and
+      // every button would go into the overflow menu.
+      grid-template-columns: [bulk] minmax(0, 1fr) [middle] auto;
+      grid-template-areas:
+        "bulk   middle"
+        "filter filter";
+      align-items: center;
+      // With the filter row's 8px top margin, the space above the filter row is 24px, as is the padding below it
+      row-gap: 16px;
+      padding-bottom: 24px;
+
+      &.no-top-row {
+        grid-template-areas: "filter filter";
+
+        .bulk {
+          display: none;
+        }
+      }
+
+      // Upstream fixes the top cells at 32px high. Ours take their content's height, because the bulk buttons
+      // and the pages' `header-middle` controls are taller than that.
+      .bulk {
+        grid-area: bulk;
+      }
+
+      .middle {
+        grid-area: middle;
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+      }
+
+      .search {
+        grid-area: filter;
+        display: flex;
+        align-items: flex-start;
+        align-self: start;
+        // A minimum, top aligned: the filter grows a line underneath for a query problem
+        min-height: 32px;
+        margin-top: 8px;
+        justify-content: flex-start;
+        gap: 10px;
+        max-width: none;
+        width: 100%;
+        margin-left: 0;
+        text-align: left;
+
+        // `.row`'s clearfix pseudo elements would be flex items, adding a gap before the filter
+        &::before,
+        &::after {
+          display: none;
         }
       }
     }
