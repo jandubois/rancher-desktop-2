@@ -7,6 +7,7 @@ import (
 	"context"
 	"crypto/tls"
 	"net"
+	"net/http"
 	"strconv"
 	"testing"
 	"time"
@@ -114,4 +115,33 @@ func TestSharedControllerManagerMarksReadyAfterWebhooks(t *testing.T) {
 	case <-time.After(30 * time.Second):
 		assert.Assert(t, false, "timed out waiting for Start to return")
 	}
+}
+
+// passthroughProbe is a passthrough controller that serves the given endpoints.
+type passthroughProbe struct {
+	name      string
+	endpoints []string
+}
+
+func (c *passthroughProbe) GetName() string { return c.name }
+
+func (c *passthroughProbe) GetAPIGroup() string                                     { return "probe.test" }
+func (c *passthroughProbe) GetCRDData() string                                      { return "" }
+func (c *passthroughProbe) RegisterWithManager(context.Context, ctrl.Manager) error { return nil }
+func (c *passthroughProbe) GetPassthroughEndpoints() []string                       { return c.endpoints }
+func (c *passthroughProbe) GetPassthroughHandler(string) http.Handler               { return nil }
+
+func TestRegisterDiscoveryOmitsPassthroughControllersWithoutEndpoints(t *testing.T) {
+	cfg := testapiserver.Start(t).Config
+
+	scm, err := NewSharedControllerManager("test", cfg, 0, 0)
+	assert.NilError(t, err, "failed to create shared controller manager")
+	assert.NilError(t, scm.RegisterController(&passthroughProbe{name: "serving", endpoints: []string{"logs"}}))
+	assert.NilError(t, scm.RegisterController(&passthroughProbe{name: "idle"}))
+
+	assert.NilError(t, scm.registerDiscovery(t.Context()), "failed to register discovery")
+
+	info, err := scm.discovery.DiscoverControllerManager(t.Context())
+	assert.NilError(t, err, "failed to discover controller manager")
+	assert.DeepEqual(t, info.EnabledPassthroughs, map[string][]string{"serving": {"logs"}})
 }

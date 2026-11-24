@@ -365,7 +365,12 @@ func (scm *SharedControllerManager) registerDiscovery(ctx context.Context) error
 			controllerNames = append(controllerNames, registration.GetName())
 		}
 		if httpController, ok := registration.(base.PassthroughController); ok {
-			passthroughEndpoints[registration.GetName()] = httpController.GetPassthroughEndpoints()
+			// Leave out a controller that doesn't serve any endpoints. A nil
+			// list would reach the GUI as JSON null, and the GUI's
+			// usePassthroughURL throws on a null list.
+			if endpoints := httpController.GetPassthroughEndpoints(); len(endpoints) > 0 {
+				passthroughEndpoints[registration.GetName()] = endpoints
+			}
 		}
 	}
 
