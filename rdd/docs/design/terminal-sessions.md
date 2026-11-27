@@ -1,6 +1,6 @@
 # Terminal Sessions
 
-The GUI shows an interactive shell for a container on its Shell tab. RDD also serves a shell for each Lima VM. RDD runs each shell and owns its session, and the GUI attaches to the session over a WebSocket. So a session outlives the page that opened it. Switching tabs or pages, reloading the window, or restarting the app reattaches to the same shell, with its recent output. A session ends when its shell exits, and that includes the shell dying because its container or VM stopped or was deleted.
+The GUI shows an interactive shell for a container on its Shell tab, and for a Lima VM on a shell page opened from the Virtual Machines page. RDD runs each shell and owns its session, and the GUI attaches to the session over a WebSocket. So a session outlives the page that opened it. Switching tabs or pages, reloading the window, or restarting the app reattaches to the same shell, with its recent output. A session ends when its shell exits, and that includes the shell dying because its container or VM stopped or was deleted.
 
 The terminal in the GUI is xterm.js, a full xterm emulator, so full-screen programs such as `top` and `vim` work. RDD gives each shell a pseudo-terminal (pty) of the terminal's size and passes the bytes through unchanged.
 
@@ -105,6 +105,7 @@ GUI:
 - `TerminalSession.vue` is a terminal component that takes a passthrough endpoint and a target path. It opens the WebSocket, speaks the framing, sends a resize message whenever xterm's fit addon changes the size, splits large input, and shows how the shell ended.
 - A composable shared with `ContainerLogs.vue` sets up xterm.js's theme, font, fit addon and resize observer.
 - The container info page's Shell tab runs the terminal component on `exec`.
+- The Virtual Machines page has a Shell action in the row menu of each running VM, the App's VM included. The action opens a page for the VM, with its name and status in the header and the terminal component on `shell`.
 
 ## Tests
 
