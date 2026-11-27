@@ -70,6 +70,8 @@ const endedMessage = computed((): { key: string; args?: Record<string, unknown> 
     return { key: 'terminalSession.ended.failed', args: { message: ended.value.message } };
   case 'takenOver':
     return { key: 'terminalSession.ended.takenOver' };
+  case 'shellLost':
+    return { key: 'terminalSession.ended.shellLost' };
   default:
     return { key: 'terminalSession.ended.connectionLost' };
   }

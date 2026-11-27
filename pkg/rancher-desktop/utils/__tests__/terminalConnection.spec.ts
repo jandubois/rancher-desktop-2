@@ -103,19 +103,29 @@ describe('TerminalConnection', () => {
     startConnection(socket, new FakeTerminal(), { onEnd });
     socket.emit('open');
     socket.receive(3, '{"status":"Failure","reason":"Conflict"}');
-    socket.emit('close');
+    socket.emit('close', { code: 1000 });
     expect(onEnd).toHaveBeenCalledTimes(1);
     expect(onEnd).toHaveBeenCalledWith(expect.objectContaining({ kind: 'takenOver' }));
   });
 
-  it('reports a close without a status as a lost connection', () => {
+  it('reports a non-1011 close without a status as a lost connection', () => {
     const socket = new FakeSocket();
     const onEnd = jest.fn();
 
     startConnection(socket, new FakeTerminal(), { onEnd });
     socket.emit('open');
-    socket.emit('close');
-    expect(onEnd).toHaveBeenCalledWith(expect.objectContaining({ kind: 'connectionLost' }));
+    socket.emit('close', { code: 1006 });
+    expect(onEnd).toHaveBeenCalledWith(expect.objectContaining({ kind: 'connectionLost', action: 'reattach' }));
+  });
+
+  it('reports a 1011 close without a status as a lost shell', () => {
+    const socket = new FakeSocket();
+    const onEnd = jest.fn();
+
+    startConnection(socket, new FakeTerminal(), { onEnd });
+    socket.emit('open');
+    socket.emit('close', { code: 1011 });
+    expect(onEnd).toHaveBeenCalledWith({ kind: 'shellLost', severity: 'error', action: 'startNewShell' });
   });
 
   it('does not report ready when it is disposed before the replay is written', () => {
@@ -138,7 +148,7 @@ describe('TerminalConnection', () => {
 
     socket.emit('open');
     connection.dispose();
-    socket.emit('close');
+    socket.emit('close', { code: 1000 });
     expect(socket.close).toHaveBeenCalled();
     expect(onEnd).not.toHaveBeenCalled();
   });

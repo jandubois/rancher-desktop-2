@@ -1,5 +1,5 @@
 import {
-  decodeMessage, encodeInput, encodeResize, MAX_INPUT_PAYLOAD, sessionEnd, TerminalChannel,
+  closeEnd, decodeMessage, encodeInput, encodeResize, MAX_INPUT_PAYLOAD, sessionEnd, TerminalChannel,
 } from '../terminalProtocol';
 
 function message(channel: number, payload: string): ArrayBuffer {
@@ -103,8 +103,14 @@ describe('sessionEnd', () => {
       kind: 'failed', message: 'container is not running', severity: 'error', action: 'startNewShell',
     });
   });
+});
 
-  it('reports a connection closed without a status as lost', () => {
-    expect(sessionEnd(undefined)).toEqual({ kind: 'connectionLost', severity: 'error', action: 'reattach' });
+describe('closeEnd', () => {
+  it('reports a 1011 close as a lost shell', () => {
+    expect(closeEnd(1011)).toEqual({ kind: 'shellLost', severity: 'error', action: 'startNewShell' });
+  });
+
+  it('reports any other close as a lost connection', () => {
+    expect(closeEnd(1006)).toEqual({ kind: 'connectionLost', severity: 'error', action: 'reattach' });
   });
 });
