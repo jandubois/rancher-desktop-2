@@ -13,6 +13,8 @@ import (
 	"testing"
 	"text/template"
 
+	"github.com/lima-vm/lima/v2/pkg/limatype"
+	"github.com/lima-vm/lima/v2/pkg/limayaml"
 	"gotest.tools/v3/assert"
 
 	corev1 "k8s.io/api/core/v1"
@@ -623,7 +625,7 @@ func Test_applySpecToTemplate(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			got, err := applySpecToTemplate("", tt.spec, tt.status.KubernetesPort)
+			got, err := applySpecToTemplate("provision:", tt.spec, tt.status.KubernetesPort)
 			assert.NilError(t, err)
 			assert.Assert(t, strings.Contains(got, tt.wantPortLine),
 				"expected output to contain %q, got:\n%s", tt.wantPortLine, got)
@@ -674,7 +676,7 @@ func Test_applySpecToTemplate_VMResources(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			got, err := applySpecToTemplate("base", tt.spec, 0)
+			got, err := applySpecToTemplate("base\nprovision:", tt.spec, 0)
 			assert.NilError(t, err)
 
 			if tt.wantCPUs == "" {
@@ -692,6 +694,88 @@ func Test_applySpecToTemplate_VMResources(t *testing.T) {
 				assert.Assert(t, strings.Contains(got, tt.wantMemory),
 					"expected output to contain %q, got:\n%s", tt.wantMemory, got)
 			}
+		})
+	}
+}
+
+func Test_applySpecToTemplate_NoProvisionKey(t *testing.T) {
+	t.Parallel()
+
+	_, err := applySpecToTemplate("base", v1alpha1.AppSpec{}, 0)
+	assert.ErrorContains(t, err, "provision:")
+}
+
+// readLimaTemplate returns the Unix image list followed by lima-template.yaml,
+// the template that limaTemplateData builds on macOS and Linux.
+func readLimaTemplate(t *testing.T) string {
+	t.Helper()
+	var base strings.Builder
+	for _, name := range []string{"../lima-images-unix.yaml", "../lima-template.yaml"} {
+		data, err := os.ReadFile(name)
+		assert.NilError(t, err)
+		base.Write(data)
+	}
+	return base.String()
+}
+
+// provisionedScript loads a rendered template through Lima as the LimaVM
+// webhook does, and returns the user's script as Lima's template expansion
+// writes it to the guest.
+func provisionedScript(t *testing.T, rendered string) string {
+	t.Helper()
+	y, err := limayaml.Load(t.Context(), []byte(rendered), "")
+	assert.NilError(t, err)
+	assert.NilError(t, limayaml.Validate(y, false))
+
+	var content *string
+	for _, p := range y.Provision {
+		if p.Path != nil && *p.Path == userProvisionScriptPath {
+			assert.Equal(t, p.Mode, limatype.ProvisionModeData)
+			assert.Equal(t, *p.Permissions, "755")
+			content = p.Content
+		}
+	}
+	assert.Assert(t, content != nil, "no provision entry for %s in:\n%s", userProvisionScriptPath, rendered)
+	return *content
+}
+
+// Test_applySpecToTemplate_CRLF renders a template and a script that both have
+// CRLF line endings, and checks that the guest gets the script with LF.
+func Test_applySpecToTemplate_CRLF(t *testing.T) {
+	t.Parallel()
+
+	base := strings.ReplaceAll(readLimaTemplate(t), "\n", "\r\n")
+	spec := v1alpha1.AppSpec{VirtualMachine: v1alpha1.VirtualMachineSpec{ProvisionScript: "echo hi\r\necho there\r\n"}}
+	rendered, err := applySpecToTemplate(base, spec, 0)
+	assert.NilError(t, err)
+	assert.Equal(t, provisionedScript(t, rendered), "echo hi\necho there\n")
+}
+
+// Test_applySpecToTemplate_ProvisionScript checks that the user's script comes
+// out of Lima's template expansion unchanged.
+func Test_applySpecToTemplate_ProvisionScript(t *testing.T) {
+	t.Parallel()
+
+	base := readLimaTemplate(t)
+	tests := map[string]string{
+		"empty":               "",
+		"go template braces":  "docker ps --format '{{.Names}}'\n",
+		"unbalanced braces":   "{{{\n",
+		"backslashes":         "sed -e 's/\\\\(a\\)/b/'\n",
+		"no trailing newline": "echo hi",
+		"leading spaces":      "  echo hi\necho there\n",
+		"tab":                 "if true; then\n\techo hi\nfi\n",
+		"document separator":  "cat <<EOF\n---\nEOF\n",
+		"non-ascii":           "echo 'Grüße, 世界'\n",
+	}
+	for name, script := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			spec := v1alpha1.AppSpec{VirtualMachine: v1alpha1.VirtualMachineSpec{ProvisionScript: script}}
+			rendered, err := applySpecToTemplate(base, spec, 0)
+			assert.NilError(t, err)
+			assert.Equal(t, provisionedScript(t, rendered), script)
 		})
 	}
 }
