@@ -106,17 +106,21 @@ export type TerminalSessionEnd = {
   | { kind: 'exited'; exitStatus: number } |
   { kind: 'failed'; message: string } |
   { kind: 'takenOver' } |
-  { kind: 'connectionLost' }
+  { kind: 'connectionLost' } |
+  { kind: 'shellLost' }
 );
 
 /**
- * Map the channel-3 status to how the session ended; undefined means the
- * connection closed without a status.
+ * The WebSocket close code that rdd sends when the SSH connection that runs
+ * the shell in the VM closes before the shell's exit status arrives.  In that
+ * case rdd doesn't send a status on channel 3, and the shell is gone.
  */
-export function sessionEnd(status: TerminalStatus | undefined): TerminalSessionEnd {
-  if (!status) {
-    return { kind: 'connectionLost', severity: 'error', action: 'reattach' };
-  }
+export const CLOSE_SHELL_LOST = 1011;
+
+/**
+ * Map the channel-3 status to how the session ended.
+ */
+export function sessionEnd(status: TerminalStatus): TerminalSessionEnd {
   if (status.status === 'Success') {
     return {
       kind: 'exited', exitStatus: 0, severity: 'info', action: 'startNewShell',
@@ -139,4 +143,16 @@ export function sessionEnd(status: TerminalStatus | undefined): TerminalSessionE
   return {
     kind: 'failed', message: status.message ?? '', severity: 'error', action: 'startNewShell',
   };
+}
+
+/**
+ * Map a close code to how the session ended, for a connection that closed
+ * without a status.
+ */
+export function closeEnd(code: number): TerminalSessionEnd {
+  if (code === CLOSE_SHELL_LOST) {
+    return { kind: 'shellLost', severity: 'error', action: 'startNewShell' };
+  }
+
+  return { kind: 'connectionLost', severity: 'error', action: 'reattach' };
 }

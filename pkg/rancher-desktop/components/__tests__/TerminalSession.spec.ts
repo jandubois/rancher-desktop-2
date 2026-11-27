@@ -37,8 +37,8 @@ class FakeWebSocket {
     (this.listeners[type] ??= []).push(listener);
   }
 
-  emit(type: string) {
-    this.listeners[type]?.forEach(listener => listener());
+  emit(type: string, event?: any) {
+    this.listeners[type]?.forEach(listener => listener(event));
   }
 }
 
@@ -72,7 +72,7 @@ describe('TerminalSession.vue', () => {
 
     await flushPromises();
     expect(FakeWebSocket.instances).toHaveLength(1);
-    FakeWebSocket.instances[0].emit('close');
+    FakeWebSocket.instances[0].emit('close', { code: 1006 });
     await nextTick();
 
     // The passthrough endpoint goes away and comes back.

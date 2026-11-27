@@ -1,5 +1,5 @@
 import {
-  decodeMessage, encodeInput, encodeResize, sessionEnd, TerminalChannel, TerminalSessionEnd,
+  closeEnd, decodeMessage, encodeInput, encodeResize, sessionEnd, TerminalChannel, TerminalSessionEnd,
 } from '@pkg/utils/terminalProtocol';
 
 interface Disposable {
@@ -15,7 +15,7 @@ export interface TerminalSocket {
   close(): void;
   addEventListener(type: 'open', listener: () => void): void;
   addEventListener(type: 'message', listener: (event: MessageEvent) => void): void;
-  addEventListener(type: 'close', listener: () => void): void;
+  addEventListener(type: 'close', listener: (event: CloseEvent) => void): void;
 }
 
 /**
@@ -63,7 +63,7 @@ export class TerminalConnection {
       this.send(encodeResize(terminal.cols, terminal.rows));
     });
     socket.addEventListener('message', event => this.receive(event));
-    socket.addEventListener('close', () => this.end(sessionEnd(undefined)));
+    socket.addEventListener('close', event => this.end(closeEnd(event.code)));
 
     this.subscriptions.push(
       terminal.onData((data) => {
