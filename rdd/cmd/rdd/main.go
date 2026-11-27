@@ -213,6 +213,7 @@ func main() {
 		newSetCommand(),
 		newStartCommand(),
 		newStopCommand(),
+		newTerminalCommand(),
 		newVersionCommand(),
 	)
 	// Cobra adds its help and completion commands only once Execute runs,
