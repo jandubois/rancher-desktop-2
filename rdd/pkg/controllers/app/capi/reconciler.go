@@ -23,7 +23,6 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/builder"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	crcontroller "sigs.k8s.io/controller-runtime/pkg/controller"
-	"sigs.k8s.io/controller-runtime/pkg/event"
 	"sigs.k8s.io/controller-runtime/pkg/handler"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 	"sigs.k8s.io/controller-runtime/pkg/predicate"
@@ -325,43 +324,10 @@ func (r *Reconciler) reconcileLimaClusters(ctx context.Context) error {
 	return nil
 }
 
-// appPredicate passes an App update only when it can change what Reconcile
-// does. That is a spec change, or a change in the status of the Running or
-// KubernetesReady condition. Changes to other conditions, and changes to a
-// condition's timestamps alone, do not pass.
-func appPredicate() predicate.Predicate {
-	return predicate.Funcs{
-		UpdateFunc: func(e event.UpdateEvent) bool {
-			if e.ObjectOld.GetGeneration() != e.ObjectNew.GetGeneration() {
-				return true
-			}
-			oldApp, okOld := e.ObjectOld.(*appv1alpha1.App)
-			newApp, okNew := e.ObjectNew.(*appv1alpha1.App)
-			if !okOld || !okNew {
-				return true
-			}
-			for _, condition := range []string{appv1alpha1.AppConditionRunning, appv1alpha1.AppConditionKubernetesReady} {
-				if conditionStatus(oldApp, condition) != conditionStatus(newApp, condition) {
-					return true
-				}
-			}
-			return false
-		},
-	}
-}
-
-// conditionStatus returns the status of app's condition, or "" when app lacks it.
-func conditionStatus(app *appv1alpha1.App, conditionType string) metav1.ConditionStatus {
-	if condition := apimeta.FindStatusCondition(app.Status.Conditions, conditionType); condition != nil {
-		return condition.Status
-	}
-	return ""
-}
-
 // SetupWithManager registers the reconciler with the manager.
 func (r *Reconciler) SetupWithManager(mgr ctrl.Manager) error {
 	return ctrl.NewControllerManagedBy(mgr).
-		For(&appv1alpha1.App{}, builder.WithPredicates(predicates.WatchEventLogger("capi-reconciler"), appPredicate())).
+		For(&appv1alpha1.App{}, builder.WithPredicates(predicates.WatchEventLogger("capi-reconciler"), predicates.AppSpecOrReadinessChanged())).
 		// A change to a node VM starts a pass, so that the LimaMachine's
 		// Ready condition follows the VM's status.
 		Watches(&limav1alpha1.LimaVM{},
