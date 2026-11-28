@@ -338,7 +338,7 @@ func (r *Reconciler) SetupWithManager(mgr ctrl.Manager) error {
 				return []reconcile.Request{{NamespacedName: types.NamespacedName{Name: appName}}}
 			}),
 			builder.WithPredicates(predicate.NewPredicateFuncs(func(obj client.Object) bool {
-				_, ok := obj.GetLabels()[machineUIDLabel]
+				_, ok := obj.GetLabels()[capiv1alpha1.NodeVMMachineUIDLabel]
 				return ok
 			}))).
 		// When Reconcile returns an error, controller-runtime ignores the

@@ -13,6 +13,7 @@ import (
 
 	apiextensionsv1client "k8s.io/apiextensions-apiserver/pkg/client/clientset/clientset/typed/apiextensions/v1"
 	"k8s.io/apimachinery/pkg/runtime"
+	"k8s.io/client-go/discovery"
 	"k8s.io/client-go/tools/clientcmd"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 )
@@ -24,10 +25,11 @@ type Guest struct {
 	scheme         *runtime.Scheme
 	timeout        time.Duration
 
-	// kubeConfig is the kubeconfig content that crds and client were built
+	// kubeConfig is the kubeconfig content that the clients were built
 	// from.
 	kubeConfig []byte
 	crds       apiextensionsv1client.CustomResourceDefinitionInterface
+	discovery  discovery.DiscoveryInterface
 	client     client.Client
 }
 
@@ -62,12 +64,17 @@ func (g *Guest) Connect() (bool, error) {
 	if err != nil {
 		return false, fmt.Errorf("create guest CRD client: %w", err)
 	}
+	discoveryClient, err := discovery.NewDiscoveryClientForConfig(cfg)
+	if err != nil {
+		return false, fmt.Errorf("create guest discovery client: %w", err)
+	}
 	guestClient, err := client.New(cfg, client.Options{Scheme: g.scheme})
 	if err != nil {
 		return false, fmt.Errorf("create guest client: %w", err)
 	}
 	g.kubeConfig = data
 	g.crds = clientset.CustomResourceDefinitions()
+	g.discovery = discoveryClient
 	g.client = guestClient
 	return true, nil
 }
@@ -84,4 +91,10 @@ func (g *Guest) Client() client.Client {
 // last.
 func (g *Guest) CRDs() apiextensionsv1client.CustomResourceDefinitionInterface {
 	return g.crds
+}
+
+// Discovery returns the client of the guest cluster's API discovery that
+// Connect built last.
+func (g *Guest) Discovery() discovery.DiscoveryInterface {
+	return g.discovery
 }

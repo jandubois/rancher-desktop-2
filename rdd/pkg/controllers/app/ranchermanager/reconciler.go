@@ -90,8 +90,8 @@ type Reconciler struct {
 
 // Reconcile creates the RancherManager singleton when it is missing, then
 // writes the App's Kubernetes version and the Rancher Manager releases into
-// its status. While spec.installed is true and the App runs with Kubernetes
-// ready, it also moves the install forward.
+// its status. While the App runs with Kubernetes ready, it also moves an
+// install or an uninstall forward.
 func (r *Reconciler) Reconcile(ctx context.Context, _ ctrl.Request) (ctrl.Result, error) {
 	log := logf.FromContext(ctx)
 
@@ -154,7 +154,7 @@ func (r *Reconciler) Reconcile(ctx context.Context, _ ctrl.Request) (ctrl.Result
 	status.Versions = versions
 
 	result := ctrl.Result{RequeueAfter: requeueIdle}
-	if manager.Spec.Installed && appReady(&app) && r.reconcileInstall(ctx, &manager, kubeVersion) {
+	if appReady(&app) && r.reconcileLifecycle(ctx, &manager, kubeVersion) {
 		result.RequeueAfter = requeueBusy
 	}
 
@@ -162,6 +162,31 @@ func (r *Reconciler) Reconcile(ctx context.Context, _ ctrl.Request) (ctrl.Result
 		return ctrl.Result{}, fmt.Errorf("update RancherManager status: %w", err)
 	}
 	return result, nil
+}
+
+// reconcileLifecycle moves an install or an uninstall forward, and reports
+// whether the next pass should come soon. When spec.installed turns false
+// during or after an install, an uninstall starts. The uninstall runs to the
+// end even when spec.installed turns true again, and the install starts
+// once the uninstall is done. While Rancher Manager is installed or
+// uninstalling, it also lists the managed clusters in the status.
+func (r *Reconciler) reconcileLifecycle(ctx context.Context, manager *appv1alpha1.RancherManager, kubeVersion *semver.Version) bool {
+	status := &manager.Status
+	if !manager.Spec.Installed && (status.Phase == appv1alpha1.RancherManagerPhaseInstalling || status.Phase == appv1alpha1.RancherManagerPhaseInstalled) {
+		status.Phase = appv1alpha1.RancherManagerPhaseUninstalling
+		logf.FromContext(ctx).Info("Uninstalling Rancher Manager")
+	}
+	var busy bool
+	switch {
+	case status.Phase == appv1alpha1.RancherManagerPhaseUninstalling:
+		busy = r.reconcileUninstall(ctx, manager)
+	case manager.Spec.Installed:
+		busy = r.reconcileInstall(ctx, manager, kubeVersion)
+	}
+	if status.Phase == appv1alpha1.RancherManagerPhaseInstalled || status.Phase == appv1alpha1.RancherManagerPhaseUninstalling {
+		r.refreshManagedClusters(ctx, status)
+	}
+	return busy
 }
 
 // refreshIndexes downloads the chart index of each edition whose last
