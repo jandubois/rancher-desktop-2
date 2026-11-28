@@ -85,7 +85,7 @@ func (e *controlPlaneError) Unwrap() error { return e.err }
 // and whether any deleted LimaMachine waits for its node VM to disappear.
 func (r *Reconciler) reconcileLimaMachines(ctx context.Context, app *appv1alpha1.App, clusterUID types.UID) (bool, error) {
 	var list capiv1alpha1.LimaMachineList
-	if err := r.guestClient.List(ctx, &list); err != nil {
+	if err := r.guest.Client().List(ctx, &list); err != nil {
 		return false, fmt.Errorf("list LimaMachines: %w", err)
 	}
 	inProgress := false
@@ -133,7 +133,7 @@ func (r *Reconciler) reconcileLimaMachines(ctx context.Context, app *appv1alpha1
 		}
 		// As in reconcileLimaClusters, a LimaMachine that changed since the
 		// List fails the update, and the next pass retries.
-		if err := r.guestClient.Status().Update(ctx, machine); err != nil {
+		if err := r.guest.Client().Status().Update(ctx, machine); err != nil {
 			errs = append(errs, fmt.Errorf("update LimaMachine %s/%s status: %w", machine.Namespace, machine.Name, err))
 		}
 	}
@@ -155,7 +155,7 @@ func (r *Reconciler) provisionLimaMachine(ctx context.Context, app *appv1alpha1.
 	}
 	var capiMachine unstructured.Unstructured
 	capiMachine.SetGroupVersionKind(machineGVK)
-	if err := r.guestClient.Get(ctx, client.ObjectKey{Namespace: machine.Namespace, Name: owner.Name}, &capiMachine); err != nil {
+	if err := r.guest.Client().Get(ctx, client.ObjectKey{Namespace: machine.Namespace, Name: owner.Name}, &capiMachine); err != nil {
 		if apierrors.IsNotFound(err) {
 			return capiv1alpha1.WaitingForMachineOwnerReason, fmt.Sprintf("Machine %s does not exist", owner.Name), nil
 		}
@@ -164,7 +164,7 @@ func (r *Reconciler) provisionLimaMachine(ctx context.Context, app *appv1alpha1.
 	// Update replaces machine with the server's copy, so it comes before
 	// the changes to machine's status, as the provider ID update below does.
 	if controllerutil.AddFinalizer(machine, capiv1alpha1.MachineFinalizer) {
-		if err := r.guestClient.Update(ctx, machine); err != nil {
+		if err := r.guest.Client().Update(ctx, machine); err != nil {
 			return "", "", fmt.Errorf("add finalizer to LimaMachine %s/%s: %w", machine.Namespace, machine.Name, err)
 		}
 	}
@@ -275,7 +275,7 @@ func (r *Reconciler) provisionLimaMachine(ctx context.Context, app *appv1alpha1.
 	hostname := "lima-" + machine.Name
 	if providerID := "k3s://" + hostname; machine.Spec.ProviderID != providerID {
 		machine.Spec.ProviderID = providerID
-		if err := r.guestClient.Update(ctx, machine); err != nil {
+		if err := r.guest.Client().Update(ctx, machine); err != nil {
 			return "", "", fmt.Errorf("update LimaMachine %s/%s: %w", machine.Namespace, machine.Name, err)
 		}
 	}
@@ -306,7 +306,7 @@ func (r *Reconciler) createNodeVM(ctx context.Context, app *appv1alpha1.App, clu
 		return capiv1alpha1.WaitingForBootstrapDataReason, "The Machine does not name its bootstrap data Secret yet", nil
 	}
 	var secret corev1.Secret
-	if err := r.guestClient.Get(ctx, client.ObjectKey{Namespace: machine.Namespace, Name: secretName}, &secret); err != nil {
+	if err := r.guest.Client().Get(ctx, client.ObjectKey{Namespace: machine.Namespace, Name: secretName}, &secret); err != nil {
 		if apierrors.IsNotFound(err) {
 			return capiv1alpha1.WaitingForBootstrapDataReason, fmt.Sprintf("Secret %s does not exist", secretName), nil
 		}
@@ -392,7 +392,7 @@ func (r *Reconciler) controlPlaneVersion(ctx context.Context, namespace string, 
 	}
 	cluster := &unstructured.Unstructured{}
 	cluster.SetGroupVersionKind(clusterGVK)
-	if err := r.guestClient.Get(ctx, client.ObjectKey{Namespace: namespace, Name: clusterName}, cluster); err != nil {
+	if err := r.guest.Client().Get(ctx, client.ObjectKey{Namespace: namespace, Name: clusterName}, cluster); err != nil {
 		if apierrors.IsNotFound(err) {
 			return "", capiv1alpha1.WaitingForControlPlaneReason, fmt.Sprintf("Cluster %s does not exist", clusterName), nil
 		}
@@ -408,7 +408,7 @@ func (r *Reconciler) controlPlaneVersion(ctx context.Context, namespace string, 
 		return "", capiv1alpha1.WaitingForControlPlaneReason, fmt.Sprintf("Cluster %s does not reference its control plane yet", clusterName), nil
 	}
 	groupKind := schema.GroupKind{Group: group, Kind: kind}
-	mapping, err := r.guestClient.RESTMapper().RESTMapping(groupKind)
+	mapping, err := r.guest.Client().RESTMapper().RESTMapping(groupKind)
 	if err != nil {
 		if apimeta.IsNoMatchError(err) {
 			return "", capiv1alpha1.WaitingForControlPlaneReason, fmt.Sprintf("The guest cluster does not serve %s yet", groupKind), nil
@@ -417,7 +417,7 @@ func (r *Reconciler) controlPlaneVersion(ctx context.Context, namespace string, 
 	}
 	controlPlane := &unstructured.Unstructured{}
 	controlPlane.SetGroupVersionKind(mapping.GroupVersionKind)
-	if err := r.guestClient.Get(ctx, client.ObjectKey{Namespace: namespace, Name: name}, controlPlane); err != nil {
+	if err := r.guest.Client().Get(ctx, client.ObjectKey{Namespace: namespace, Name: name}, controlPlane); err != nil {
 		if apierrors.IsNotFound(err) {
 			return "", capiv1alpha1.WaitingForControlPlaneReason, fmt.Sprintf("%s %s does not exist", kind, name), nil
 		}
@@ -568,7 +568,7 @@ func (r *Reconciler) deleteNodeVM(ctx context.Context, machine *capiv1alpha1.Lim
 	}
 
 	controllerutil.RemoveFinalizer(machine, capiv1alpha1.MachineFinalizer)
-	if err := r.guestClient.Update(ctx, machine); err != nil {
+	if err := r.guest.Client().Update(ctx, machine); err != nil {
 		return false, fmt.Errorf("remove finalizer from LimaMachine %s/%s: %w", machine.Namespace, machine.Name, err)
 	}
 	delete(r.probes, machine.UID)

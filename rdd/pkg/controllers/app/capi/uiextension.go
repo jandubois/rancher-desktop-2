@@ -261,7 +261,7 @@ func (r *Reconciler) reconcileUIPlugin(ctx context.Context) error {
 	if uiExtensionFiles == nil || r.lookupPassthroughEndpoint == nil {
 		return nil
 	}
-	if _, err := r.crdClient.Get(ctx, uiPluginCRDName, metav1.GetOptions{}); err != nil {
+	if _, err := r.guest.CRDs().Get(ctx, uiPluginCRDName, metav1.GetOptions{}); err != nil {
 		if apierrors.IsNotFound(err) {
 			// Without Rancher there is nothing to register with.
 			return nil
@@ -269,7 +269,7 @@ func (r *Reconciler) reconcileUIPlugin(ctx context.Context) error {
 		return fmt.Errorf("look up the UIPlugin CRD: %w", err)
 	}
 	var namespace corev1.Namespace
-	if err := r.guestClient.Get(ctx, client.ObjectKey{Name: uiPluginNamespace}, &namespace); err != nil {
+	if err := r.guest.Client().Get(ctx, client.ObjectKey{Name: uiPluginNamespace}, &namespace); err != nil {
 		if apierrors.IsNotFound(err) {
 			return fmt.Errorf("%w: namespace %s does not exist", errUIPluginPending, uiPluginNamespace)
 		}
@@ -300,11 +300,11 @@ func (r *Reconciler) reconcileUIPlugin(ctx context.Context) error {
 
 	existing := &unstructured.Unstructured{}
 	existing.SetGroupVersionKind(helmChartGVK)
-	if err := r.guestClient.Get(ctx, client.ObjectKeyFromObject(desired), existing); err != nil {
+	if err := r.guest.Client().Get(ctx, client.ObjectKeyFromObject(desired), existing); err != nil {
 		if !apierrors.IsNotFound(err) {
 			return fmt.Errorf("get HelmChart %s/%s: %w", desired.GetNamespace(), desired.GetName(), err)
 		}
-		if err := r.guestClient.Create(ctx, desired); err != nil {
+		if err := r.guest.Client().Create(ctx, desired); err != nil {
 			return fmt.Errorf("create HelmChart %s/%s: %w", desired.GetNamespace(), desired.GetName(), err)
 		}
 		logf.FromContext(ctx).Info("Created HelmChart in the guest cluster", "namespace", desired.GetNamespace(), "name", desired.GetName(), "endpoint", endpoint)
@@ -334,7 +334,7 @@ func (r *Reconciler) reconcileUIPlugin(ctx context.Context) error {
 	if err := unstructured.SetNestedMap(existing.Object, existingSpec, "spec"); err != nil {
 		return fmt.Errorf("set HelmChart spec: %w", err)
 	}
-	if err := r.guestClient.Update(ctx, existing); err != nil {
+	if err := r.guest.Client().Update(ctx, existing); err != nil {
 		return fmt.Errorf("update HelmChart %s/%s: %w", existing.GetNamespace(), existing.GetName(), err)
 	}
 	logf.FromContext(ctx).Info("Updated HelmChart in the guest cluster", "namespace", existing.GetNamespace(), "name", existing.GetName(), "endpoint", endpoint)

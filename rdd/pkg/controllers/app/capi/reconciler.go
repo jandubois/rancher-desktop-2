@@ -5,22 +5,18 @@
 package capi
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
-	"os"
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
-	apiextensionsv1client "k8s.io/apiextensions-apiserver/pkg/client/clientset/clientset/typed/apiextensions/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	apimeta "k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/types"
 	utilruntime "k8s.io/apimachinery/pkg/util/runtime"
-	"k8s.io/client-go/tools/clientcmd"
 	"k8s.io/client-go/util/workqueue"
 	"k8s.io/utils/ptr"
 	ctrl "sigs.k8s.io/controller-runtime"
@@ -37,6 +33,7 @@ import (
 	limav1alpha1 "github.com/rancher-sandbox/rancher-desktop-daemon/pkg/apis/lima/v1alpha1"
 	guestcapi "github.com/rancher-sandbox/rancher-desktop-daemon/pkg/capi"
 	capiv1alpha1 "github.com/rancher-sandbox/rancher-desktop-daemon/pkg/capi/v1alpha1"
+	"github.com/rancher-sandbox/rancher-desktop-daemon/pkg/controllers/app/guestclient"
 	"github.com/rancher-sandbox/rancher-desktop-daemon/pkg/controllers/app/predicates"
 	"github.com/rancher-sandbox/rancher-desktop-daemon/pkg/util/crds"
 )
@@ -74,7 +71,7 @@ const (
 	requeueIdle = 30 * time.Second
 )
 
-// guestScheme holds the types that guestClient reads and writes.
+// guestScheme holds the types that the guest client reads and writes.
 var guestScheme = newGuestScheme()
 
 func newGuestScheme() *runtime.Scheme {
@@ -107,17 +104,11 @@ type Reconciler struct {
 	// MaxConcurrentReconciles keeps its default of 1. So the guest
 	// connection cached below doesn't need a lock.
 
-	// guestKubeConfig is the k3s.yaml content that crdClient and guestClient
-	// were built from.
-	guestKubeConfig []byte
-	// crdClient reaches the guest cluster's CRDs.
-	crdClient apiextensionsv1client.CustomResourceDefinitionInterface
-	// guestClient reaches our infrastructure objects in the guest cluster. It
-	// reads straight from the guest's API server. A cached client would keep
-	// copies of guest objects in rdd, and its watches would have to start and
-	// stop with the guest cluster.
-	guestClient client.Client
-	// crdsInstalled is set once our CRDs are installed through crdClient.
+	// guest reaches the guest cluster's CRDs and our infrastructure objects
+	// there. connectGuest creates it on first use.
+	guest *guestclient.Guest
+	// crdsInstalled is set once our CRDs are installed through the guest
+	// connection.
 	crdsInstalled bool
 
 	// probeNode reads the state of a running node VM. RegisterWithManager
@@ -172,7 +163,7 @@ func (r *Reconciler) Reconcile(ctx context.Context, _ ctrl.Request) (ctrl.Result
 	}
 
 	var kubeSystem corev1.Namespace
-	if err := r.guestClient.Get(ctx, client.ObjectKey{Name: metav1.NamespaceSystem}, &kubeSystem); err != nil {
+	if err := r.guest.Client().Get(ctx, client.ObjectKey{Name: metav1.NamespaceSystem}, &kubeSystem); err != nil {
 		log.V(1).Info("Cannot get the kube-system Namespace of the guest cluster", "err", err)
 		return ctrl.Result{RequeueAfter: requeueInProgress}, nil
 	}
@@ -198,7 +189,7 @@ func (r *Reconciler) Reconcile(ctx context.Context, _ ctrl.Request) (ctrl.Result
 func (r *Reconciler) reconcileClusterAPI(ctx context.Context, app *appv1alpha1.App, clusterUID types.UID) (ctrl.Result, error) {
 	log := logf.FromContext(ctx)
 
-	if _, err := r.crdClient.Get(ctx, machineCRDName, metav1.GetOptions{}); err != nil {
+	if _, err := r.guest.CRDs().Get(ctx, machineCRDName, metav1.GetOptions{}); err != nil {
 		if apierrors.IsNotFound(err) {
 			// A k3s without Cluster API stays untouched.
 			log.V(1).Info("Cluster API is not installed in the guest cluster")
@@ -253,34 +244,19 @@ func (r *Reconciler) reconcileClusterAPI(ctx context.Context, app *appv1alpha1.A
 	return ctrl.Result{RequeueAfter: requeueIdle}, nil
 }
 
-// connectGuest builds a new guest client whenever k3s.yaml changes, for
-// example when turning Kubernetes off and on again moves k3s to another
-// port.
+// connectGuest connects to the guest cluster, and forgets that our CRDs are
+// installed whenever k3s.yaml changes.
 func (r *Reconciler) connectGuest() error {
-	data, err := os.ReadFile(r.K3sConfigPath)
+	if r.guest == nil {
+		r.guest = guestclient.New(r.K3sConfigPath, guestScheme, guestRequestTimeout)
+	}
+	changed, err := r.guest.Connect()
 	if err != nil {
-		return fmt.Errorf("read guest kubeconfig: %w", err)
+		return err
 	}
-	if r.crdClient != nil && bytes.Equal(data, r.guestKubeConfig) {
-		return nil
+	if changed {
+		r.crdsInstalled = false
 	}
-	cfg, err := clientcmd.RESTConfigFromKubeConfig(data)
-	if err != nil {
-		return fmt.Errorf("parse guest kubeconfig: %w", err)
-	}
-	cfg.Timeout = guestRequestTimeout
-	clientset, err := apiextensionsv1client.NewForConfig(cfg)
-	if err != nil {
-		return fmt.Errorf("create guest CRD client: %w", err)
-	}
-	guestClient, err := client.New(cfg, client.Options{Scheme: guestScheme})
-	if err != nil {
-		return fmt.Errorf("create guest client: %w", err)
-	}
-	r.guestKubeConfig = data
-	r.crdClient = clientset.CustomResourceDefinitions()
-	r.guestClient = guestClient
-	r.crdsInstalled = false
 	return nil
 }
 
@@ -294,7 +270,7 @@ func (r *Reconciler) installCRDs(ctx context.Context) error {
 	}
 	var created []string
 	for _, crd := range decoded {
-		outcome, err := crds.Apply(ctx, r.crdClient, &crd)
+		outcome, err := crds.Apply(ctx, r.guest.CRDs(), &crd)
 		if err != nil {
 			return err
 		}
@@ -308,7 +284,7 @@ func (r *Reconciler) installCRDs(ctx context.Context) error {
 		}
 	}
 	for _, name := range created {
-		if err := crds.WaitEstablished(ctx, r.crdClient, name, crdEstablishTimeout); err != nil {
+		if err := crds.WaitEstablished(ctx, r.guest.CRDs(), name, crdEstablishTimeout); err != nil {
 			return err
 		}
 	}
@@ -322,7 +298,7 @@ func (r *Reconciler) installCRDs(ctx context.Context) error {
 // already marked provisioned and ready.
 func (r *Reconciler) reconcileLimaClusters(ctx context.Context) error {
 	var list capiv1alpha1.LimaClusterList
-	if err := r.guestClient.List(ctx, &list); err != nil {
+	if err := r.guest.Client().List(ctx, &list); err != nil {
 		return fmt.Errorf("list LimaClusters: %w", err)
 	}
 	for i := range list.Items {
@@ -342,7 +318,7 @@ func (r *Reconciler) reconcileLimaClusters(ctx context.Context) error {
 		}
 		// The update sends the resourceVersion that List returned, so it
 		// fails if the LimaCluster changed since then. The next pass retries.
-		if err := r.guestClient.Status().Update(ctx, cluster); err != nil {
+		if err := r.guest.Client().Status().Update(ctx, cluster); err != nil {
 			return fmt.Errorf("update LimaCluster %s/%s status: %w", cluster.Namespace, cluster.Name, err)
 		}
 	}

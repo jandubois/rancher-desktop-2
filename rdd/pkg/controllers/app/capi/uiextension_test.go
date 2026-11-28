@@ -184,7 +184,7 @@ func TestReconcileUIPlugin(t *testing.T) {
 		return passthroughEndpoint, nil
 	}}
 	assert.NilError(t, r.connectGuest())
-	guest := r.guestClient
+	guest := r.guest.Client()
 
 	// Without Rancher's UIPlugin CRD there is nothing to do.
 	assert.NilError(t, r.reconcileUIPlugin(ctx))
