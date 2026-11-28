@@ -77,7 +77,7 @@ Each pass:
 3. Connects to the guest cluster through `k3s.yaml`, the kubeconfig that RDD mirrors to the host. It builds a new client whenever that file changes, for example when k3s moves to another port.
 4. Removes the node VMs of an earlier guest cluster, whose `kube-system` namespace had another UID.
 5. Ends if the guest cluster lacks CAPI's `machines.cluster.x-k8s.io` CRD.
-6. Installs the provider's CRDs, once per guest connection.
+6. Installs the provider's CRDs, once per guest connection and again after a pass that found CAPI missing.
 7. Marks every `LimaCluster` provisioned and ready. A `LimaCluster` doesn't have infrastructure of its own, so it's provisioned as soon as RDD sees it.
 8. Removes node VMs whose `LimaMachine` is gone, then creates, probes or deletes the node VM of each `LimaMachine`.
 
@@ -91,7 +91,7 @@ The types are in `pkg/capi/v1alpha1`, outside `pkg/apis`. `scripts/generate-crds
 
 The types don't import CAPI's Go module. `APIEndpoint` and `MachineAddress` copy the JSON form of CAPI's v1beta2 types, and the provider reads `Machine` and `Cluster` objects, and the control plane object that a `Cluster` references, as unstructured data. Each of the provider's CRDs has the label `cluster.x-k8s.io/v1beta2: v1alpha1`, which tells CAPI that version `v1alpha1` implements its v1beta2 contract.
 
-The provider installs its CRDs through `pkg/util/crds`, the same code that installs RDD's own. It creates a missing CRD, updates one whose spec or labels differ, and waits until the API server serves each new CRD. It does this once per guest connection, so a CRD deleted by hand comes back only when RDD restarts or `k3s.yaml` changes.
+The provider installs its CRDs through `pkg/util/crds`, the same code that installs RDD's own. It creates a missing CRD, updates one whose spec or labels differ, and waits until the API server serves each new CRD. It does this once per guest connection. When a pass finds CAPI missing, it does it again once CAPI is back. Uninstalling Rancher Manager deletes CAPI's CRDs and the provider's with them, so installing Rancher Manager again brings both back. A provider CRD deleted by hand while CAPI stays comes back only when RDD restarts or `k3s.yaml` changes.
 
 RDD installs the CRDs only once CAPI is present, over installing them whenever k3s runs or behind an App setting. A k3s cluster without CAPI stays untouched, and installing Rancher, which installs CAPI by default, is all a user has to do.
 
