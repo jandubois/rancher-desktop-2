@@ -28,6 +28,7 @@ import (
 	k8sruntime "k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/apimachinery/pkg/types"
+	"k8s.io/apimachinery/pkg/util/wait"
 	"k8s.io/utils/ptr"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
@@ -178,6 +179,39 @@ users:
 	assert.Equal(t, ready.Status, metav1.ConditionTrue)
 	assert.Equal(t, ready.Reason, capiv1alpha1.ReadyReason)
 	assert.Equal(t, ready.ObservedGeneration, cluster.Generation)
+
+	// f. Cluster API's Machine CRD and ours are deleted, as uninstalling
+	// Rancher Manager does. Ours are installed again once Cluster API returns.
+	for _, name := range append([]string{machineCRDName}, crdNames(ourCRDs)...) {
+		assert.NilError(t, guestCRDs.Delete(ctx, name, metav1.DeleteOptions{}))
+	}
+	for _, name := range append([]string{machineCRDName}, crdNames(ourCRDs)...) {
+		assert.NilError(t, wait.PollUntilContextTimeout(ctx, 100*time.Millisecond, time.Minute, true, func(ctx context.Context) (bool, error) {
+			_, err := guestCRDs.Get(ctx, name, metav1.GetOptions{})
+			return apierrors.IsNotFound(err), nil
+		}), name)
+	}
+	result, err = r.Reconcile(ctx, req)
+	assert.NilError(t, err)
+	assert.Equal(t, result, ctrl.Result{RequeueAfter: requeueIdle})
+	_, err = guestCRDs.Create(ctx, machineCRD(), metav1.CreateOptions{})
+	assert.NilError(t, err)
+	_, err = r.Reconcile(ctx, req)
+	assert.NilError(t, err)
+	for _, crd := range ourCRDs {
+		stored, err := guestCRDs.Get(ctx, crd.Name, metav1.GetOptions{})
+		assert.NilError(t, err, crd.Name)
+		assert.Assert(t, established(stored), "%s is not established", crd.Name)
+	}
+}
+
+// crdNames returns the names of the CRDs in list.
+func crdNames(list []apiextensionsv1.CustomResourceDefinition) []string {
+	names := make([]string, 0, len(list))
+	for _, crd := range list {
+		names = append(names, crd.Name)
+	}
+	return names
 }
 
 func TestReconcileLimaMachines(t *testing.T) {

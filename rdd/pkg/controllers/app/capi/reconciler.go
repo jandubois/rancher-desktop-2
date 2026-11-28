@@ -190,7 +190,10 @@ func (r *Reconciler) reconcileClusterAPI(ctx context.Context, app *appv1alpha1.A
 
 	if _, err := r.guest.CRDs().Get(ctx, machineCRDName, metav1.GetOptions{}); err != nil {
 		if apierrors.IsNotFound(err) {
-			// A k3s without Cluster API stays untouched.
+			// A k3s without Cluster API stays untouched. Uninstalling Rancher
+			// Manager deletes the Cluster API CRDs and ours with them, so once
+			// Cluster API is back, the next pass installs ours again.
+			r.crdsInstalled = false
 			log.V(1).Info("Cluster API is not installed in the guest cluster")
 			return ctrl.Result{RequeueAfter: requeueIdle}, nil
 		}
