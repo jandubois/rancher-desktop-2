@@ -25,6 +25,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 
 	appv1alpha1 "github.com/rancher-sandbox/rancher-desktop-daemon/pkg/apis/app/v1alpha1"
+	"github.com/rancher-sandbox/rancher-desktop-daemon/pkg/controllers/app/guestclient"
 	"github.com/rancher-sandbox/rancher-desktop-daemon/pkg/controllers/app/predicates"
 )
 
@@ -58,6 +59,18 @@ type Reconciler struct {
 	// sets it to fetchIndexOverHTTP; tests replace it.
 	fetchIndex func(ctx context.Context, url string) ([]byte, error)
 
+	// K3sConfigPath is the path of the App's k3s kubeconfig, k3s.yaml.
+	K3sConfigPath string
+
+	// lookupHostAddress returns the host's address. Rancher's sslip.io
+	// hostname contains it.
+	// RegisterWithManager sets it to primaryHostAddress; tests replace it.
+	lookupHostAddress func(ctx context.Context) (string, error)
+
+	// pingRancher returns nil when Rancher answers at its URL.
+	// RegisterWithManager sets it to pingRancherOverHTTPS; tests replace it.
+	pingRancher func(ctx context.Context, url string) error
+
 	// createSingleton is true on the OSes where Rancher Manager can
 	// provision clusters, so the reconciler creates the singleton there.
 	createSingleton bool
@@ -69,11 +82,16 @@ type Reconciler struct {
 	// indexes holds, for each edition, the releases from the last chart index
 	// that rdd downloaded and parsed.
 	indexes map[appv1alpha1.RancherManagerEdition]editionReleases
+
+	// guest holds the clients of the App's k3s cluster; connectGuest creates
+	// it.
+	guest *guestclient.Guest
 }
 
 // Reconcile creates the RancherManager singleton when it is missing, then
 // writes the App's Kubernetes version and the Rancher Manager releases into
-// its status.
+// its status. While spec.installed is true and the App runs with Kubernetes
+// ready, it also moves the install forward.
 func (r *Reconciler) Reconcile(ctx context.Context, _ ctrl.Request) (ctrl.Result, error) {
 	log := logf.FromContext(ctx)
 
@@ -106,6 +124,9 @@ func (r *Reconciler) Reconcile(ctx context.Context, _ ctrl.Request) (ctrl.Result
 		status.Phase = appv1alpha1.RancherManagerPhaseNotInstalled
 	}
 	status.KubernetesVersion = strings.TrimPrefix(app.Spec.Kubernetes.Version, "v")
+	if !manager.Spec.Installed && strings.HasPrefix(status.Message, installRefusedPrefix) {
+		status.Message = ""
+	}
 
 	fetchErr := r.refreshIndexes(ctx)
 	var kubeVersion *semver.Version
@@ -132,10 +153,15 @@ func (r *Reconciler) Reconcile(ctx context.Context, _ ctrl.Request) (ctrl.Result
 	}
 	status.Versions = versions
 
+	result := ctrl.Result{RequeueAfter: requeueIdle}
+	if manager.Spec.Installed && appReady(&app) && r.reconcileInstall(ctx, &manager, kubeVersion) {
+		result.RequeueAfter = requeueBusy
+	}
+
 	if err := r.Status().Patch(ctx, &manager, patch); err != nil {
 		return ctrl.Result{}, fmt.Errorf("update RancherManager status: %w", err)
 	}
-	return ctrl.Result{RequeueAfter: requeueIdle}, nil
+	return result, nil
 }
 
 // refreshIndexes downloads the chart index of each edition whose last
@@ -172,10 +198,11 @@ func (r *Reconciler) SetupWithManager(mgr ctrl.Manager) error {
 		return []reconcile.Request{{NamespacedName: types.NamespacedName{Name: appName}}}
 	})
 	return ctrl.NewControllerManagedBy(mgr).
-		// A spec change can change the App's Kubernetes version.
+		// A spec change can change the App's Kubernetes version, and the
+		// install waits for the App's Running and KubernetesReady conditions.
 		For(&appv1alpha1.App{}, builder.WithPredicates(
 			predicates.WatchEventLogger("rancher-manager-reconciler"),
-			predicate.GenerationChangedPredicate{})).
+			predicates.AppSpecOrReadinessChanged())).
 		// A spec change or the singleton's deletion starts a pass. The
 		// reconciler's own status writes don't.
 		Watches(&appv1alpha1.RancherManager{}, toApp,

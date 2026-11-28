@@ -16,6 +16,7 @@ import (
 
 	appv1alpha1 "github.com/rancher-sandbox/rancher-desktop-daemon/pkg/apis/app/v1alpha1"
 	"github.com/rancher-sandbox/rancher-desktop-daemon/pkg/controllers/base"
+	"github.com/rancher-sandbox/rancher-desktop-daemon/pkg/instance"
 )
 
 // Every OS registers the controller, so that the CRD exists and the GUI can
@@ -49,8 +50,11 @@ func (c *controller) RegisterWithManager(_ context.Context, mgr ctrl.Manager) er
 		return err
 	}
 	return (&Reconciler{
-		Client:     mgr.GetClient(),
-		fetchIndex: fetchIndexOverHTTP,
+		Client:            mgr.GetClient(),
+		fetchIndex:        fetchIndexOverHTTP,
+		K3sConfigPath:     instance.K3sConfig(),
+		lookupHostAddress: primaryHostAddress,
+		pingRancher:       pingRancherOverHTTPS,
 		// Rancher Manager provisions clusters on node VMs through the capi
 		// controller, which only macOS registers.
 		createSingleton: runtime.GOOS == "darwin",

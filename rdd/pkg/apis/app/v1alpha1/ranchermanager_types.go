@@ -23,6 +23,20 @@ const (
 	RancherManagerConditionHostAddressChanged = "HostAddressChanged"
 )
 
+// RancherManager install steps, in the order that they run. While the phase
+// is Installing, status.step names the step that isn't done yet.
+const (
+	// RancherManagerStepCertManager installs cert-manager, unless someone else
+	// installed it, and waits until cert-manager's webhook admits an Issuer.
+	RancherManagerStepCertManager = "CertManager"
+	// RancherManagerStepRancher installs the rancher chart and waits until
+	// Rancher's Deployment is available.
+	RancherManagerStepRancher = "Rancher"
+	// RancherManagerStepWaitForRancher waits for Rancher to answer at its URL,
+	// then for the Settings and the first-login password that rdd reads.
+	RancherManagerStepWaitForRancher = "WaitForRancher"
+)
+
 // RancherManagerEdition is the edition of Rancher Manager.
 // +kubebuilder:validation:Enum=community;prime
 type RancherManagerEdition string

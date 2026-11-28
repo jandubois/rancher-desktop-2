@@ -10,6 +10,7 @@ import (
 	"io"
 	"net/http"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/Masterminds/semver/v3"
@@ -39,6 +40,16 @@ var editionIndexes = []struct {
 }{
 	{appv1alpha1.RancherManagerEditionCommunity, "https://releases.rancher.com/server-charts/latest/index.yaml"},
 	{appv1alpha1.RancherManagerEditionPrime, "https://charts.rancher.com/server-charts/prime/index.yaml"},
+}
+
+// chartRepo returns the Helm repository URL of edition's charts.
+func chartRepo(edition appv1alpha1.RancherManagerEdition) (string, bool) {
+	for _, index := range editionIndexes {
+		if index.edition == edition {
+			return strings.TrimSuffix(index.url, "/index.yaml"), true
+		}
+	}
+	return "", false
 }
 
 // chartRelease is a release of the rancher chart in a chart index.
