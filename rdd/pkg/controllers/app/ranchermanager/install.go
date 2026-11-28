@@ -438,6 +438,38 @@ func bootstrapPassword(ctx context.Context, c client.Client) (string, error) {
 	return string(secret.Data["bootstrapPassword"]), nil
 }
 
+// checkHostAddress looks up the host's address and writes it to
+// status.currentHostAddress. It sets the HostAddressChanged condition to
+// True when that address differs from status.hostAddress, the address in
+// Rancher's hostname, and to Unknown when the lookup fails.
+func (r *Reconciler) checkHostAddress(ctx context.Context, manager *appv1alpha1.RancherManager) {
+	status := &manager.Status
+	condition := metav1.Condition{
+		Type:               appv1alpha1.RancherManagerConditionHostAddressChanged,
+		ObservedGeneration: manager.Generation,
+	}
+	address, err := r.lookupHostAddress(ctx)
+	if err != nil {
+		address = ""
+	}
+	status.CurrentHostAddress = address
+	switch {
+	case err != nil:
+		condition.Status = metav1.ConditionUnknown
+		condition.Reason = "LookupFailed"
+		condition.Message = "Cannot find the host's address: " + err.Error()
+	case address != status.HostAddress:
+		condition.Status = metav1.ConditionTrue
+		condition.Reason = "AddressChanged"
+		condition.Message = fmt.Sprintf("Rancher Manager's URL contains host address %s, but the host's address is now %s", status.HostAddress, address)
+	default:
+		condition.Status = metav1.ConditionFalse
+		condition.Reason = "AddressUnchanged"
+		condition.Message = "The host's address is still " + address
+	}
+	apimeta.SetStatusCondition(&status.Conditions, condition)
+}
+
 // primaryHostAddress returns the host's IPv4 address on its default route.
 // Connecting a UDP socket only picks the route; it doesn't send a packet.
 // 192.0.2.1 is a documentation address (RFC 5737).

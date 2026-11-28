@@ -169,7 +169,8 @@ func (r *Reconciler) Reconcile(ctx context.Context, _ ctrl.Request) (ctrl.Result
 // during or after an install, an uninstall starts. The uninstall runs to the
 // end even when spec.installed turns true again, and the install starts
 // once the uninstall is done. While Rancher Manager is installed or
-// uninstalling, it also lists the managed clusters in the status.
+// uninstalling, it also lists the managed clusters in the status. While
+// Rancher Manager is installing or installed, it checks the host's address.
 func (r *Reconciler) reconcileLifecycle(ctx context.Context, manager *appv1alpha1.RancherManager, kubeVersion *semver.Version) bool {
 	status := &manager.Status
 	if !manager.Spec.Installed && (status.Phase == appv1alpha1.RancherManagerPhaseInstalling || status.Phase == appv1alpha1.RancherManagerPhaseInstalled) {
@@ -182,6 +183,9 @@ func (r *Reconciler) reconcileLifecycle(ctx context.Context, manager *appv1alpha
 		busy = r.reconcileUninstall(ctx, manager)
 	case manager.Spec.Installed:
 		busy = r.reconcileInstall(ctx, manager, kubeVersion)
+	}
+	if status.Phase == appv1alpha1.RancherManagerPhaseInstalling || status.Phase == appv1alpha1.RancherManagerPhaseInstalled {
+		r.checkHostAddress(ctx, manager)
 	}
 	if status.Phase == appv1alpha1.RancherManagerPhaseInstalled || status.Phase == appv1alpha1.RancherManagerPhaseUninstalling {
 		r.refreshManagedClusters(ctx, status)

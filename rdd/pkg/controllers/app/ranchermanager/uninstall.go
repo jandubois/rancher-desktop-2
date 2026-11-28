@@ -102,6 +102,7 @@ func finishUninstall(status *appv1alpha1.RancherManagerStatus) {
 		status.Message = ""
 	}
 	apimeta.RemoveStatusCondition(&status.Conditions, appv1alpha1.RancherManagerConditionReady)
+	apimeta.RemoveStatusCondition(&status.Conditions, appv1alpha1.RancherManagerConditionHostAddressChanged)
 }
 
 // runUninstallSteps runs each uninstall step in turn. It returns the first
