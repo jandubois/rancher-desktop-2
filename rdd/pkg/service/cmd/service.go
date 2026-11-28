@@ -64,6 +64,8 @@ import (
 	_ "github.com/rancher-sandbox/rancher-desktop-daemon/pkg/controllers/app/k3sversions"
 	_ "github.com/rancher-sandbox/rancher-desktop-daemon/pkg/controllers/app/kubernetes"
 	"github.com/rancher-sandbox/rancher-desktop-daemon/pkg/controllers/app/pathmanagement"
+	// Import controller packages to trigger init() functions for embedded mode.
+	_ "github.com/rancher-sandbox/rancher-desktop-daemon/pkg/controllers/app/ranchermanager"
 	"github.com/rancher-sandbox/rancher-desktop-daemon/pkg/controllers/base"
 	// Import built-in system controllers.
 	_ "github.com/rancher-sandbox/rancher-desktop-daemon/pkg/controllers/builtin/namespace"
