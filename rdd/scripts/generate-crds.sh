@@ -38,11 +38,10 @@ for apigroup in $API_GROUPS; do
 		# this kind in this apigroup.
 		flag_var="SEEN_${apigroup}_${kind}"
 		if [ -z "${!flag_var:-}" ]; then
+			mkdir -p "$(dirname "$out_path")"
 			cp "$TMPDIR/header.txt" "$out_path"
 			eval "${flag_var}=true"
 		fi
-
-		mkdir -p "$(dirname "$out_path")"
 
 		if [ -z "${seen_mock:-}" ]; then
 			cp "$TMPDIR/header.txt" "$mock_path"
