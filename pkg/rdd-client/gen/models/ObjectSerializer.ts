@@ -23,6 +23,13 @@ export * from '../models/IoRancherdesktopAppV1alpha1Demo';
 export * from '../models/IoRancherdesktopAppV1alpha1DemoList';
 export * from '../models/IoRancherdesktopAppV1alpha1DemoSpec';
 export * from '../models/IoRancherdesktopAppV1alpha1DemoStatus';
+export * from '../models/IoRancherdesktopAppV1alpha1RancherManager';
+export * from '../models/IoRancherdesktopAppV1alpha1RancherManagerList';
+export * from '../models/IoRancherdesktopAppV1alpha1RancherManagerSpec';
+export * from '../models/IoRancherdesktopAppV1alpha1RancherManagerStatus';
+export * from '../models/IoRancherdesktopAppV1alpha1RancherManagerStatusCertManager';
+export * from '../models/IoRancherdesktopAppV1alpha1RancherManagerStatusManagedClustersInner';
+export * from '../models/IoRancherdesktopAppV1alpha1RancherManagerStatusVersionsInner';
 export * from '../models/IoRancherdesktopContainersV1alpha1ComposeProject';
 export * from '../models/IoRancherdesktopContainersV1alpha1ComposeProjectList';
 export * from '../models/IoRancherdesktopContainersV1alpha1ComposeProjectStatus';
@@ -241,6 +248,13 @@ import { IoRancherdesktopAppV1alpha1Demo } from '../models/IoRancherdesktopAppV1
 import { IoRancherdesktopAppV1alpha1DemoList } from '../models/IoRancherdesktopAppV1alpha1DemoList';
 import { IoRancherdesktopAppV1alpha1DemoSpec } from '../models/IoRancherdesktopAppV1alpha1DemoSpec';
 import { IoRancherdesktopAppV1alpha1DemoStatus } from '../models/IoRancherdesktopAppV1alpha1DemoStatus';
+import { IoRancherdesktopAppV1alpha1RancherManager } from '../models/IoRancherdesktopAppV1alpha1RancherManager';
+import { IoRancherdesktopAppV1alpha1RancherManagerList } from '../models/IoRancherdesktopAppV1alpha1RancherManagerList';
+import { IoRancherdesktopAppV1alpha1RancherManagerSpec, IoRancherdesktopAppV1alpha1RancherManagerSpecEditionEnum     } from '../models/IoRancherdesktopAppV1alpha1RancherManagerSpec';
+import { IoRancherdesktopAppV1alpha1RancherManagerStatus        , IoRancherdesktopAppV1alpha1RancherManagerStatusPhaseEnum      } from '../models/IoRancherdesktopAppV1alpha1RancherManagerStatus';
+import { IoRancherdesktopAppV1alpha1RancherManagerStatusCertManager , IoRancherdesktopAppV1alpha1RancherManagerStatusCertManagerSourceEnum   } from '../models/IoRancherdesktopAppV1alpha1RancherManagerStatusCertManager';
+import { IoRancherdesktopAppV1alpha1RancherManagerStatusManagedClustersInner } from '../models/IoRancherdesktopAppV1alpha1RancherManagerStatusManagedClustersInner';
+import { IoRancherdesktopAppV1alpha1RancherManagerStatusVersionsInner , IoRancherdesktopAppV1alpha1RancherManagerStatusVersionsInnerEditionEnum     } from '../models/IoRancherdesktopAppV1alpha1RancherManagerStatusVersionsInner';
 import { IoRancherdesktopContainersV1alpha1ComposeProject } from '../models/IoRancherdesktopContainersV1alpha1ComposeProject';
 import { IoRancherdesktopContainersV1alpha1ComposeProjectList } from '../models/IoRancherdesktopContainersV1alpha1ComposeProjectList';
 import { IoRancherdesktopContainersV1alpha1ComposeProjectStatus } from '../models/IoRancherdesktopContainersV1alpha1ComposeProjectStatus';
@@ -452,6 +466,10 @@ let enumsMap: Set<string> = new Set<string>([
     "IoRancherdesktopAppV1alpha1AppSpecApplicationThemeEnum",
     "IoRancherdesktopAppV1alpha1AppSpecContainerEngineNameEnum",
     "IoRancherdesktopAppV1alpha1AppStatusConditionsInnerStatusEnum",
+    "IoRancherdesktopAppV1alpha1RancherManagerSpecEditionEnum",
+    "IoRancherdesktopAppV1alpha1RancherManagerStatusPhaseEnum",
+    "IoRancherdesktopAppV1alpha1RancherManagerStatusCertManagerSourceEnum",
+    "IoRancherdesktopAppV1alpha1RancherManagerStatusVersionsInnerEditionEnum",
     "IoRancherdesktopContainersV1alpha1ContainerCreateRequestSpecStateEnum",
     "IoRancherdesktopContainersV1alpha1ContainerStatusStatusEnum",
     "IoRancherdesktopContainersV1alpha1ContainerStatusLastActionActionEnum",
@@ -507,6 +525,13 @@ let typeMap: {[index: string]: any} = {
     "IoRancherdesktopAppV1alpha1DemoList": IoRancherdesktopAppV1alpha1DemoList,
     "IoRancherdesktopAppV1alpha1DemoSpec": IoRancherdesktopAppV1alpha1DemoSpec,
     "IoRancherdesktopAppV1alpha1DemoStatus": IoRancherdesktopAppV1alpha1DemoStatus,
+    "IoRancherdesktopAppV1alpha1RancherManager": IoRancherdesktopAppV1alpha1RancherManager,
+    "IoRancherdesktopAppV1alpha1RancherManagerList": IoRancherdesktopAppV1alpha1RancherManagerList,
+    "IoRancherdesktopAppV1alpha1RancherManagerSpec": IoRancherdesktopAppV1alpha1RancherManagerSpec,
+    "IoRancherdesktopAppV1alpha1RancherManagerStatus": IoRancherdesktopAppV1alpha1RancherManagerStatus,
+    "IoRancherdesktopAppV1alpha1RancherManagerStatusCertManager": IoRancherdesktopAppV1alpha1RancherManagerStatusCertManager,
+    "IoRancherdesktopAppV1alpha1RancherManagerStatusManagedClustersInner": IoRancherdesktopAppV1alpha1RancherManagerStatusManagedClustersInner,
+    "IoRancherdesktopAppV1alpha1RancherManagerStatusVersionsInner": IoRancherdesktopAppV1alpha1RancherManagerStatusVersionsInner,
     "IoRancherdesktopContainersV1alpha1ComposeProject": IoRancherdesktopContainersV1alpha1ComposeProject,
     "IoRancherdesktopContainersV1alpha1ComposeProjectList": IoRancherdesktopContainersV1alpha1ComposeProjectList,
     "IoRancherdesktopContainersV1alpha1ComposeProjectStatus": IoRancherdesktopContainersV1alpha1ComposeProjectStatus,
