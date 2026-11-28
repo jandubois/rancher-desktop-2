@@ -353,6 +353,27 @@ func TestReconcileInstall(t *testing.T) {
 	serverURL := it.get(settingGVK, client.ObjectKey{Name: "server-url"})
 	assert.Equal(t, serverURL.Object["value"], "https://rancher.192.0.2.5.sslip.io")
 
+	// The host's address matches the one in Rancher's hostname.
+	assert.Equal(t, manager.Status.CurrentHostAddress, "192.0.2.5")
+	assert.Assert(t, apimeta.IsStatusConditionFalse(manager.Status.Conditions, appv1alpha1.RancherManagerConditionHostAddressChanged))
+
+	// A new host address is reported, and the hostname keeps the old one.
+	r.lookupHostAddress = func(context.Context) (string, error) { return "192.0.2.9", nil }
+	manager = it.reconcile(requeueIdle)
+	assert.Equal(t, manager.Status.CurrentHostAddress, "192.0.2.9")
+	assert.Equal(t, manager.Status.HostAddress, "192.0.2.5")
+	assert.Assert(t, apimeta.IsStatusConditionTrue(manager.Status.Conditions, appv1alpha1.RancherManagerConditionHostAddressChanged))
+
+	// A failed lookup clears the current address, even when the lookup
+	// returned one.
+	r.lookupHostAddress = func(context.Context) (string, error) { return "192.0.2.9", errors.New("no route") }
+	manager = it.reconcile(requeueIdle)
+	assert.Equal(t, manager.Status.CurrentHostAddress, "")
+	changed := apimeta.FindStatusCondition(manager.Status.Conditions, appv1alpha1.RancherManagerConditionHostAddressChanged)
+	assert.Equal(t, changed.Status, metav1.ConditionUnknown)
+	assert.Assert(t, strings.Contains(changed.Message, "no route"), changed.Message)
+	r.lookupHostAddress = func(context.Context) (string, error) { return "192.0.2.5", nil }
+
 	// A stale cert-manager source, as after a reset of the guest cluster, is
 	// decided anew.
 	stale := manager.DeepCopy()

@@ -130,6 +130,9 @@ func (it *installTest) startUninstall(source appv1alpha1.CertManagerSource) {
 	apimeta.SetStatusCondition(&manager.Status.Conditions, metav1.Condition{
 		Type: appv1alpha1.RancherManagerConditionReady, Status: metav1.ConditionTrue, Reason: "Available",
 	})
+	apimeta.SetStatusCondition(&manager.Status.Conditions, metav1.Condition{
+		Type: appv1alpha1.RancherManagerConditionHostAddressChanged, Status: metav1.ConditionFalse, Reason: "AddressUnchanged",
+	})
 	assert.NilError(it.t, it.c.Status().Update(it.ctx, &manager))
 	it.setInstalled(false)
 }
@@ -173,6 +176,7 @@ func assertUninstalled(t *testing.T, manager *appv1alpha1.RancherManager) {
 	assert.Equal(t, status.BootstrapPassword, "")
 	assert.Assert(t, status.ManagedClusters == nil, "%v", status.ManagedClusters)
 	assert.Assert(t, apimeta.FindStatusCondition(status.Conditions, appv1alpha1.RancherManagerConditionReady) == nil)
+	assert.Assert(t, apimeta.FindStatusCondition(status.Conditions, appv1alpha1.RancherManagerConditionHostAddressChanged) == nil)
 }
 
 func TestReconcileUninstall(t *testing.T) {
