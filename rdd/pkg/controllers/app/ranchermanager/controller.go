@@ -15,6 +15,7 @@ import (
 	ctrl "sigs.k8s.io/controller-runtime"
 
 	appv1alpha1 "github.com/rancher-sandbox/rancher-desktop-daemon/pkg/apis/app/v1alpha1"
+	limav1alpha1 "github.com/rancher-sandbox/rancher-desktop-daemon/pkg/apis/lima/v1alpha1"
 	"github.com/rancher-sandbox/rancher-desktop-daemon/pkg/controllers/base"
 	"github.com/rancher-sandbox/rancher-desktop-daemon/pkg/instance"
 )
@@ -47,6 +48,10 @@ func (c *controller) GetCRDData() string  { return rancherManagerCRD }
 // reconciler.
 func (c *controller) RegisterWithManager(_ context.Context, mgr ctrl.Manager) error {
 	if err := appv1alpha1.AddToScheme(mgr.GetScheme()); err != nil {
+		return err
+	}
+	// The uninstall reads the node VMs that the capi controller created.
+	if err := limav1alpha1.AddToScheme(mgr.GetScheme()); err != nil {
 		return err
 	}
 	return (&Reconciler{

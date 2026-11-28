@@ -16,6 +16,25 @@ import (
 // finalizer without one.
 const MachineFinalizer = "capi.rancherdesktop.io/limamachine"
 
+// NodeVMNamespace is the namespace in rdd's control plane that holds every
+// node VM and its input ConfigMap.
+const NodeVMNamespace = "capi"
+
+const (
+	// NodeVMGuestClusterUIDLabel holds the UID of the guest cluster's kube-system
+	// Namespace. The App's k3s cluster can be reset, so the label tells which
+	// guest cluster a node VM and its input ConfigMap belong to.
+	NodeVMGuestClusterUIDLabel = "capi.rancherdesktop.io/guest-cluster-uid"
+	// NodeVMMachineNamespaceLabel holds the namespace of the node VM's LimaMachine.
+	NodeVMMachineNamespaceLabel = "capi.rancherdesktop.io/machine-namespace"
+	// NodeVMMachineNameLabel holds the name of the node VM's LimaMachine.
+	NodeVMMachineNameLabel = "capi.rancherdesktop.io/machine-name"
+	// NodeVMMachineUIDLabel holds the UID of the node VM's LimaMachine. rdd sets
+	// it only on node VMs and their input ConfigMaps, so a LimaVM that has it
+	// is a node VM.
+	NodeVMMachineUIDLabel = "capi.rancherdesktop.io/machine-uid"
+)
+
 // LimaMachineSpec defines the desired state of a LimaMachine.
 type LimaMachineSpec struct {
 	// providerID must match the provider ID on the Node object of this machine.

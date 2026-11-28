@@ -17,8 +17,11 @@ import (
 
 	"github.com/Masterminds/semver/v3"
 
+	admissionregistrationv1 "k8s.io/api/admissionregistration/v1"
 	appsv1 "k8s.io/api/apps/v1"
+	coordinationv1 "k8s.io/api/coordination/v1"
 	corev1 "k8s.io/api/core/v1"
+	rbacv1 "k8s.io/api/rbac/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	apimeta "k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -76,6 +79,9 @@ func newGuestScheme() *runtime.Scheme {
 	scheme := runtime.NewScheme()
 	utilruntime.Must(corev1.AddToScheme(scheme))
 	utilruntime.Must(appsv1.AddToScheme(scheme))
+	utilruntime.Must(admissionregistrationv1.AddToScheme(scheme))
+	utilruntime.Must(coordinationv1.AddToScheme(scheme))
+	utilruntime.Must(rbacv1.AddToScheme(scheme))
 	return scheme
 }
 
@@ -202,6 +208,7 @@ func (r *Reconciler) startInstall(ctx context.Context, manager *appv1alpha1.Ranc
 		status.HostAddress = address
 		status.URL = "https://" + rancherHostname(address)
 	}
+	status.CertManager.KeptFor = nil
 	status.Phase = appv1alpha1.RancherManagerPhaseInstalling
 	logf.FromContext(ctx).Info("Installing Rancher Manager", "edition", manager.Spec.Edition, "version", manager.Spec.Version)
 	return true, false

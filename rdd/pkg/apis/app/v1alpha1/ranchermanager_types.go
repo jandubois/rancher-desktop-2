@@ -37,6 +37,25 @@ const (
 	RancherManagerStepWaitForRancher = "WaitForRancher"
 )
 
+// RancherManager uninstall steps, in the order that they run. While the phase
+// is Uninstalling, status.step names the step that isn't done yet.
+const (
+	// RancherManagerStepDeleteClusters deletes the clusters that Rancher
+	// Manager provisioned and waits until their node VMs are gone.
+	RancherManagerStepDeleteClusters = "DeleteClusters"
+	// RancherManagerStepRemoveRancher deletes the rancher chart and waits
+	// until Helm has uninstalled it.
+	RancherManagerStepRemoveRancher = "RemoveRancher"
+	// RancherManagerStepCleanUp deletes what Rancher leaves behind, such as
+	// its webhooks, its namespaces, and the CRDs of Rancher and Cluster API
+	// with their objects.
+	RancherManagerStepCleanUp = "CleanUp"
+	// RancherManagerStepRemoveCertManager uninstalls the cert-manager that
+	// rdd installed, unless a Certificate, Issuer or ClusterIssuer still
+	// uses it.
+	RancherManagerStepRemoveCertManager = "RemoveCertManager"
+)
+
 // RancherManagerEdition is the edition of Rancher Manager.
 // +kubebuilder:validation:Enum=community;prime
 type RancherManagerEdition string

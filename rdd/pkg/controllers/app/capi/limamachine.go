@@ -32,19 +32,6 @@ import (
 )
 
 const (
-	// guestClusterUIDLabel holds the UID of the guest cluster's kube-system
-	// Namespace. The App's k3s cluster can be reset, so the label tells which
-	// guest cluster a node VM and its input ConfigMap belong to.
-	guestClusterUIDLabel = "capi.rancherdesktop.io/guest-cluster-uid"
-	// machineNamespaceLabel holds the namespace of the node VM's LimaMachine.
-	machineNamespaceLabel = "capi.rancherdesktop.io/machine-namespace"
-	// machineNameLabel holds the name of the node VM's LimaMachine.
-	machineNameLabel = "capi.rancherdesktop.io/machine-name"
-	// machineUIDLabel holds the UID of the node VM's LimaMachine. rdd sets
-	// it only on node VMs and their input ConfigMaps, so a LimaVM that has it
-	// is a node VM.
-	machineUIDLabel = "capi.rancherdesktop.io/machine-uid"
-
 	// inputConfigMapSuffix gives the input ConfigMap of the LimaVM "<name>"
 	// the name "<name>-source". The LimaVM controller stores its validated
 	// copy of each template as "<vm>-template". So if the input ConfigMap had
@@ -53,10 +40,6 @@ const (
 	// NameConflict.
 	inputConfigMapSuffix = "-source"
 )
-
-// nodeVMNamespace is the namespace in rdd's control plane that holds every
-// node VM and its input ConfigMap.
-const nodeVMNamespace = "capi"
 
 // machineGVK is Cluster API's Machine. The provider reads Machines as
 // unstructured objects so that it doesn't depend on Cluster API's Go module.
@@ -173,8 +156,8 @@ func (r *Reconciler) provisionLimaMachine(ctx context.Context, app *appv1alpha1.
 		return capiv1alpha1.InvalidNameReason, err.Error(), nil
 	}
 
-	vmKey := client.ObjectKey{Namespace: nodeVMNamespace, Name: machine.Name}
-	inputKey := client.ObjectKey{Namespace: nodeVMNamespace, Name: machine.Name + inputConfigMapSuffix}
+	vmKey := client.ObjectKey{Namespace: capiv1alpha1.NodeVMNamespace, Name: machine.Name}
+	inputKey := client.ObjectKey{Namespace: capiv1alpha1.NodeVMNamespace, Name: machine.Name + inputConfigMapSuffix}
 	var vm limav1alpha1.LimaVM
 	vmExists, err := r.getOwned(ctx, r.Client, vmKey, &vm, machine.UID)
 	if err != nil {
@@ -321,7 +304,7 @@ func (r *Reconciler) createNodeVM(ctx context.Context, app *appv1alpha1.App, clu
 		return capiv1alpha1.UnsupportedBootstrapDataReason, err.Error(), nil
 	}
 
-	if err := base.EnsureNamespace(ctx, r.apiReader, r.Client, nodeVMNamespace, app, r.Scheme()); err != nil {
+	if err := base.EnsureNamespace(ctx, r.apiReader, r.Client, capiv1alpha1.NodeVMNamespace, app, r.Scheme()); err != nil {
 		return "", "", &controlPlaneError{err}
 	}
 
@@ -452,10 +435,10 @@ func machineOwner(machine *capiv1alpha1.LimaMachine) *metav1.OwnerReference {
 // ConfigMap.
 func nodeVMLabels(clusterUID types.UID, machine *capiv1alpha1.LimaMachine) map[string]string {
 	return map[string]string{
-		guestClusterUIDLabel:  string(clusterUID),
-		machineNamespaceLabel: machine.Namespace,
-		machineNameLabel:      machine.Name,
-		machineUIDLabel:       string(machine.UID),
+		capiv1alpha1.NodeVMGuestClusterUIDLabel:  string(clusterUID),
+		capiv1alpha1.NodeVMMachineNamespaceLabel: machine.Namespace,
+		capiv1alpha1.NodeVMMachineNameLabel:      machine.Name,
+		capiv1alpha1.NodeVMMachineUIDLabel:       string(machine.UID),
 	}
 }
 
@@ -479,7 +462,7 @@ func (r *Reconciler) getOwned(ctx context.Context, reader client.Reader, key cli
 		}
 		return absent, &controlPlaneError{fmt.Errorf("get %s: %w", key, err)}
 	}
-	if obj.GetLabels()[machineUIDLabel] != string(machineUID) {
+	if obj.GetLabels()[capiv1alpha1.NodeVMMachineUIDLabel] != string(machineUID) {
 		return conflicting, nil
 	}
 	return owned, nil
@@ -508,7 +491,7 @@ func nodeVMsRunning(app *appv1alpha1.App) bool {
 // match nodeVMsRunning. It leaves node VMs that are being deleted alone.
 func (r *Reconciler) syncNodeVMsRunning(ctx context.Context, app *appv1alpha1.App) error {
 	var vms limav1alpha1.LimaVMList
-	if err := r.List(ctx, &vms, client.InNamespace(nodeVMNamespace), client.HasLabels{machineUIDLabel}); err != nil {
+	if err := r.List(ctx, &vms, client.InNamespace(capiv1alpha1.NodeVMNamespace), client.HasLabels{capiv1alpha1.NodeVMMachineUIDLabel}); err != nil {
 		return &controlPlaneError{fmt.Errorf("list node LimaVMs: %w", err)}
 	}
 	running := nodeVMsRunning(app)
@@ -541,7 +524,7 @@ func (r *Reconciler) deleteNodeVM(ctx context.Context, machine *capiv1alpha1.Lim
 		return false, nil
 	}
 	var input corev1.ConfigMap
-	inputKey := client.ObjectKey{Namespace: nodeVMNamespace, Name: machine.Name + inputConfigMapSuffix}
+	inputKey := client.ObjectKey{Namespace: capiv1alpha1.NodeVMNamespace, Name: machine.Name + inputConfigMapSuffix}
 	inputExists, err := r.getOwned(ctx, r.Client, inputKey, &input, machine.UID)
 	if err != nil {
 		return false, err
@@ -553,7 +536,7 @@ func (r *Reconciler) deleteNodeVM(ctx context.Context, machine *capiv1alpha1.Lim
 	}
 
 	var vm limav1alpha1.LimaVM
-	vmKey := client.ObjectKey{Namespace: nodeVMNamespace, Name: machine.Name}
+	vmKey := client.ObjectKey{Namespace: capiv1alpha1.NodeVMNamespace, Name: machine.Name}
 	vmExists, err := r.getOwned(ctx, r.Client, vmKey, &vm, machine.UID)
 	if err != nil {
 		return false, err
@@ -591,7 +574,7 @@ func (r *Reconciler) collectGarbage(ctx context.Context, clusterUID types.UID, m
 		machineUIDs[machines[i].UID] = true
 	}
 	_, err := r.removeNodeObjects(ctx, func(labels map[string]string) string {
-		if labels[guestClusterUIDLabel] == string(clusterUID) && !machineUIDs[types.UID(labels[machineUIDLabel])] {
+		if labels[capiv1alpha1.NodeVMGuestClusterUIDLabel] == string(clusterUID) && !machineUIDs[types.UID(labels[capiv1alpha1.NodeVMMachineUIDLabel])] {
 			return "its LimaMachine is gone"
 		}
 		return ""
@@ -612,7 +595,7 @@ func (r *Reconciler) collectGarbage(ctx context.Context, clusterUID types.UID, m
 // Cluster API.
 func (r *Reconciler) removeOtherClusterNodeObjects(ctx context.Context, clusterUID types.UID) error {
 	removed, err := r.removeNodeObjects(ctx, func(labels map[string]string) string {
-		if labels[guestClusterUIDLabel] != string(clusterUID) {
+		if labels[capiv1alpha1.NodeVMGuestClusterUIDLabel] != string(clusterUID) {
 			return "it belongs to another guest cluster"
 		}
 		return ""
@@ -632,7 +615,7 @@ func (r *Reconciler) removeNodeObjects(ctx context.Context, garbage func(labels 
 	var vms limav1alpha1.LimaVMList
 	var configMaps corev1.ConfigMapList
 	for _, list := range []client.ObjectList{&vms, &configMaps} {
-		if err := r.List(ctx, list, client.InNamespace(nodeVMNamespace), client.HasLabels{machineUIDLabel}); err != nil {
+		if err := r.List(ctx, list, client.InNamespace(capiv1alpha1.NodeVMNamespace), client.HasLabels{capiv1alpha1.NodeVMMachineUIDLabel}); err != nil {
 			return nil, &controlPlaneError{fmt.Errorf("list node objects: %w", err)}
 		}
 	}
@@ -661,7 +644,7 @@ func (r *Reconciler) removeNodeObjects(ctx context.Context, garbage func(labels 
 			errs = append(errs, err)
 			continue
 		}
-		removed = append(removed, types.UID(labels[machineUIDLabel]))
+		removed = append(removed, types.UID(labels[capiv1alpha1.NodeVMMachineUIDLabel]))
 	}
 	return removed, errors.Join(errs...)
 }

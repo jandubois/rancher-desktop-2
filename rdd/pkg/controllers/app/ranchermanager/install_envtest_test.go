@@ -16,9 +16,11 @@ import (
 
 	"gotest.tools/v3/assert"
 
+	admissionregistrationv1 "k8s.io/api/admissionregistration/v1"
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
 	apiextensionsclientset "k8s.io/apiextensions-apiserver/pkg/client/clientset/clientset"
+	apiextensionsv1client "k8s.io/apiextensions-apiserver/pkg/client/clientset/clientset/typed/apiextensions/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	apimeta "k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -30,6 +32,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/envtest"
 
 	appv1alpha1 "github.com/rancher-sandbox/rancher-desktop-daemon/pkg/apis/app/v1alpha1"
+	limav1alpha1 "github.com/rancher-sandbox/rancher-desktop-daemon/pkg/apis/lima/v1alpha1"
 	"github.com/rancher-sandbox/rancher-desktop-daemon/pkg/util/crds"
 	"github.com/rancher-sandbox/rancher-desktop-daemon/pkg/util/testapiserver"
 )
@@ -93,10 +96,11 @@ spec:
 // installTest holds a test's reconciler and a client of its envtest server.
 // That one server is both rdd's control plane and the guest cluster.
 type installTest struct {
-	t   *testing.T
-	ctx context.Context
-	c   client.Client
-	r   *Reconciler
+	t    *testing.T
+	ctx  context.Context
+	c    client.Client
+	r    *Reconciler
+	crds apiextensionsv1client.CustomResourceDefinitionInterface
 }
 
 // reconcile runs a pass and returns the singleton afterwards.
@@ -160,7 +164,12 @@ func (it *installTest) createSetting(name, value string) {
 	assert.NilError(it.t, it.c.Create(it.ctx, setting))
 }
 
-func TestReconcileInstall(t *testing.T) {
+// newInstallTest starts an envtest server with the App, RancherManager,
+// HelmChart and Setting CRDs and with extraCRDs, creates an App whose
+// Kubernetes isn't ready yet, and returns the test with that App. The
+// reconciler's ping of Rancher always fails.
+func newInstallTest(t *testing.T, extraCRDs ...string) (*installTest, *appv1alpha1.App) {
+	t.Helper()
 	env := testapiserver.Start(t)
 	ctx := t.Context()
 	clientset, err := apiextensionsclientset.NewForConfig(env.Config)
@@ -168,12 +177,7 @@ func TestReconcileInstall(t *testing.T) {
 	crdClient := clientset.ApiextensionsV1().CustomResourceDefinitions()
 	appCRD, err := os.ReadFile(filepath.Join("..", "app", "crd.yaml"))
 	assert.NilError(t, err)
-	// The install waits until cert-manager's webhook admits an Issuer.
-	// envtest doesn't run cert-manager's webhook, so a dry-run Issuer passes
-	// once its CRD exists. The test leaves out the Certificate CRD, because
-	// rdd takes that CRD to mean that someone else installed cert-manager.
-	issuerCRD := standInCRD("cert-manager.io", "v1", "Issuer", "issuers", "Namespaced")
-	for _, data := range []string{string(appCRD), rancherManagerCRD, helmChartCRD, settingCRD, issuerCRD} {
+	for _, data := range append([]string{string(appCRD), rancherManagerCRD, helmChartCRD, settingCRD}, extraCRDs...) {
 		decoded, err := crds.Decode(data)
 		assert.NilError(t, err)
 		for _, crd := range decoded {
@@ -192,8 +196,10 @@ func TestReconcileInstall(t *testing.T) {
 
 	scheme := k8sruntime.NewScheme()
 	assert.NilError(t, appv1alpha1.AddToScheme(scheme))
+	assert.NilError(t, limav1alpha1.AddToScheme(scheme))
 	assert.NilError(t, corev1.AddToScheme(scheme))
 	assert.NilError(t, appsv1.AddToScheme(scheme))
+	assert.NilError(t, admissionregistrationv1.AddToScheme(scheme))
 	c, err := client.New(env.Config, client.Options{Scheme: scheme})
 	assert.NilError(t, err)
 	app := &appv1alpha1.App{
@@ -205,16 +211,37 @@ func TestReconcileInstall(t *testing.T) {
 	}
 	assert.NilError(t, c.Create(ctx, app))
 
-	pingErr := errors.New("connection refused")
 	r := &Reconciler{
 		Client:            c,
 		fetchIndex:        func(context.Context, string) ([]byte, error) { return []byte(testIndex), nil },
 		createSingleton:   true,
 		K3sConfigPath:     k3sConfigPath,
 		lookupHostAddress: func(context.Context) (string, error) { return "192.0.2.5", nil },
-		pingRancher:       func(context.Context, string) error { return pingErr },
+		pingRancher:       func(context.Context, string) error { return errors.New("connection refused") },
 	}
-	it := &installTest{t: t, ctx: ctx, c: c, r: r}
+	return &installTest{t: t, ctx: ctx, c: c, r: r, crds: crdClient}, app
+}
+
+// setAppReady sets the App's Running and KubernetesReady conditions.
+func (it *installTest) setAppReady(app *appv1alpha1.App) {
+	it.t.Helper()
+	app.Status.Conditions = []metav1.Condition{
+		{Type: appv1alpha1.AppConditionRunning, Status: metav1.ConditionTrue, Reason: "Test", LastTransitionTime: metav1.Now()},
+		{Type: appv1alpha1.AppConditionKubernetesReady, Status: metav1.ConditionTrue, Reason: "Test", LastTransitionTime: metav1.Now()},
+	}
+	assert.NilError(it.t, it.c.Status().Update(it.ctx, app))
+}
+
+func TestReconcileInstall(t *testing.T) {
+	// The install waits until cert-manager's webhook admits an Issuer.
+	// envtest doesn't run cert-manager's webhook, so a dry-run Issuer passes
+	// once its CRD exists. The test leaves out the Certificate CRD, because
+	// rdd takes that CRD to mean that someone else installed cert-manager.
+	it, app := newInstallTest(t, standInCRD("cert-manager.io", "v1", "Issuer", "issuers", "Namespaced"))
+	ctx, c, r := it.ctx, it.c, it.r
+	k3sConfigPath := r.K3sConfigPath
+	pingErr := errors.New("connection refused")
+	r.pingRancher = func(context.Context, string) error { return pingErr }
 	certManagerKey := client.ObjectKey{Namespace: "kube-system", Name: "cert-manager"}
 	rancherKey := client.ObjectKey{Namespace: "kube-system", Name: "rancher"}
 	setSpec := func(spec appv1alpha1.RancherManagerSpec) {
@@ -233,11 +260,7 @@ func TestReconcileInstall(t *testing.T) {
 	assert.Assert(t, it.get(helmChartGVK, certManagerKey) == nil)
 
 	// An incompatible version is refused.
-	app.Status.Conditions = []metav1.Condition{
-		{Type: appv1alpha1.AppConditionRunning, Status: metav1.ConditionTrue, Reason: "Test", LastTransitionTime: metav1.Now()},
-		{Type: appv1alpha1.AppConditionKubernetesReady, Status: metav1.ConditionTrue, Reason: "Test", LastTransitionTime: metav1.Now()},
-	}
-	assert.NilError(t, c.Status().Update(ctx, app))
+	it.setAppReady(app)
 	setSpec(appv1alpha1.RancherManagerSpec{Installed: true, Edition: "community", Version: "2.14.1"})
 	manager = it.reconcile(requeueIdle)
 	assert.Equal(t, manager.Status.Phase, appv1alpha1.RancherManagerPhaseNotInstalled)
