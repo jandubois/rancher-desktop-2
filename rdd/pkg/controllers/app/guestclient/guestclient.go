@@ -54,6 +54,10 @@ func (g *Guest) Connect() (bool, error) {
 		return false, fmt.Errorf("parse guest kubeconfig: %w", err)
 	}
 	cfg.Timeout = g.timeout
+	// Turn off client-go's client-side rate limit, which holds back bursts
+	// of requests, such as a list of every kind in the cluster. The guest's
+	// API server limits its clients with API Priority and Fairness instead.
+	cfg.QPS = -1
 	clientset, err := apiextensionsv1client.NewForConfig(cfg)
 	if err != nil {
 		return false, fmt.Errorf("create guest CRD client: %w", err)
