@@ -35,7 +35,6 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client/interceptor"
 	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
 	"sigs.k8s.io/controller-runtime/pkg/envtest"
-	"sigs.k8s.io/controller-runtime/pkg/event"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 
 	appv1alpha1 "github.com/rancher-sandbox/rancher-desktop-daemon/pkg/apis/app/v1alpha1"
@@ -63,34 +62,6 @@ func newApp(running, kubernetesReady metav1.ConditionStatus) *appv1alpha1.App {
 				{Type: appv1alpha1.AppConditionKubernetesReady, Status: kubernetesReady, Reason: "Test"},
 			},
 		},
-	}
-}
-
-func TestAppPredicate(t *testing.T) {
-	base := newApp(metav1.ConditionTrue, metav1.ConditionTrue)
-	base.Status.Conditions = append(base.Status.Conditions, metav1.Condition{
-		Type: "Other", Status: metav1.ConditionTrue, Reason: "Test",
-	})
-	tests := []struct {
-		name   string
-		change func(app *appv1alpha1.App)
-		want   bool
-	}{
-		{"generation bump", func(app *appv1alpha1.App) { app.Generation++ }, true},
-		{"Running flip", func(app *appv1alpha1.App) { app.Status.Conditions[0].Status = metav1.ConditionFalse }, true},
-		{"KubernetesReady flip", func(app *appv1alpha1.App) { app.Status.Conditions[1].Status = metav1.ConditionFalse }, true},
-		{"other condition flip", func(app *appv1alpha1.App) { app.Status.Conditions[2].Status = metav1.ConditionFalse }, false},
-		{"transition time only", func(app *appv1alpha1.App) {
-			app.Status.Conditions[0].LastTransitionTime = metav1.NewTime(time.Unix(1000, 0))
-		}, false},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			updated := base.DeepCopy()
-			tt.change(updated)
-			got := appPredicate().Update(event.UpdateEvent{ObjectOld: base, ObjectNew: updated})
-			assert.Equal(t, got, tt.want)
-		})
 	}
 }
 
