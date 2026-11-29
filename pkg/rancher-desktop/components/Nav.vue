@@ -242,7 +242,11 @@ a {
     text-decoration: none;
   }
 
-  &:is(.router-link-active, .rd-link-active) :deep(div) {
+  // Paint only NavItem's row. A div inside the row, such as the cell around
+  // an extension's icon, would otherwise get its own copy of the background,
+  // and on pre-release builds that copy draws a second striped ring around
+  // the icon.
+  &:is(.router-link-active, .rd-link-active) :deep(.nav-item) {
     background: var(--nav-active-bg, var(--nav-active));
   }
 }
