@@ -21,6 +21,11 @@ const (
 	// address differs from the one in the hostname that Rancher Manager was
 	// installed with.
 	RancherManagerConditionHostAddressChanged = "HostAddressChanged"
+
+	// RancherManagerConditionInstalledElsewhere is True while Rancher Manager
+	// isn't installed and someone else installed Rancher in the App's
+	// Kubernetes cluster, so an install would be refused.
+	RancherManagerConditionInstalledElsewhere = "InstalledElsewhere"
 )
 
 // RancherManager install steps, in the order that they run. While the phase
