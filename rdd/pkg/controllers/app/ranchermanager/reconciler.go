@@ -14,6 +14,7 @@ import (
 	"github.com/Masterminds/semver/v3"
 
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	apimeta "k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
 	ctrl "sigs.k8s.io/controller-runtime"
@@ -171,18 +172,28 @@ func (r *Reconciler) Reconcile(ctx context.Context, _ ctrl.Request) (ctrl.Result
 // once the uninstall is done. While Rancher Manager is installed or
 // uninstalling, it also lists the managed clusters in the status. While
 // Rancher Manager is installing or installed, it checks the host's address.
+// While Rancher Manager isn't installed, it checks whether someone else
+// installed Rancher, and it doesn't start an install over that Rancher.
 func (r *Reconciler) reconcileLifecycle(ctx context.Context, manager *appv1alpha1.RancherManager, kubeVersion *semver.Version) bool {
 	status := &manager.Status
 	if !manager.Spec.Installed && (status.Phase == appv1alpha1.RancherManagerPhaseInstalling || status.Phase == appv1alpha1.RancherManagerPhaseInstalled) {
 		status.Phase = appv1alpha1.RancherManagerPhaseUninstalling
 		logf.FromContext(ctx).Info("Uninstalling Rancher Manager")
 	}
+	var owner rancherOwner
+	var ownerErr error
+	if status.Phase == appv1alpha1.RancherManagerPhaseNotInstalled {
+		owner, ownerErr = r.checkInstalledElsewhere(ctx, manager)
+	}
 	var busy bool
 	switch {
 	case status.Phase == appv1alpha1.RancherManagerPhaseUninstalling:
 		busy = r.reconcileUninstall(ctx, manager)
 	case manager.Spec.Installed:
-		busy = r.reconcileInstall(ctx, manager, kubeVersion)
+		busy = r.reconcileInstall(ctx, manager, kubeVersion, owner, ownerErr)
+	}
+	if status.Phase != appv1alpha1.RancherManagerPhaseNotInstalled {
+		apimeta.RemoveStatusCondition(&status.Conditions, appv1alpha1.RancherManagerConditionInstalledElsewhere)
 	}
 	if status.Phase == appv1alpha1.RancherManagerPhaseInstalling || status.Phase == appv1alpha1.RancherManagerPhaseInstalled {
 		r.checkHostAddress(ctx, manager)

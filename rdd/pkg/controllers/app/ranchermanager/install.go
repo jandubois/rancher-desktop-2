@@ -122,13 +122,15 @@ func validateInstall(spec appv1alpha1.RancherManagerSpec, releases []chartReleas
 }
 
 // reconcileInstall moves an install forward while spec.installed is true,
-// and reports whether the next pass should come soon.
-func (r *Reconciler) reconcileInstall(ctx context.Context, manager *appv1alpha1.RancherManager, kubeVersion *semver.Version) bool {
+// and reports whether the next pass should come soon. While the phase is
+// NotInstalled, owner and ownerErr are what findRancherOwner returned in
+// this pass.
+func (r *Reconciler) reconcileInstall(ctx context.Context, manager *appv1alpha1.RancherManager, kubeVersion *semver.Version, owner rancherOwner, ownerErr error) bool {
 	log := logf.FromContext(ctx)
 	status := &manager.Status
 
 	if status.Phase == appv1alpha1.RancherManagerPhaseNotInstalled {
-		started, retrySoon := r.startInstall(ctx, manager, kubeVersion)
+		started, retrySoon := r.startInstall(ctx, manager, kubeVersion, owner, ownerErr)
 		if !started {
 			return retrySoon
 		}
@@ -174,20 +176,23 @@ func (r *Reconciler) reconcileInstall(ctx context.Context, manager *appv1alpha1.
 }
 
 // startInstall checks that spec can be installed and that nobody else
-// installed Rancher in the guest cluster. When both checks pass, it records
-// the host's address and Rancher's URL and moves the phase to Installing.
-// It reports whether the install started. When the install didn't start
+// installed Rancher in the guest cluster. owner and ownerErr hold what
+// findRancherOwner returned in this pass. When both checks pass, it records
+// the host's address and Rancher's URL and moves the phase to Installing. It
+// reports whether the install started. When the install didn't start
 // because the guest cluster couldn't be read, it also asks for the next pass
 // to come soon.
-func (r *Reconciler) startInstall(ctx context.Context, manager *appv1alpha1.RancherManager, kubeVersion *semver.Version) (started, retrySoon bool) {
+//
+// The InstalledElsewhere condition lets the GUI hide the Install form, but
+// any client can still set spec.installed, so startInstall refuses a foreign
+// Rancher too.
+func (r *Reconciler) startInstall(ctx context.Context, manager *appv1alpha1.RancherManager, kubeVersion *semver.Version, owner rancherOwner, ownerErr error) (started, retrySoon bool) {
 	status := &manager.Status
 	if reason := validateInstall(manager.Spec, r.indexes[manager.Spec.Edition].releases, kubeVersion); reason != "" {
 		status.Message = installRefusedPrefix + reason
 		return false, false
 	}
-	owner, err := r.findRancherOwner(ctx)
-	if err != nil {
-		logf.FromContext(ctx).V(1).Info("Cannot check for an installed Rancher", "err", err)
+	if ownerErr != nil {
 		return false, true
 	}
 	if owner == rancherForeign {
@@ -210,6 +215,32 @@ func (r *Reconciler) startInstall(ctx context.Context, manager *appv1alpha1.Ranc
 	status.Phase = appv1alpha1.RancherManagerPhaseInstalling
 	logf.FromContext(ctx).Info("Installing Rancher Manager", "edition", manager.Spec.Edition, "version", manager.Spec.Version)
 	return true, false
+}
+
+// checkInstalledElsewhere looks up who installed Rancher in the guest
+// cluster, sets the InstalledElsewhere condition to True when someone else
+// did and to False otherwise, and returns the owner. When the guest cluster
+// can't be read, it leaves the condition alone and returns the error.
+func (r *Reconciler) checkInstalledElsewhere(ctx context.Context, manager *appv1alpha1.RancherManager) (rancherOwner, error) {
+	owner, err := r.findRancherOwner(ctx)
+	if err != nil {
+		logf.FromContext(ctx).V(1).Info("Cannot check for an installed Rancher", "err", err)
+		return owner, err
+	}
+	condition := metav1.Condition{
+		Type:               appv1alpha1.RancherManagerConditionInstalledElsewhere,
+		Status:             metav1.ConditionFalse,
+		Reason:             "NoForeignInstall",
+		Message:            "This Kubernetes cluster doesn't have a Rancher that someone else installed",
+		ObservedGeneration: manager.Generation,
+	}
+	if owner == rancherForeign {
+		condition.Status = metav1.ConditionTrue
+		condition.Reason = "ForeignInstall"
+		condition.Message = "Rancher is already installed in this Kubernetes cluster"
+	}
+	apimeta.SetStatusCondition(&manager.Status.Conditions, condition)
+	return owner, nil
 }
 
 // findRancherOwner looks up the rancher HelmChart and Rancher's Deployment in

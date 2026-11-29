@@ -269,7 +269,7 @@ func TestReconcileInstall(t *testing.T) {
 
 	// While the guest cluster can't be read, the install waits and the next
 	// pass comes soon.
-	r.K3sConfigPath = filepath.Join(t.TempDir(), "missing.yaml")
+	r.K3sConfigPath, r.guest = filepath.Join(t.TempDir(), "missing.yaml"), nil
 	setSpec(appv1alpha1.RancherManagerSpec{Installed: true, Edition: "community", Version: "2.15.3"})
 	manager = it.reconcile(requeueBusy)
 	assert.Equal(t, manager.Status.Phase, appv1alpha1.RancherManagerPhaseNotInstalled)
@@ -283,11 +283,33 @@ func TestReconcileInstall(t *testing.T) {
 	assert.Assert(t, it.get(helmChartGVK, certManagerKey) == nil)
 	assert.Assert(t, it.get(helmChartGVK, rancherKey) == nil)
 
-	// Cancelling the refused install clears its message.
+	// Cancelling the refused install clears its message, and the
+	// InstalledElsewhere condition is True even though spec.installed is
+	// false.
 	assert.NilError(t, c.Patch(ctx, manager, client.RawPatch(client.Merge.Type(), []byte(`{"spec":{"installed":false}}`))))
 	manager = it.reconcile(requeueIdle)
 	assert.Equal(t, manager.Status.Message, "")
+	assert.Assert(t, apimeta.IsStatusConditionTrue(manager.Status.Conditions, appv1alpha1.RancherManagerConditionInstalledElsewhere))
+	assert.Assert(t, it.get(helmChartGVK, certManagerKey) == nil)
+	assert.Assert(t, it.get(helmChartGVK, rancherKey) == nil)
+
+	// While the guest cluster can't be read, the condition keeps its value.
+	r.K3sConfigPath, r.guest = filepath.Join(t.TempDir(), "missing.yaml"), nil
+	manager = it.reconcile(requeueIdle)
+	assert.Assert(t, apimeta.IsStatusConditionTrue(manager.Status.Conditions, appv1alpha1.RancherManagerConditionInstalledElsewhere))
+	r.K3sConfigPath, r.guest = k3sConfigPath, nil
+
+	// Once the Rancher is gone, the condition turns False.
 	assert.NilError(t, c.Delete(ctx, handInstalled))
+	manager = it.reconcile(requeueIdle)
+	assert.Assert(t, apimeta.IsStatusConditionFalse(manager.Status.Conditions, appv1alpha1.RancherManagerConditionInstalledElsewhere))
+
+	// While the guest cluster can't be read, a False condition keeps its
+	// value too.
+	r.K3sConfigPath, r.guest = filepath.Join(t.TempDir(), "missing.yaml"), nil
+	manager = it.reconcile(requeueIdle)
+	assert.Assert(t, apimeta.IsStatusConditionFalse(manager.Status.Conditions, appv1alpha1.RancherManagerConditionInstalledElsewhere))
+	r.K3sConfigPath, r.guest = k3sConfigPath, nil
 
 	// A compatible version installs cert-manager first.
 	setSpec(appv1alpha1.RancherManagerSpec{Installed: true, Edition: "community", Version: "2.15.3"})
@@ -298,6 +320,7 @@ func TestReconcileInstall(t *testing.T) {
 	assert.Equal(t, manager.Status.HostAddress, "192.0.2.5")
 	assert.Equal(t, manager.Status.URL, "https://rancher.192.0.2.5.sslip.io")
 	assert.Equal(t, manager.Status.CertManager.Source, appv1alpha1.CertManagerSourceRDD)
+	assert.Assert(t, apimeta.FindStatusCondition(manager.Status.Conditions, appv1alpha1.RancherManagerConditionInstalledElsewhere) == nil)
 	assert.Assert(t, it.get(helmChartGVK, certManagerKey) != nil)
 	assert.Assert(t, it.get(helmChartGVK, rancherKey) == nil)
 
