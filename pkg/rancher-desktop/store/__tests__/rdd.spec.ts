@@ -47,6 +47,8 @@ function makeStore(methods: Record<string, unknown> = {}) {
     listNamespacedConfigMap:    () => new Promise(() => {}),
     listHostInfo:               () => new Promise(() => {}),
     listLimaVMForAllNamespaces: () => new Promise(() => {}),
+    listRancherManager:         () => new Promise(() => {}),
+    patchRancherManager:        jest.fn<(...args: any[]) => Promise<void>>(() => Promise.resolve()),
     ...methods,
   };
   const config = markRaw({ makeApiClient: () => client });
@@ -76,7 +78,7 @@ function makeStore(methods: Record<string, unknown> = {}) {
     plugins: rdd.plugins,
   });
 
-  return { store, lists, watches };
+  return { store, lists, watches, client };
 }
 
 describe('rdd store', () => {
@@ -184,6 +186,21 @@ describe('rdd store', () => {
     await jest.advanceTimersByTimeAsync(0);
     expect(store.state.rdd.apps).toEqual([]);
     expect(loaded).toBe(true);
+  });
+
+  it('merges the given fields into the RancherManager spec', async() => {
+    const { store, client } = makeStore();
+
+    await store.dispatch('rdd/patchRancherManagerSpec', { installed: false });
+    expect(client.patchRancherManager).toHaveBeenCalledTimes(1);
+    const [params, options] = client.patchRancherManager.mock.calls[0];
+    const setHeaderParam = jest.fn();
+
+    for (const middleware of options.middleware) {
+      middleware.pre({ setHeaderParam });
+    }
+    expect(params).toEqual({ name: 'rancher-manager', body: { spec: { installed: false } } });
+    expect(setHeaderParam.mock.calls).toEqual([['Content-Type', 'application/merge-patch+json']]);
   });
 
   it('sends an empty status report when the App is deleted', async() => {
