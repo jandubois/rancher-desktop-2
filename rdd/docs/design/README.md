@@ -81,7 +81,7 @@ APIs include:
 * [app API](api_app.md) is the "Rancher Desktop 2" application object itself
 * [k3s version API](api_k3sversion.md) maintains a list of k3s versions resource objects
 
-Rancher Manager can run in the App's k3s cluster and provision downstream clusters from there. The [Lima Cluster API provider](capi-provider.md) creates a Lima VM for each machine of those clusters.
+Rancher Manager can run in the App's k3s cluster and provision downstream clusters from there. The [Rancher Manager controller](rancher-manager.md) installs and uninstalls it, and the [Lima Cluster API provider](capi-provider.md) creates a Lima VM for each machine of those clusters.
 
 The [GUI application](gui.md) avoids interaction with the host machine except via the kube API of RDD (or the `containerd`/`dockerd`/`k3s` APIs of the corresponding services)[^remote].
 
