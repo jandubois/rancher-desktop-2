@@ -52,7 +52,16 @@ const resources = [
     makeClient: config => config.makeApiClient(RDDClient.LimaRancherdesktopIoV1alpha1Api),
     list:       client => client.listLimaVMForAllNamespaces(),
   }),
+  defineResource({
+    name:       'rancherManagers',
+    type:       'RancherManager',
+    path:       () => '/apis/app.rancherdesktop.io/v1alpha1/ranchermanagers',
+    makeClient: config => config.makeApiClient(RDDClient.AppRancherdesktopIoV1alpha1Api),
+  }),
 ] as const;
+
+/** The name of the RancherManager singleton, which rdd creates only on macOS. */
+export const RancherManagerName = 'rancher-manager';
 
 export const state = () => ({
   ...resourceState(resources),
@@ -73,6 +82,9 @@ export const getters = {
   },
   settled(state, getters) {
     return getters.status('Settled');
+  },
+  rancherManager(state): RDDClient.IoRancherdesktopAppV1alpha1RancherManager | undefined {
+    return state.rancherManagers?.find(item => item.metadata?.name === RancherManagerName);
   },
 } satisfies GetterTree<RDDState>;
 
@@ -284,6 +296,17 @@ export const actions = {
     ).catch((err: Error) => {
       commit('SET_ERROR', err);
     });
+  },
+
+  /** Merge the given fields into the RancherManager's spec. */
+  async patchRancherManagerSpec({ rootState }, spec: RDDClient.IoRancherdesktopAppV1alpha1RancherManagerSpec) {
+    const { config } = rootState['rdd-connection'];
+    const client = config.makeApiClient(RDDClient.AppRancherdesktopIoV1alpha1Api);
+
+    await client.patchRancherManager(
+      { name: RancherManagerName, body: { spec } },
+      RDDClient.setHeaderOptions('Content-Type', RDDClient.PatchStrategy.MergePatch),
+    );
   },
 } satisfies ActionTree<RDDState, RootState, typeof mutations, typeof getters>;
 

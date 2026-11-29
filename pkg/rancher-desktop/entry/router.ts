@@ -11,6 +11,7 @@ import General from '../pages/General.vue';
 import Images from '../pages/Images.vue';
 import PortForwarding from '../pages/PortForwarding.vue';
 import Preferences from '../pages/Preferences.vue';
+import RancherManager from '../pages/RancherManager.vue';
 import Snapshots from '../pages/Snapshots.vue';
 import SudoPrompt from '../pages/SudoPrompt.vue';
 import Troubleshooting from '../pages/Troubleshooting.vue';
@@ -83,6 +84,9 @@ export default createRouter({
     },
     {
       path: '/extensions/:id/:root(.*)/:src', component: ExtensionsItem, name: 'rdx-root-src-id',
+    },
+    {
+      path: '/RancherManager', component: RancherManager, name: 'Rancher Manager',
     },
     {
       path: '/DenyRoot', component: DenyRoot, name: 'DenyRoot',
