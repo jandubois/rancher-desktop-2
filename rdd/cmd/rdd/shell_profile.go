@@ -5,8 +5,10 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -37,7 +39,9 @@ func newShellProfileCommand() *cobra.Command {
 			prints a line for each of rdd, kubectl, nerdctl, docker and helm
 			that loads its completions. The output leaves out any of these
 			tools that the bin directory doesn't hold. Rancher Desktop fills
-			the bin directory when it starts.
+			the bin directory when it starts. On Windows, --path converts the
+			bin directory for every shell except powershell with cygpath
+			--unix, or to the /c/... form when cygpath isn't on PATH.
 
 			SHELL is bash, zsh, fish, powershell, csh or tcsh. csh and tcsh
 			support only --path.
@@ -71,7 +75,11 @@ func shellProfileAction(cmd *cobra.Command, args []string) error {
 	binDir := instance.BinDir()
 	var lines []string
 	if path, _ := cmd.Flags().GetBool("path"); path {
-		line, err := shellprofile.PathLine(shell, binDir, true)
+		pathDir := binDir
+		if runtime.GOOS == "windows" && shell != "powershell" {
+			pathDir = posixPathDir(cmd.Context(), binDir)
+		}
+		line, err := shellprofile.PathLine(shell, pathDir, true)
 		if err != nil {
 			return err
 		}
@@ -93,6 +101,22 @@ func shellProfileAction(cmd *cobra.Command, args []string) error {
 		}
 	}
 	return nil
+}
+
+// posixPathDir returns the Windows directory dir in the form that a POSIX
+// shell for Windows (Git Bash, MSYS2, Cygwin) expects in PATH.
+func posixPathDir(ctx context.Context, dir string) string {
+	// These shells ship cygpath, which knows the installation's drive prefix,
+	// such as /c for Git Bash and MSYS2 and /cygdrive/c for Cygwin.
+	if cygpath, err := exec.LookPath("cygpath"); err == nil {
+		out, err := exec.CommandContext(ctx, cygpath, "--unix", dir).Output()
+		posix := strings.TrimRight(string(out), "\r\n")
+		if err == nil && posix != "" {
+			return posix
+		}
+		logrus.Debugf("cygpath --unix %s printed %q, error %v; using the /c form", dir, posix, err)
+	}
+	return shellprofile.WindowsPathToPOSIX(dir)
 }
 
 // completionLines returns the completion line of each tool in completionTools

@@ -92,7 +92,7 @@ docker run --rm hello-world
 
 ## `rdd shell-profile`
 
-`rdd shell-profile SHELL` prints commands for a shell startup file. `--path` prints the line that puts the instance's bin directory on `PATH`, and `--completions` prints a line for each of `rdd`, `kubectl`, `nerdctl`, `docker` and `helm` that loads the tool's completion script. The output leaves out any of these tools that the bin directory doesn't hold; Rancher Desktop fills the bin directory when it starts. At least one of the two flags is required. SHELL is `bash`, `zsh`, `fish`, `powershell`, `csh` or `tcsh`, and csh and tcsh take only `--path`, since the tools don't provide completion scripts for them.
+`rdd shell-profile SHELL` prints commands for a shell startup file. `--path` prints the line that puts the instance's bin directory on `PATH`, and `--completions` prints a line for each of `rdd`, `kubectl`, `nerdctl`, `docker` and `helm` that loads the tool's completion script. The output leaves out any of these tools that the bin directory doesn't hold; Rancher Desktop fills the bin directory when it starts. At least one of the two flags is required. SHELL is `bash`, `zsh`, `fish`, `powershell`, `csh` or `tcsh`, and csh and tcsh take only `--path`, since the tools don't provide completion scripts for them. On Windows, `--path` converts the bin directory for every shell except `powershell` with `cygpath --unix`, or to the `/c/...` form when cygpath isn't on `PATH`.
 
 ```console
 $ rdd shell-profile zsh --path --completions

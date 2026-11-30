@@ -45,6 +45,17 @@ func PathLine(shell, binDir string, prepend bool) (string, error) {
 	return "", unknownShellError(shell)
 }
 
+// WindowsPathToPOSIX returns the Windows path dir in the form that Git Bash
+// and MSYS2 use in PATH. The drive letter `C:` becomes `/c`, and backslashes
+// become slashes. Those shells split PATH on colons, so a `C:` prefix would
+// break the entry in two.
+func WindowsPathToPOSIX(dir string) string {
+	if len(dir) >= 2 && dir[1] == ':' && ('a' <= dir[0] && dir[0] <= 'z' || 'A' <= dir[0] && dir[0] <= 'Z') {
+		dir = "/" + strings.ToLower(dir[:1]) + dir[2:]
+	}
+	return strings.ReplaceAll(dir, `\`, "/")
+}
+
 // CompletionLine returns the line that loads the completion script of the
 // cobra tool at toolPath into shell.
 func CompletionLine(shell, toolPath string) (string, error) {

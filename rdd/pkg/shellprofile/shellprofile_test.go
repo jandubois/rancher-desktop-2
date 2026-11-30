@@ -43,6 +43,18 @@ func TestLines(t *testing.T) {
 	}
 }
 
+func TestWindowsPathToPOSIX(t *testing.T) {
+	tests := []struct{ in, want string }{
+		{`C:\Users\me\.rd2\bin`, "/c/Users/me/.rd2/bin"},
+		{`d:\bin`, "/d/bin"},
+		{`C:\Users\me\AppData\Local\rd2\bin`, "/c/Users/me/AppData/Local/rd2/bin"},
+		{`\\server\share\bin`, "//server/share/bin"},
+	}
+	for _, tt := range tests {
+		assert.Equal(t, WindowsPathToPOSIX(tt.in), tt.want)
+	}
+}
+
 func TestPowershellQuotesApostrophe(t *testing.T) {
 	line, err := CompletionLine("powershell", `C:\Users\O'Neil\.rd2\bin\rdd.exe`)
 	assert.NilError(t, err)
