@@ -104,6 +104,9 @@ assert_containerd_socket_open() {
     bin_dir=${output}
     run -0 --separate-stderr "${bin_dir}/nerdctl${EXE}" __complete stop ''
     assert_line mirror-smoke
+
+    run -0 --separate-stderr rdd __complete run nerdctl stop ''
+    assert_line mirror-smoke
 }
 
 @test "ContainerNamespace mirror exists for the default namespace" {

@@ -56,11 +56,13 @@ func addInstanceFlagForCompletion(cmd *cobra.Command) {
 }
 
 // runDelegatedCompletion answers a completion request for `ctl`, `kubectl`,
-// `yq` or `nerdctl` with the wrapped tool's own completion, and reports whether
-// it did. These commands take their flags and arguments from the tool, so Cobra
-// would complete them as file names, and would add rdd's own global flags to
-// the tool's. kubectl, yq and nerdctl are Cobra programs too, so they answer
-// the request in the same format as rdd itself.
+// `yq`, `nerdctl` or `run` with the wrapped tool's own completion, and reports
+// whether it did. These commands take their flags and arguments from the tool,
+// so Cobra would complete them as file names, and would add rdd's own global
+// flags to the tool's. kubectl, yq and nerdctl are Cobra programs too, so they
+// answer the request in the same format as rdd itself. run completes the
+// command name, and passes the request on only if the command is one of
+// completionTools.
 func runDelegatedCompletion() bool {
 	if !instance.IsCompleting(os.Args) || len(os.Args) < 3 {
 		return false
@@ -83,6 +85,8 @@ func runDelegatedCompletion() bool {
 		runYQ()
 	case "nerdctl":
 		completeNerdctl(request, os.Args[3:])
+	case "run":
+		completeRun(request, os.Args[3:])
 	default:
 		return false
 	}
