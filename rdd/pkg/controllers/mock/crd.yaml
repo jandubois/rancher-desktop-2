@@ -189,6 +189,17 @@ spec:
                       rancher-desktop-provision unit records the exit status.
                       Changing it restarts the VM.
                     type: string
+                  vmType:
+                    description: |-
+                      vmType selects the hypervisor that runs the VM. When unset, Lima picks
+                      the platform default.
+                    enum:
+                    - vz
+                    - qemu
+                    - krunkit
+                    - wsl2
+                    - hcs
+                    type: string
                 type: object
             required:
             - running
@@ -2874,6 +2885,33 @@ spec:
                   (e.g. "16Gi").
                 pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
                 x-kubernetes-int-or-string: true
+              vmTypes:
+                description: |-
+                  vmTypes lists the VM types that this host offers, with whether each
+                  can run now.
+                items:
+                  description: VMTypeStatus reports whether the host can run one VM
+                    type.
+                  properties:
+                    available:
+                      description: available is false when the host cannot run the
+                        type right now.
+                      type: boolean
+                    name:
+                      description: name is the value of spec.virtualMachine.vmType
+                        that selects the type.
+                      type: string
+                    reason:
+                      description: reason says why the type is unavailable.
+                      type: string
+                  required:
+                  - available
+                  - name
+                  type: object
+                type: array
+                x-kubernetes-list-map-keys:
+                - name
+                x-kubernetes-list-type: map
             type: object
         type: object
     served: true

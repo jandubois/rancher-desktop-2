@@ -14,6 +14,7 @@ import (
 
 	"github.com/rancher-sandbox/rancher-desktop-daemon/pkg/apis/app/v1alpha1"
 	k3sversionscontrollers "github.com/rancher-sandbox/rancher-desktop-daemon/pkg/controllers/app/k3sversions/controllers"
+	"github.com/rancher-sandbox/rancher-desktop-daemon/pkg/hostinfo"
 )
 
 const (
@@ -27,12 +28,19 @@ const (
 type AppValidator struct {
 	supportedK8sVersions map[string]string
 	hostInfo             HostInfo
+	// detectVMTypes runs for each request instead of once at startup, so the
+	// webhook accepts QEMU when it was installed after rdd started.
+	detectVMTypes func() []hostinfo.VMType
 }
 
 // NewAppValidator returns a new AppValidator using the given k3s channel
 // information.  hostInfo provides the upper bounds for CPU and memory validation.
 func NewAppValidator(versions k3sversionscontrollers.K3sVersions, hostInfo HostInfo) *AppValidator {
-	return &AppValidator{supportedK8sVersions: versions.Versions, hostInfo: hostInfo}
+	return &AppValidator{
+		supportedK8sVersions: versions.Versions,
+		hostInfo:             hostInfo,
+		detectVMTypes:        hostinfo.DetectVMTypes,
+	}
 }
 
 // ValidateCreate validates a new App resource.
@@ -92,5 +100,23 @@ func (v *AppValidator) validateVirtualMachine(vm v1alpha1.VirtualMachineSpec) er
 		}
 	}
 
-	return nil
+	return v.validateVMType(vm.VMType)
+}
+
+// validateVMType rejects a type that the host does not offer or cannot run
+// right now. An empty type leaves the choice to Lima.
+func (v *AppValidator) validateVMType(vmType string) error {
+	if vmType == "" {
+		return nil
+	}
+	for _, t := range v.detectVMTypes() {
+		if t.Name != vmType {
+			continue
+		}
+		if !t.Available {
+			return fmt.Errorf("spec.virtualMachine.vmType %q is not available on this host: %s", vmType, t.Reason)
+		}
+		return nil
+	}
+	return fmt.Errorf("spec.virtualMachine.vmType %q is not supported on this host", vmType)
 }
