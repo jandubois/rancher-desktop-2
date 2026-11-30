@@ -14,6 +14,12 @@ local_teardown_file() {
     rdd svc delete || :
 }
 
+# powershell_file runs a script file in Windows PowerShell, with the CR removed
+# from the end of each output line.
+powershell_file() { # <script> [args...]
+    powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$@" | no_cr
+}
+
 @test '--path prints the line that puts the bin directory on PATH' {
     run -0 rdd svc paths bin_dir
     bin_dir=${output}
@@ -39,6 +45,36 @@ local_teardown_file() {
     assert_output --partial __start_kubectl
     run -0 complete -p nerdctl
     assert_output --partial __start_nerdctl
+}
+
+# Cobra's PowerShell completion script gets its candidates by running the
+# command as typed, so the bin directory has to be on PATH, and --path puts it
+# there. TabExpansion2 is the function that PowerShell runs when the user
+# presses TAB.
+@test '--path and --completions make PowerShell complete rdd and kubectl' {
+    skip_on_unix "the test needs Windows PowerShell"
+    script=${BATS_TEST_TMPDIR}/complete.ps1
+    cat >"${script}" <<'EOF'
+param($Rdd)
+& $Rdd shell-profile powershell --path --completions | Out-String | Invoke-Expression
+foreach ($line in 'rdd svc pa', 'kubectl ge') {
+    "$line => " + ((TabExpansion2 -inputScript $line -cursorColumn $line.Length).CompletionMatches.CompletionText -join ',')
+}
+EOF
+    run -0 host_path "${script}"
+    script=${output}
+    run -0 host_path "${PATH_REPO_ROOT}/bin/rdd${EXE}"
+    rdd_exe=${output}
+    # For each completion request, cobra writes a "Completion ended with
+    # directive" line to stderr, and its PowerShell script tries to discard it.
+    # But when powershell.exe runs the script the way this test does, those
+    # lines still reach its stderr, so the test checks only stdout. In an
+    # interactive console, users don't see them when they press TAB.
+    run -0 --separate-stderr powershell_file "${script}" "${rdd_exe}"
+    assert_output - <<'EOF'
+rdd svc pa => paths
+kubectl ge => get
+EOF
 }
 
 @test 'shell-profile needs --path or --completions' {
