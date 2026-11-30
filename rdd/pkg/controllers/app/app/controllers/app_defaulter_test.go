@@ -188,6 +188,49 @@ func Test_AppDefaulter_defaultsVMCPUs(t *testing.T) {
 	}
 }
 
+// Test_AppDefaulter_defaultsVMType covers the VM type that RDD_VM_TYPE fills
+// into an unset spec.virtualMachine.vmType. It is not parallel because it sets
+// RDD_VM_TYPE via t.Setenv.
+func Test_AppDefaulter_defaultsVMType(t *testing.T) {
+	tests := []struct {
+		name     string
+		env      string
+		specType string
+		want     string
+	}{
+		{
+			name: "unset type stays unset without RDD_VM_TYPE",
+		},
+		{
+			name: "unset type takes RDD_VM_TYPE",
+			env:  "qemu",
+			want: "qemu",
+		},
+		{
+			name:     "explicit type wins over RDD_VM_TYPE",
+			env:      "qemu",
+			specType: "krunkit",
+			want:     "krunkit",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Setenv(vmTypeEnv, tt.env)
+
+			d := NewAppDefaulter(testK3sVersions, HostInfo{})
+
+			app := &v1alpha1.App{
+				Spec: v1alpha1.AppSpec{
+					VirtualMachine: v1alpha1.VirtualMachineSpec{VMType: tt.specType},
+				},
+			}
+			assert.NilError(t, d.Default(context.Background(), app))
+			assert.Equal(t, app.Spec.VirtualMachine.VMType, tt.want)
+		})
+	}
+}
+
 // Test_AppDefaulter_defaultsVMMemory covers the memory default the admission
 // controller writes for spec.virtualMachine.memory: 25% of host memory, clamped
 // to [minMemoryBytes, maxDefaultMemoryBytes].

@@ -147,6 +147,11 @@ builtin_vm_type() {
     assert_output --partial "$(builtin_vm_type)"
 }
 
+@test "the App takes its VM type from RDD_VM_TYPE" {
+    run -0 get_app_field '.spec.virtualMachine.vmType'
+    assert_output "${RDD_VM_TYPE:-}"
+}
+
 @test "webhook accepts a VM type that the host offers" {
     # qemu is only listed as available when it is installed.
     run -0 rdd ctl get hostinfo system \
