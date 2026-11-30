@@ -6,6 +6,7 @@ package main
 
 import (
 	"fmt"
+	"os"
 
 	"github.com/spf13/cobra"
 
@@ -37,4 +38,34 @@ func addInstanceFlagForCompletion(cmd *cobra.Command) {
 		names, _ := instance.List()
 		return names, cobra.ShellCompDirectiveNoFileComp
 	})
+}
+
+// runDelegatedCompletion answers a completion request for `ctl`, `kubectl` or
+// `yq` with the wrapped tool's own completion, and reports whether it did.
+// These commands take their flags and arguments from the tool, so Cobra would
+// complete them as file names, and would add rdd's own global flags to the
+// tool's. Running the tool on the request leaves its output as the shell
+// expects it.
+func runDelegatedCompletion() bool {
+	if !instance.IsCompleting(os.Args) || len(os.Args) < 3 {
+		return false
+	}
+	tool, request := os.Args[2], os.Args[1]
+	switch tool {
+	case "ctl", "kubectl":
+		os.Args = append([]string{"kubectl", request}, os.Args[3:]...)
+		if tool == "ctl" {
+			// Without a running control plane, kubectl still completes
+			// subcommands and flags. Pointing it at the instance's config
+			// keeps it from asking whatever listens on localhost:8080.
+			_ = os.Setenv("KUBECONFIG", instance.Config())
+		}
+		runEmbeddedKubectl()
+	case "yq":
+		os.Args = append([]string{"yq", request}, os.Args[3:]...)
+		runYQ()
+	default:
+		return false
+	}
+	return true
 }

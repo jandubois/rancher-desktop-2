@@ -72,9 +72,14 @@ func kubectlAction(cmd *cobra.Command, args []string) error {
 		return kuberlr.Exec(cmd.Context(), path, args)
 	}
 	os.Args = os.Args[1:]
+	runEmbeddedKubectl()
+	return nil
+}
+
+// runEmbeddedKubectl runs the kubectl in this binary on os.Args[1:].
+func runEmbeddedKubectl() {
 	command := kubectlcmd.NewDefaultKubectlCommand()
 	if err := cli.RunNoErrOutput(command); err != nil {
 		util.CheckErr(err)
 	}
-	return nil
 }

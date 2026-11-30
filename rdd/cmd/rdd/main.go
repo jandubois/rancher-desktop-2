@@ -160,6 +160,10 @@ func main() {
 		logrus.Fatal(err)
 	}
 
+	if runDelegatedCompletion() {
+		return
+	}
+
 	cmd := &cobra.Command{
 		Use:   "rdd",
 		Short: "Rancher Desktop Daemon",
