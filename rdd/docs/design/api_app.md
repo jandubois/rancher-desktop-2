@@ -73,6 +73,8 @@ metadata:
 spec:
   application:
     locale: en-zz
+    theme: system
+    controlStyle: classic
     updates:
       enabled: true
     addPath: manual
@@ -107,6 +109,14 @@ status:
 
 - **spec.application.locale**: The display language to be used by the application; this may also
   affect other text for display.  Defaults to `en-us`.
+
+- **spec.application.theme**: The color scheme of the App's windows. Valid values: `system`
+  (follow the operating system; the **default**), `light` and `dark`.
+
+- **spec.application.controlStyle**: How the App draws its buttons and which highlight color it
+  uses. Valid values: `classic` (Rancher Desktop's own buttons and highlight color; the
+  **default**) and `native` (imitate the operating system's controls and use the system accent
+  color). It only takes effect where the App implements it, currently macOS.
 
 - **spec.application.updates.enabled**: For use by the Electron front end, to control whether the
   application will attempt to update itself.  Defaults to `true`.

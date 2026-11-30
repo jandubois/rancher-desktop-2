@@ -230,7 +230,7 @@ import { EventsV1EventSeries } from '../models/EventsV1EventSeries';
 import { IoRancherdesktopAppV1alpha1App } from '../models/IoRancherdesktopAppV1alpha1App';
 import { IoRancherdesktopAppV1alpha1AppList } from '../models/IoRancherdesktopAppV1alpha1AppList';
 import { IoRancherdesktopAppV1alpha1AppSpec } from '../models/IoRancherdesktopAppV1alpha1AppSpec';
-import { IoRancherdesktopAppV1alpha1AppSpecApplication, IoRancherdesktopAppV1alpha1AppSpecApplicationAddPathEnum     } from '../models/IoRancherdesktopAppV1alpha1AppSpecApplication';
+import { IoRancherdesktopAppV1alpha1AppSpecApplication, IoRancherdesktopAppV1alpha1AppSpecApplicationAddPathEnum  , IoRancherdesktopAppV1alpha1AppSpecApplicationControlStyleEnum   , IoRancherdesktopAppV1alpha1AppSpecApplicationThemeEnum    } from '../models/IoRancherdesktopAppV1alpha1AppSpecApplication';
 import { IoRancherdesktopAppV1alpha1AppSpecApplicationUpdates } from '../models/IoRancherdesktopAppV1alpha1AppSpecApplicationUpdates';
 import { IoRancherdesktopAppV1alpha1AppSpecContainerEngine, IoRancherdesktopAppV1alpha1AppSpecContainerEngineNameEnum   } from '../models/IoRancherdesktopAppV1alpha1AppSpecContainerEngine';
 import { IoRancherdesktopAppV1alpha1AppSpecKubernetes } from '../models/IoRancherdesktopAppV1alpha1AppSpecKubernetes';
@@ -448,6 +448,8 @@ let primitives = [
 
 let enumsMap: Set<string> = new Set<string>([
     "IoRancherdesktopAppV1alpha1AppSpecApplicationAddPathEnum",
+    "IoRancherdesktopAppV1alpha1AppSpecApplicationControlStyleEnum",
+    "IoRancherdesktopAppV1alpha1AppSpecApplicationThemeEnum",
     "IoRancherdesktopAppV1alpha1AppSpecContainerEngineNameEnum",
     "IoRancherdesktopAppV1alpha1AppStatusConditionsInnerStatusEnum",
     "IoRancherdesktopContainersV1alpha1ContainerCreateRequestSpecStateEnum",
