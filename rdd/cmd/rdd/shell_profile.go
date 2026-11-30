@@ -1,0 +1,118 @@
+// SPDX-License-Identifier: Apache-2.0
+// SPDX-FileCopyrightText: SUSE LLC
+// SPDX-FileCopyrightText: The Rancher Desktop Authors
+
+package main
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"runtime"
+	"strings"
+
+	"github.com/sirupsen/logrus"
+	"github.com/spf13/cobra"
+
+	"github.com/rancher-sandbox/rancher-desktop-daemon/pkg/binlinks"
+	"github.com/rancher-sandbox/rancher-desktop-daemon/pkg/cli/help"
+	"github.com/rancher-sandbox/rancher-desktop-daemon/pkg/instance"
+	"github.com/rancher-sandbox/rancher-desktop-daemon/pkg/shellprofile"
+)
+
+// completionTools are the cobra tools in the bin directory whose completions
+// `rdd shell-profile --completions` loads. nerdctl is left out because rdd's
+// nerdctl runs `nerdctl completion` inside the VM, so it fails unless the
+// control plane and the containerd engine are already running.
+var completionTools = []string{"rdd", "kubectl", "docker", "helm"}
+
+func newShellProfileCommand() *cobra.Command {
+	command := &cobra.Command{
+		Use:   "shell-profile SHELL",
+		Short: "Print shell commands that set up PATH and completions",
+		Long: help.Doc(`
+			Print commands for a shell startup file. --path prints the line
+			that puts this instance's bin directory on PATH, and --completions
+			prints a line for each of rdd, kubectl, docker and helm that loads
+			its completions. The output leaves out any of these tools that the
+			bin directory doesn't hold. Rancher Desktop fills the bin directory
+			when it starts.
+
+			SHELL is bash, zsh, fish, powershell, csh or tcsh. csh and tcsh
+			support only --path.
+
+			The example lines run rdd by name, so the bin directory has to be
+			on PATH before the shell reaches them. If the startup file doesn't
+			put it there first, call rdd by its full path and add --path.
+
+			Examples:
+			  # ~/.bashrc
+			  eval "$(rdd shell-profile bash --completions)"
+			  # ~/.zshrc, after compinit
+			  eval "$(rdd shell-profile zsh --completions)"
+			  # ~/.config/fish/config.fish
+			  rdd shell-profile fish --completions | source
+			  # PowerShell $PROFILE
+			  rdd shell-profile powershell --completions | Out-String | Invoke-Expression
+		`),
+		Args:      cobra.MatchAll(cobra.ExactArgs(1), cobra.OnlyValidArgs),
+		ValidArgs: shellprofile.Shells,
+		RunE:      shellProfileAction,
+	}
+	command.Flags().Bool("path", false, "Print the line that puts the bin directory on PATH")
+	command.Flags().Bool("completions", false, "Print the lines that load the completions of the tools in the bin directory")
+	command.MarkFlagsOneRequired("path", "completions")
+	return command
+}
+
+func shellProfileAction(cmd *cobra.Command, args []string) error {
+	shell := args[0]
+	binDir := instance.BinDir()
+	var lines []string
+	if path, _ := cmd.Flags().GetBool("path"); path {
+		line, err := shellprofile.PathLine(shell, binDir, true)
+		if err != nil {
+			return err
+		}
+		lines = append(lines, line)
+	}
+	if completions, _ := cmd.Flags().GetBool("completions"); completions {
+		completionLines, err := completionLines(shell, binDir)
+		if err != nil {
+			return err
+		}
+		if len(completionLines) == 0 {
+			logrus.Warnf("%s doesn't hold any of %s yet; Rancher Desktop fills it when it starts", binDir, strings.Join(completionTools, ", "))
+		}
+		lines = append(lines, completionLines...)
+	}
+	for _, line := range lines {
+		if _, err := fmt.Fprintln(cmd.OutOrStdout(), line); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// completionLines returns the completion line of each tool in completionTools
+// that binDir holds.
+func completionLines(shell, binDir string) ([]string, error) {
+	// Reject a shell without completion support even when binDir is empty.
+	if _, err := shellprofile.CompletionLine(shell, ""); err != nil {
+		return nil, err
+	}
+	var lines []string
+	for _, tool := range completionTools {
+		toolPath := filepath.Join(binDir, tool+binlinks.ExeSuffix(runtime.GOOS))
+		// os.Stat follows symlinks, so a dangling link counts as missing.
+		if _, err := os.Stat(toolPath); err != nil {
+			continue
+		}
+		line, err := shellprofile.CompletionLine(shell, toolPath)
+		if err != nil {
+			return nil, err
+		}
+		lines = append(lines, line)
+	}
+	return lines, nil
+}

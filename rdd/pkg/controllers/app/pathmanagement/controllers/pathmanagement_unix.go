@@ -14,6 +14,7 @@ import (
 	"path/filepath"
 
 	appv1alpha1 "github.com/rancher-sandbox/rancher-desktop-daemon/pkg/apis/app/v1alpha1"
+	"github.com/rancher-sandbox/rancher-desktop-daemon/pkg/shellprofile"
 	"github.com/rancher-sandbox/rancher-desktop-daemon/pkg/util/managedlines"
 )
 
@@ -56,7 +57,11 @@ func (r *PathManagementReconciler) applyPath(_ context.Context, strategy appv1al
 // and the remaining files still converge.
 func applyPosix(home, configHome, binDir string, strategy appv1alpha1.AddPathStrategy, start, end string) error {
 	present := strategy.IsAdding()
-	posixLine := posixPathLine(binDir, strategy)
+	prepend := strategy != appv1alpha1.AddPathBack
+	// PathLine fails only for an unknown shell, and these names are known.
+	posixLine, _ := shellprofile.PathLine("bash", binDir, prepend)
+	cshLine, _ := shellprofile.PathLine("csh", binDir, prepend)
+	fishLine, _ := shellprofile.PathLine("fish", binDir, prepend)
 	var errs []error
 
 	// Bash login files, in precedence order. Only the first existing file gets the
@@ -136,7 +141,6 @@ func applyPosix(home, configHome, binDir string, strategy appv1alpha1.AddPathStr
 	// csh reads .cshrc; tcsh reads .tcshrc if it exists, otherwise .cshrc. Manage
 	// .cshrc always, but only touch .tcshrc when the user already has one, so we
 	// don't create a .tcshrc that shadows their existing .cshrc.
-	cshLine := cshPathLine(binDir, strategy)
 	if err := managedlines.Manage(filepath.Join(home, ".cshrc"), start, end, []string{cshLine}, present); err != nil {
 		errs = append(errs, err)
 	}
@@ -157,7 +161,7 @@ func applyPosix(home, configHome, binDir string, strategy appv1alpha1.AddPathStr
 			errs = append(errs, fmt.Errorf("create fish config directory: %w", err))
 		}
 	}
-	if err := managedlines.Manage(fishPath, start, end, []string{fishPathLine(binDir, strategy)}, present); err != nil {
+	if err := managedlines.Manage(fishPath, start, end, []string{fishLine}, present); err != nil {
 		errs = append(errs, err)
 	}
 
@@ -175,29 +179,4 @@ func fileExists(path string) (bool, error) {
 		return false, nil
 	}
 	return false, err
-}
-
-// posixPathLine returns the POSIX-shell line adding binDir to PATH.
-func posixPathLine(binDir string, strategy appv1alpha1.AddPathStrategy) string {
-	if strategy == appv1alpha1.AddPathBack {
-		return fmt.Sprintf(`export PATH="$PATH:%s"`, binDir)
-	}
-	return fmt.Sprintf(`export PATH="%s:$PATH"`, binDir)
-}
-
-// cshPathLine returns the csh/tcsh line adding binDir to PATH.
-func cshPathLine(binDir string, strategy appv1alpha1.AddPathStrategy) string {
-	if strategy == appv1alpha1.AddPathBack {
-		return fmt.Sprintf(`setenv PATH "$PATH":"%s"`, binDir)
-	}
-	return fmt.Sprintf(`setenv PATH "%s":"$PATH"`, binDir)
-}
-
-// fishPathLine returns the fish line adding binDir to PATH.
-func fishPathLine(binDir string, strategy appv1alpha1.AddPathStrategy) string {
-	op := "--prepend"
-	if strategy == appv1alpha1.AddPathBack {
-		op = "--append"
-	}
-	return fmt.Sprintf(`set --export %s PATH "%s"`, op, binDir)
 }

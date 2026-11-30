@@ -36,7 +36,7 @@ It never starts the control plane or the App, and fails unless the App runs the 
 
 ## Shell completion
 
-`rdd completion <shell>` prints the completion script for bash, zsh, fish or PowerShell. Besides the names of commands and flags, `rdd` completes these:
+`rdd completion <shell>` prints the completion script for bash, zsh, fish or PowerShell, and [`rdd shell-profile --completions`](cmd_app.md#rdd-shell-profile) prints the line that loads it from a startup file. Besides the names of commands and flags, `rdd` completes these:
 
 - `--instance` offers the instances that exist. `--log-level`, `--log-format` and every other flag with a fixed set of values offer those values, and `rdd svc paths` offers its keys.
 - `rdd set` offers the property names, and then the values of a property when they are a known set. Those are the enum values, `true` and `false` for a boolean, and the Kubernetes versions and channels for `kubernetes.version`. The names and values come from data that `rdd` embeds, the App CRD and the list of k3s versions, so they work before the control plane has ever started.

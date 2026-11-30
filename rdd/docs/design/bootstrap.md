@@ -71,11 +71,11 @@ Except for the backgrounding of the control plane process all other actions are 
 
 ```bash
 ### MANAGED BY RANCHER DESKTOP 2 START (DO NOT EDIT)
-export PATH="$HOME/.rd2/bin:$PATH"
+export PATH="/Users/me/.rd2/bin:$PATH"
 ### MANAGED BY RANCHER DESKTOP 2 END (DO NOT EDIT)
 ```
 
-The markers let a later `rdd set application.addPath=...` (or an instance deletion) update or remove just this block, leaving the rest of the file alone. Shell completions for `rdd` and the bundled utilities are not configured today; the planned [`rdd shell-profile`](cmd_app.md#rdd-shell-profile) command would add both `PATH` and completions in one line, but it is not implemented yet.
+The markers let a later `rdd set application.addPath=...` (or an instance deletion) update or remove just this block, leaving the rest of the file alone. The block doesn't load shell completions. Users who want them add a line to their startup file that runs [`rdd shell-profile --completions`](cmd_app.md#rdd-shell-profile) and loads the completions for `rdd`, `kubectl`, `docker` and `helm`.
 
 ### Docker Context
 
