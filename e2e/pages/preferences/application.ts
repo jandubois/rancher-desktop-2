@@ -11,6 +11,8 @@ export class ApplicationNav {
   readonly automaticUpdates:         Locator;
   readonly automaticUpdatesCheckbox: Locator;
   readonly statistics:               Locator;
+  readonly theme:                    Locator;
+  readonly controlStyle:             Locator;
   readonly autoStart:                Locator;
   readonly background:               Locator;
   readonly notificationIcon:         Locator;
@@ -30,6 +32,8 @@ export class ApplicationNav {
     this.automaticUpdatesCheckbox = page.getByTestId('automaticUpdatesCheckbox');
     this.statistics = page.getByTestId('statistics');
     // Behavior tab
+    this.theme = page.getByTestId('theme');
+    this.controlStyle = page.getByTestId('controlStyle');
     this.autoStart = page.getByTestId('autoStart');
     this.background = page.getByTestId('background');
     this.notificationIcon = page.getByTestId('notificationIcon');

@@ -1,6 +1,7 @@
 import { createStore, mapActions, mapGetters, mapMutations, mapState, Plugin } from 'vuex';
 
 import * as ActionMenu from '../store/action-menu';
+import * as Appearance from '../store/appearance';
 import * as ContainerEngine from '../store/container-engine';
 import * as Diagnostics from '../store/diagnostics';
 import * as Extensions from '../store/extensions';
@@ -20,6 +21,7 @@ import * as TransientPreferences from '../store/transient-preferences';
 
 const modules = {
   'action-menu':           ActionMenu,
+  appearance:              Appearance,
   'container-engine':      ContainerEngine,
   diagnostics:             Diagnostics,
   extensions:              Extensions,

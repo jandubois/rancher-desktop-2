@@ -50,13 +50,11 @@ function tabSelected({ selectedName }: { selectedName: tabName }) {
         name="environment"
         :weight="1"
       />
-      <!--
       <tab
         label-key="preferences.tabs.behavior"
         name="behavior"
         :weight="2"
       />
-      -->
       <tab
         label-key="preferences.tabs.general"
         name="general"

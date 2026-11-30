@@ -58,10 +58,11 @@ test.describe('Preferences Dialog', () => {
       await expect(application.nav).toHaveClass('preferences-nav-item active');
       await expect(application.tabGeneral).toHaveText('General');
       await expect(application.tabEnvironment).toHaveText('Environment');
-      // TODO: behavior tab visibility.
+      await expect(application.tabBehavior).toHaveText('Behavior');
       await expect(application.tabGeneral).toHaveAttribute('aria-selected', 'true');
 
       await expect(application.automaticUpdates).toBeVisible();
+      await expect(application.theme).not.toBeVisible();
       // TODO: telemetry visibility.
       // TODO: auto start (in)visibility.
       // TODO: path management (in)visibility.
@@ -88,16 +89,23 @@ test.describe('Preferences Dialog', () => {
       await expect(prefPage.application.tabGeneral).toHaveText('General');
     });
 
-    test.fixme('should render behavior tab', async() => {
+    test('should render behavior tab', async() => {
       const { application } = prefPage;
 
       await application.tabBehavior.click();
+      await expect(application.tabBehavior).toHaveAttribute('aria-selected', 'true');
+      await expect(application.tabPanel).toHaveAttribute('id', 'behavior');
 
-      await expect(application.autoStart).toBeVisible();
-      await expect(application.background).toBeVisible();
-      await expect(application.notificationIcon).toBeVisible();
-      await expect(application.administrativeAccess).not.toBeVisible();
-      await expect(application.pathManagement).not.toBeVisible();
+      await expect(application.theme).toBeVisible();
+      for (const value of ['system', 'light', 'dark']) {
+        await expect(application.theme.getByTestId(`theme-${ value }`)).toBeVisible();
+      }
+      if (process.platform === 'darwin') {
+        await expect(application.controlStyle).toBeVisible();
+      } else {
+        await expect(application.controlStyle).not.toBeVisible();
+      }
+      await expect(application.automaticUpdates).not.toBeVisible();
     });
 
     test('should render environment tab', async() => {

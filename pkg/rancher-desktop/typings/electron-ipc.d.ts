@@ -19,6 +19,11 @@ export interface IpcMainEvents {
   /** The locale has been changed; also emitted on initialization. */
   'i18n/locale-change':    (locale: import('@pkg/utils/translationLoader').LocaleString) => void;
 
+  // #region appearance
+  /** The App's theme has changed; also emitted on initialization. */
+  'appearance/theme-change': (theme: string) => void;
+  // #endregion
+
   // #region backend
   /** The app status has changed.  The input is the status conditions on the app. */
   'backend/app-status-changed': (status: Record<string, readonly [boolean | undefined, string]>) => void;
