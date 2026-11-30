@@ -86,6 +86,31 @@ func SharedDataDir() (string, error) {
 	}
 }
 
+// List returns the suffixes of the instances that have been created, sorted.
+// An instance exists once it has saved its service arguments, which keeps
+// out a Windows log directory (see logDirSuffix) and any stray directory.
+func List() ([]string, error) {
+	dir, err := SharedDataDir()
+	if err != nil {
+		return nil, err
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return nil, err
+	}
+	var suffixes []string
+	for _, entry := range entries {
+		suffix, ok := strings.CutPrefix(entry.Name(), "rancher-desktop-")
+		if !ok || ValidateSuffix(suffix) != nil {
+			continue
+		}
+		if _, err := os.Stat(filepath.Join(dir, entry.Name(), "args.json")); err == nil {
+			suffixes = append(suffixes, suffix)
+		}
+	}
+	return suffixes, nil
+}
+
 // Dir returns the OS-specific data directory for this instance.
 var Dir = sync.OnceValue(func() string {
 	dir, err := SharedDataDir()

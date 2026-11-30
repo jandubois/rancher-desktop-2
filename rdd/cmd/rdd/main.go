@@ -187,6 +187,11 @@ func main() {
 	}
 	cmd.PersistentFlags().String("log-level", "", "Log level: "+strings.Join(levels, ", "))
 	cmd.PersistentFlags().String("log-format", "text", "Log format: text or json")
+	completeFlag(cmd, "log-level", completeFixed(levels...))
+	completeFlag(cmd, "log-format", completeFixed("text", "json"))
+	if instance.IsCompleting(os.Args) {
+		addInstanceFlagForCompletion(cmd)
+	}
 
 	ctlCmd := newCtlCommand()
 	ctlCmd.Hidden = !developer.Mode()
