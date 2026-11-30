@@ -6,6 +6,7 @@ package main
 
 import (
 	"context"
+	"io/fs"
 	"os"
 	"strings"
 	"time"
@@ -16,7 +17,9 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	limav1alpha1 "github.com/rancher-sandbox/rancher-desktop-daemon/pkg/apis/lima/v1alpha1"
+	"github.com/rancher-sandbox/rancher-desktop-daemon/pkg/controllers/lima/limavm"
 	"github.com/rancher-sandbox/rancher-desktop-daemon/pkg/instance"
+	"github.com/rancher-sandbox/rancher-desktop-daemon/pkg/limatemplates"
 	service "github.com/rancher-sandbox/rancher-desktop-daemon/pkg/service/cmd"
 )
 
@@ -81,8 +84,9 @@ func completeNamespaces(*cobra.Command, []string, string) ([]string, cobra.Shell
 }
 
 // completeLimaVMTemplates completes the TEMPLATE of `limavm create` with the
-// names of the ConfigMaps in --namespace. TEMPLATE can also be a file, so the
-// shell completes file names too.
+// names of the ConfigMaps in --namespace and the `template:` names of the
+// template library. TEMPLATE can also be a file, so the shell completes file
+// names too.
 func completeLimaVMTemplates(cmd *cobra.Command, args []string, _ string) ([]string, cobra.ShellCompDirective) {
 	if len(args) != 1 {
 		return nil, cobra.ShellCompDirectiveNoFileComp
@@ -95,5 +99,49 @@ func completeLimaVMTemplates(cmd *cobra.Command, args []string, _ string) ([]str
 			names = append(names, configMap.Name)
 		}
 	}
-	return names, cobra.ShellCompDirectiveDefault
+	return append(names, libraryTemplateNames()...), cobra.ShellCompDirectiveDefault
+}
+
+// libraryTemplateNames returns the `template:` names of the template library.
+// When the control plane is not running, it falls back to the stock templates
+// that rdd embeds. The library holds those too.
+func libraryTemplateNames() []string {
+	var paths []string
+	list := &corev1.ConfigMapList{}
+	if listForCompletion(list, client.InNamespace(limavm.TemplateLibraryNamespace),
+		client.MatchingLabels{limavm.TemplateLibraryLabel: "true"}) {
+		for _, configMap := range list.Items {
+			paths = append(paths, configMap.Annotations[limavm.TemplatePathAnnotation])
+		}
+	} else {
+		paths = filePaths(limatemplates.FS())
+	}
+	return templateNames(paths)
+}
+
+// filePaths returns the paths of the files in fsys.
+func filePaths(fsys fs.FS) []string {
+	var paths []string
+	_ = fs.WalkDir(fsys, ".", func(p string, entry fs.DirEntry, err error) error {
+		if err == nil && !entry.IsDir() {
+			paths = append(paths, p)
+		}
+		return err
+	})
+	return paths
+}
+
+// templateNames turns library paths into `template:` names. As in Lima's
+// templatestore.Templates, only ".yaml" files are templates, and the name is
+// the path without the extension. It leaves out the internal base templates,
+// whose names start with "_", as `limactl create --list-templates` does.
+func templateNames(paths []string) []string {
+	var names []string
+	for _, p := range paths {
+		name, ok := strings.CutSuffix(p, ".yaml")
+		if ok && !strings.HasPrefix(name, "_") {
+			names = append(names, "template:"+name)
+		}
+	}
+	return names
 }

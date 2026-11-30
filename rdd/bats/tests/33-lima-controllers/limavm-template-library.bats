@@ -66,6 +66,14 @@ assert_embedded_template() { # <vm> <namespace>
     assert_embedded_template "named-vm" "library-ns"
 }
 
+@test "limavm create completes the template: names of the template library" {
+    # The previous test added my-image.yaml to the library. It isn't a stock
+    # template, so only the running library offers it.
+    run -0 --separate-stderr rdd __complete limavm create "completion-vm" ''
+    assert_line "template:my-image"
+    refute_line --regexp '^template:_'
+}
+
 @test "a relative base resolves to a library ConfigMap in the template's namespace" {
     create_library_configmap "library-ns" "common" "common.yaml"
     rdd ctl create configmap "relative" --namespace "library-ns" --from-literal="template=base: common.yaml"
