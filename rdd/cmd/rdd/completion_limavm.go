@@ -54,7 +54,8 @@ func completeLimaVMNames(_ *cobra.Command, args []string, _ string) ([]string, c
 }
 
 // completeLimaVMDirs completes the name of a VM that Lima has a directory for.
-// It needs no control plane, so it also finds the VMs of a stopped one.
+// It doesn't ask the control plane, so it also finds the VMs while the control
+// plane is stopped.
 func completeLimaVMDirs(_ *cobra.Command, args []string, _ string) ([]string, cobra.ShellCompDirective) {
 	var names []string
 	entries, _ := os.ReadDir(instance.LimaHome())
@@ -80,7 +81,8 @@ func completeNamespaces(*cobra.Command, []string, string) ([]string, cobra.Shell
 }
 
 // completeLimaVMTemplates completes the TEMPLATE of `limavm create` with the
-// ConfigMaps in the --namespace, besides the file names that it also takes.
+// names of the ConfigMaps in --namespace. TEMPLATE can also be a file, so the
+// shell completes file names too.
 func completeLimaVMTemplates(cmd *cobra.Command, args []string, _ string) ([]string, cobra.ShellCompDirective) {
 	if len(args) != 1 {
 		return nil, cobra.ShellCompDirectiveNoFileComp

@@ -18,8 +18,8 @@ import (
 // the first argument after the command name is examined, so --instance must
 // come directly after the command name. A shell's completion request is
 // `rdd __complete WORDS...`, so there the flag may follow `__complete`. The
-// flag stays when it is the word being completed, so that Cobra can offer
-// instance names for it.
+// flag stays when it or its value is the word being completed, so that Cobra
+// can offer instance names.
 //
 // Cobra's own flag parsing would come too late. This package caches instance
 // names, suffixes and directories with sync.OnceValue on first access, and it

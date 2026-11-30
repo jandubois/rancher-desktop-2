@@ -21,9 +21,10 @@ import (
 )
 
 // newWaitConditionCompletionCommand returns a stand-in for `ctl wait-condition`
-// in the kubectl command that completes a `ctl` request. ctlAction runs the
-// real one, which kubectl doesn't know, so completion needs this to offer the
-// subcommand and complete its flags and arguments.
+// to add to the kubectl command that answers a completion request for `ctl`.
+// ctlAction runs wait-condition itself instead of passing it to kubectl, so
+// kubectl's completion doesn't know the subcommand. The stand-in lets it offer
+// wait-condition and complete its flags and arguments.
 func newWaitConditionCompletionCommand() *cobra.Command {
 	command := &cobra.Command{
 		Use:               "wait-condition TYPE/NAME CONDITION[=STATUS]",

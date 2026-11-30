@@ -30,7 +30,7 @@ func completeFixed(values ...string) cobra.CompletionFunc {
 }
 
 // completeEnumFlags offers the allowed values of every [cliflag.EnumValue]
-// flag in the tree below cmd.
+// flag of cmd and of every command below it.
 func completeEnumFlags(cmd *cobra.Command) {
 	cmd.LocalFlags().VisitAll(func(flag *pflag.Flag) {
 		if enum, ok := flag.Value.(*cliflag.EnumValue); ok {
@@ -45,7 +45,7 @@ func completeEnumFlags(cmd *cobra.Command) {
 // addInstanceFlagForCompletion declares --instance on cmd. main strips the flag
 // from os.Args before Cobra sees it (see [instance.ParseFlag]), so a regular
 // run never needs it. But Cobra can offer values only for flags it knows, and
-// ParseFlag keeps the flag when it is the word being completed.
+// ParseFlag keeps the flag when it or its value is the word being completed.
 func addInstanceFlagForCompletion(cmd *cobra.Command) {
 	cmd.PersistentFlags().String("instance", "", "Instance to use")
 	completeFlag(cmd, "instance", func(*cobra.Command, []string, string) ([]string, cobra.ShellCompDirective) {
@@ -59,8 +59,8 @@ func addInstanceFlagForCompletion(cmd *cobra.Command) {
 // `yq` with the wrapped tool's own completion, and reports whether it did.
 // These commands take their flags and arguments from the tool, so Cobra would
 // complete them as file names, and would add rdd's own global flags to the
-// tool's. Running the tool on the request leaves its output as the shell
-// expects it.
+// tool's. kubectl and yq are Cobra programs too, so they answer the request in
+// the same format as rdd itself.
 func runDelegatedCompletion() bool {
 	if !instance.IsCompleting(os.Args) || len(os.Args) < 3 {
 		return false

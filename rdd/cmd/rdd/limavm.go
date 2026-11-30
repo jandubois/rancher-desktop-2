@@ -308,8 +308,8 @@ func getKubeClient(ctx context.Context) (client.WithWatch, error) {
 	return newKubeClient()
 }
 
-// newKubeClient returns getKubeClient's client without starting the control
-// plane, and fails if it is not running.
+// newKubeClient returns a client for the control plane, like getKubeClient,
+// but doesn't start the control plane and fails when it is not running.
 func newKubeClient() (client.WithWatch, error) {
 	config, err := service.GetKubeRestConfig()
 	if err != nil {

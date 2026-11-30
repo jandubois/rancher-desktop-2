@@ -36,14 +36,14 @@ It never starts the control plane or the App, and fails unless the App runs the 
 
 ## Shell completion
 
-`rdd completion <shell>` prints the completion script for bash, zsh, fish or PowerShell. Beyond command and flag names, `rdd` completes:
+`rdd completion <shell>` prints the completion script for bash, zsh, fish or PowerShell. Besides the names of commands and flags, `rdd` completes these:
 
-- the values of `--instance` (the instances that exist), `--log-level`, `--log-format` and every flag with a fixed set of values, and the keys of `rdd svc paths`;
-- `rdd set` properties, and their values where those are a known set (enums, booleans, Kubernetes versions and channels). They come from the App CRD that `rdd` embeds, so they work before the control plane has ever started;
-- the VM names, namespaces and template ConfigMaps of `rdd limavm`, and the resource types, names and conditions of `rdd ctl wait-condition`. They come from the running control plane. `rdd limavm log` reads Lima's VM directories instead;
-- `rdd ctl`, `rdd kubectl` and `rdd yq`, which run the completion of the wrapped tool, so `rdd ctl get -n <TAB>` offers the instance's namespaces. `rdd ctl` points kubectl at the instance's kubeconfig first.
+- `--instance` offers the instances that exist. `--log-level`, `--log-format` and every other flag with a fixed set of values offer those values, and `rdd svc paths` offers its keys.
+- `rdd set` offers the property names, and then the values of a property when they are a known set. Those are the enum values, `true` and `false` for a boolean, and the Kubernetes versions and channels for `kubernetes.version`. The names and values come from data that `rdd` embeds, the App CRD and the list of k3s versions, so they work before the control plane has ever started.
+- `rdd limavm` offers VM names, namespaces and template ConfigMaps, and `rdd ctl wait-condition` offers resource types, resource names and condition types. These come from the running control plane. `rdd limavm log` reads Lima's VM directories instead, so it also works while the control plane is stopped.
+- `rdd ctl`, `rdd kubectl` and `rdd yq` pass the request to the completion of the wrapped tool. `rdd ctl` first points kubectl at the instance's kubeconfig, so `rdd ctl get -n <TAB>` offers the instance's namespaces.
 
-Completion never starts anything. Without a running control plane, the names that come from it are not offered.
+Completion never starts anything. When the control plane isn't running, `rdd` doesn't offer the names that come from it.
 
 ## `rdd cache`
 
