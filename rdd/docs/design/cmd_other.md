@@ -42,6 +42,7 @@ It never starts the control plane or the App, and fails unless the App runs the 
 - `rdd set` offers the property names, and then the values of a property when they are a known set. Those are the enum values, `true` and `false` for a boolean, and the Kubernetes versions and channels for `kubernetes.version`. The names and values come from data that `rdd` embeds, the App CRD and the list of k3s versions, so they work before the control plane has ever started.
 - `rdd limavm` offers VM names, namespaces and template ConfigMaps, and `rdd ctl wait-condition` offers resource types, resource names and condition types. These come from the running control plane. `rdd limavm log` reads Lima's VM directories instead, so it also works while the control plane is stopped.
 - `rdd ctl`, `rdd kubectl` and `rdd yq` pass the request to the completion of the wrapped tool. `rdd ctl` first points kubectl at the instance's kubeconfig, so `rdd ctl get -n <TAB>` offers the instance's namespaces.
+- `rdd nerdctl` passes the request to the completion of the nerdctl in the App's VM. So it offers nerdctl's subcommands and flags, and the names of the VM's containers, images, networks, volumes and namespaces. When the App doesn't run a ready containerd engine, completion doesn't offer anything, not even file names.
 
 Completion never starts anything. When the control plane isn't running, `rdd` doesn't offer the names that come from it.
 
