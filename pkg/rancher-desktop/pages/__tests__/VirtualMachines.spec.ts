@@ -61,6 +61,15 @@ function mountTable(vms: any[], mocks: Record<string, unknown> = {}) {
 }
 
 describe('VirtualMachines', () => {
+  it('shows the Create button and watches what it reads', () => {
+    const setHeader = jest.fn();
+    const watchResources = jest.fn(() => Promise.resolve());
+
+    mountTable([], { setHeader, watchResources });
+    expect(setHeader).toHaveBeenCalledWith({ titleKey: 'virtualMachines.title', action: 'VirtualMachinesButtonCreate' });
+    expect(watchResources).toHaveBeenCalledWith(['limaVMs', 'limaTemplates', 'hostInfos', 'namespaces']);
+  });
+
   it('groups the VMs by namespace, sorted by name', () => {
     const table = mountTable(limaVMs);
     const rows = table.findAll('tr.group-row, tr.main-row').map(row => row.findAll('td').map(td => td.text()));

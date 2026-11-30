@@ -215,13 +215,14 @@ export default defineComponent({
     },
   },
   beforeMount() {
-    this.watchResources(['limaVMs']).catch(error => this.SET_ERROR(error));
+    // The header's Create button reads the template library, host sizes and namespaces.
+    this.watchResources(['limaVMs', 'limaTemplates', 'hostInfos', 'namespaces']).catch(error => this.SET_ERROR(error));
   },
   mounted() {
-    this.setHeader({ titleKey: 'virtualMachines.title' });
+    this.setHeader({ titleKey: 'virtualMachines.title', action: 'VirtualMachinesButtonCreate' });
   },
   beforeUnmount() {
-    this.unwatchResources(['limaVMs']);
+    this.unwatchResources(['limaVMs', 'limaTemplates', 'hostInfos', 'namespaces']);
   },
   methods: {
     ...mapTypedActions('page', ['setHeader']),
