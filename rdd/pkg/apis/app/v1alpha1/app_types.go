@@ -271,7 +271,48 @@ type ApplicationSpec struct {
 	// +optional
 	// +kubebuilder:default="en-us"
 	Locale string `json:"locale,omitempty"`
+	// theme is the color scheme of the App's windows; "system" follows the
+	// operating system.
+	// +optional
+	// +kubebuilder:validation:Enum=system;light;dark
+	// +kubebuilder:default=system
+	Theme Theme `json:"theme,omitempty"`
+	// controlStyle is how the App draws its buttons and which highlight color
+	// it uses: "classic" uses Rancher Desktop's own buttons and highlight
+	// color; "native" imitates the operating system's controls and uses the
+	// system accent color. It only takes effect where the App implements it,
+	// currently macOS.
+	// +optional
+	// +kubebuilder:validation:Enum=classic;native
+	// +kubebuilder:default=classic
+	ControlStyle ControlStyle `json:"controlStyle,omitempty"`
 }
+
+// Theme selects the color scheme of the App's windows.
+type Theme string
+
+const (
+	// ThemeSystem follows the operating system's color scheme.  This is the
+	// default value.
+	ThemeSystem Theme = "system"
+	// ThemeLight always uses the light color scheme.
+	ThemeLight Theme = "light"
+	// ThemeDark always uses the dark color scheme.
+	ThemeDark Theme = "dark"
+)
+
+// ControlStyle selects how the App draws its buttons and which highlight color
+// it uses.
+type ControlStyle string
+
+const (
+	// ControlStyleClassic uses Rancher Desktop's own buttons and highlight
+	// color.  This is the default value.
+	ControlStyleClassic ControlStyle = "classic"
+	// ControlStyleNative imitates the operating system's controls and uses the
+	// system accent color.
+	ControlStyleNative ControlStyle = "native"
+)
 
 // AddPathStrategy selects whether and where the Rancher Desktop bin directory is
 // added to the user's PATH.
