@@ -41,6 +41,22 @@ local_teardown_file() {
     assert_line --regexp '^--namespace'
 }
 
+@test 'ctl wait-condition completes its own flags without the global flags of kubectl' {
+    run -0 --separate-stderr rdd __complete ctl wait-condition --
+    assert_line --regexp '^--reason'
+    assert_line --regexp '^--since'
+    assert_line --regexp '^--timeout'
+    assert_line --regexp '^--namespace'
+    refute_line --regexp '^--server'
+    refute_line --regexp '^--kubeconfig'
+    refute_line --regexp '^--help'
+    refute_line --regexp '^--version'
+    run -0 --separate-stderr rdd __complete ctl wait
+    assert_line --regexp '^wait-condition'
+    run -0 --separate-stderr rdd __complete ctl -n foo wait
+    refute_line --regexp '^wait-condition'
+}
+
 @test 'kubectl completes the subcommands of kubectl' {
     run -0 --separate-stderr rdd __complete kubectl ''
     assert_line --regexp '^get'

@@ -62,7 +62,9 @@ func addInstanceFlagForCompletion(cmd *cobra.Command) {
 // flags to the tool's. kubectl, yq and nerdctl are Cobra programs too, so they
 // answer the request in the same format as rdd itself. run completes the
 // command name, and passes the request on only if the command is one of
-// completionTools.
+// completionTools. ctl answers a request for the flags or arguments of its own
+// wait-condition subcommand from that subcommand alone, since wait-condition
+// doesn't take kubectl's flags.
 func runDelegatedCompletion() bool {
 	if !instance.IsCompleting(os.Args) || len(os.Args) < 3 {
 		return false
@@ -70,13 +72,24 @@ func runDelegatedCompletion() bool {
 	tool, request := os.Args[2], os.Args[1]
 	switch tool {
 	case "ctl":
+		// Like ctlAction, only the first word after ctl selects wait-condition.
+		if len(os.Args) > 4 && os.Args[3] == "wait-condition" {
+			completeWaitConditionAlone(request, os.Args[4:])
+			break
+		}
 		os.Args = append([]string{"kubectl", request}, os.Args[3:]...)
 		// Without a running control plane, kubectl still completes
 		// subcommands and flags. Pointing it at the instance's config
 		// keeps it from asking whatever listens on localhost:8080.
 		_ = os.Setenv("KUBECONFIG", instance.Config())
-		// ctl has this subcommand of its own (see ctlAction).
-		runEmbeddedKubectl(newWaitConditionCompletionCommand())
+		// ctl has this subcommand of its own (see ctlAction), but only as
+		// the first word after ctl. So kubectl offers it only while that
+		// first word is the one being completed.
+		if len(os.Args) == 3 {
+			runEmbeddedKubectl(newWaitConditionCompletionCommand())
+		} else {
+			runEmbeddedKubectl()
+		}
 	case "kubectl":
 		os.Args = append([]string{"kubectl", request}, os.Args[3:]...)
 		runEmbeddedKubectl()
