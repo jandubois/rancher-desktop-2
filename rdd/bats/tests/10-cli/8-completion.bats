@@ -88,6 +88,24 @@ local_teardown_file() {
     refute_line _config
 }
 
+@test '--controllers completes *, the API groups and the controllers' {
+    run -0 --separate-stderr rdd __complete svc create --controllers ''
+    assert_line '*'
+    assert_line app
+    assert_line limavm
+    refute_line namespace
+    assert_line ':6'
+}
+
+@test '--controllers completes exclusions after a comma, without listed names' {
+    run -0 --separate-stderr rdd __complete svc start --controllers 'app,-'
+    assert_line 'app,-*'
+    assert_line 'app,-limavm'
+    refute_line 'app,-app'
+    refute_line 'app,limavm'
+    assert_line ':6'
+}
+
 @test 'set completes property names without a control plane' {
     run -0 --separate-stderr rdd __complete set ''
     assert_line 'containerEngine.name='

@@ -146,6 +146,7 @@ func newServiceCreateCommand() *cobra.Command {
 
 	command.Flags().String("controllers", "*", controllers.ControllersFlagUsage)
 	command.Flags().Int("secure-port", 0, "The port on which to serve HTTPS with authentication and authorization (default: 6443 + instance index)")
+	completeFlag(command, "controllers", completeControllers)
 	if !developer.Mode() {
 		_ = command.Flags().MarkHidden("controllers")
 		_ = command.Flags().MarkHidden("secure-port")
@@ -191,6 +192,7 @@ func newServiceStartCommand() *cobra.Command {
 	// Add serve command flags to start command so they can be passed through
 	command.Flags().String("controllers", "", "Controllers to enable for this session (overrides create defaults)")
 	command.Flags().Int("secure-port", 0, "The port on which to serve HTTPS with authentication and authorization (overrides create defaults)")
+	completeFlag(command, "controllers", completeControllers)
 	if !developer.Mode() {
 		_ = command.Flags().MarkHidden("controllers")
 		_ = command.Flags().MarkHidden("secure-port")
