@@ -13,16 +13,20 @@ const themeFile = path.join(userData, 'theme');
 
 const modules = mockModules({
   electron: {
-    app:         { getPath: jest.fn(() => userData) },
-    nativeTheme: {},
+    app:               { getPath: jest.fn(() => userData) },
+    nativeTheme:       {},
+    systemPreferences: { getAccentColor: jest.fn(() => '0a5fffff') },
   },
   '@pkg/utils/logging': { default: { background: { error: logError } } },
   '@pkg/main/ipcMain':  {
-    getIpcMainProxy: jest.fn(() => ({ on: onIPCMainProxy })),
+    getIpcMainProxy: jest.fn(() => ({ on: onIPCMainProxy, handle: jest.fn() })),
   },
+  '@pkg/window': { send: jest.fn() },
 });
 
-const { applySavedTheme, initMainAppearance } = await import('@pkg/main/appearance');
+const {
+  accentTextColor, applySavedTheme, initMainAppearance, nativeControlsState,
+} = await import('@pkg/main/appearance');
 
 afterAll(() => {
   fs.rmSync(userData, { recursive: true, force: true });
@@ -89,5 +93,40 @@ describe('main-process appearance', () => {
       expect(writeFile).not.toHaveBeenCalled();
       writeFile.mockRestore();
     });
+  });
+});
+
+describe('accentTextColor', () => {
+  // The text color that macOS draws on a default button under each built-in
+  // accent color, in light and dark mode.
+  it.each([
+    ['graphite', '#989898', '#ffffff'],
+    ['graphite', '#8c8c8c', '#ffffff'],
+    ['red', '#e0383e', '#ffffff'],
+    ['red', '#ff5257', '#ffffff'],
+    ['orange', '#f7821b', '#ffffff'],
+    ['yellow', '#ffc726', '#000000'],
+    ['yellow', '#ffc600', '#000000'],
+    ['green', '#62ba46', '#ffffff'],
+    ['blue', '#007aff', '#ffffff'],
+    ['purple', '#953d96', '#ffffff'],
+    ['purple', '#a550a7', '#ffffff'],
+    ['pink', '#f74f9e', '#ffffff'],
+  ])('matches macOS on %s %s', (_name, accent, text) => {
+    expect(accentTextColor(accent)).toBe(text);
+  });
+});
+
+describe('nativeControlsState', () => {
+  it('uses the accent color, without its alpha, for native controls on macOS', () => {
+    expect(nativeControlsState('native', 'darwin')).toEqual({ native: true, accent: '#0a5fff', accentText: '#ffffff' });
+  });
+
+  it('draws classic controls on other platforms and for other styles', () => {
+    const classic = { native: false, accent: '', accentText: '' };
+
+    expect(nativeControlsState('native', 'linux')).toEqual(classic);
+    expect(nativeControlsState('classic', 'darwin')).toEqual(classic);
+    expect(nativeControlsState('bogus', 'darwin')).toEqual(classic);
   });
 });
