@@ -120,6 +120,7 @@ func TestEmbedTemplate(t *testing.T) {
 	c := fake.NewClientBuilder().WithObjects(
 		libraryEntry(TemplateLibraryNamespace, "stock", "stock.yaml", "base: template:_default/cpus\nvmType: qemu\n"),
 		libraryEntry(TemplateLibraryNamespace, "cpus", "_default/cpus.yaml", "cpus: 3\n"),
+		libraryEntry(TemplateLibraryNamespace, "sized", "sized.yaml", "cpus: 2\nmemory: 2GiB\ndisk: 50GiB\n"),
 		libraryEntry("user", "common", "common.yaml", "memory: 3GiB\n"),
 		libraryEntry("user", "setup", "scripts/setup.sh", "#!/bin/sh\necho from-library\n"),
 		libraryEntry("other", "common", "common.yaml", "cpus: 99\n"),
@@ -134,6 +135,17 @@ func TestEmbedTemplate(t *testing.T) {
 		assert.Assert(t, strings.Contains(out, "vmType: qemu"), out)
 		assert.Assert(t, strings.Contains(out, "cpus: 3"), out)
 		assert.Assert(t, strings.Contains(out, "arch: x86_64"), out)
+	})
+	t.Run("settings override the base", func(t *testing.T) {
+		out, err := d.embedTemplate(t.Context(), ref, "base: template:sized\ncpus: 4\nmemory: 8GiB\ndisk: 200GiB\n")
+		assert.NilError(t, err)
+		assert.Assert(t, !strings.Contains(out, "base:"), out)
+		for _, want := range []string{"cpus: 4", "memory: 8GiB", "disk: 200GiB"} {
+			assert.Assert(t, strings.Contains(out, want), out)
+		}
+		for _, base := range []string{"cpus: 2", "memory: 2GiB", "disk: 50GiB"} {
+			assert.Assert(t, !strings.Contains(out, base), out)
+		}
 	})
 	t.Run("relative path", func(t *testing.T) {
 		out, err := d.embedTemplate(t.Context(), ref, "base: common.yaml\n")
