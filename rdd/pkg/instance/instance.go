@@ -87,8 +87,9 @@ func SharedDataDir() (string, error) {
 }
 
 // List returns the suffixes of the instances that have been created, sorted.
-// An instance exists once it has saved its service arguments, which keeps
-// out a Windows log directory (see logDirSuffix) and any stray directory.
+// A directory counts only when its suffix is a valid instance name and the
+// instance has saved its service arguments. That leaves out a Windows log
+// directory (see logDirSuffix) and any stray directory.
 func List() ([]string, error) {
 	dir, err := SharedDataDir()
 	if err != nil {

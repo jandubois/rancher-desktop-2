@@ -64,7 +64,7 @@ local_teardown_file() {
     refute_line lima_home
 }
 
-@test 'limavm log completes the VM directories of Lima, but not its own' {
+@test 'limavm log completes the VM directories of Lima, but not _config' {
     run -0 rdd svc paths lima_home
     mkdir -p "${output}/test-vm" "${output}/_config"
     run -0 --separate-stderr rdd __complete limavm log ''
