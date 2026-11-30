@@ -79,9 +79,4 @@ const t = computed(() => store.getters['i18n/t']);
     flex-direction: column;
     gap: 1rem;
   }
-
-  .width-xs {
-    max-width: 20rem;
-    min-width: 20rem;
-  }
 </style>

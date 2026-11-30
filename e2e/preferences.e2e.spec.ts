@@ -344,7 +344,17 @@ test.describe('Preferences Dialog', () => {
         return `${ version } (${ filteredChannels.join(', ') })`;
       });
       const otherVersions = versions.filter(version => !recommendedVersions.some(([v]) => v === version));
-      await expect(options).toContainText([...recommendedLabels, ...otherVersions]);
+      const groups = kubernetes.kubernetesVersion.locator('optgroup');
+
+      await expect(groups).toHaveCount(0);
+      await expect(options).toHaveText(recommendedLabels);
+
+      await kubernetes.kubernetesVersionShowAll.click();
+      await expect(groups).toHaveCount(2);
+      await expect(groups.nth(0)).toHaveAttribute('label', 'Recommended Versions');
+      await expect(groups.nth(1)).toHaveAttribute('label', 'Other Versions');
+      await expect(groups.nth(0).locator('option')).toHaveText(recommendedLabels);
+      await expect(groups.nth(1).locator('option')).toHaveText(otherVersions);
     });
 
     test.fixme('Kubernetes options should exist', async() => {
