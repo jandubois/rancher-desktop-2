@@ -23,8 +23,15 @@ powershell_file() { # <script> [args...]
 @test '--path prints the line that puts the bin directory on PATH' {
     run -0 rdd svc paths bin_dir
     bin_dir=${output}
+    if is_windows; then
+        run -0 cygpath --unix "${bin_dir}"
+        bin_dir=${output}
+    fi
     run -0 --separate-stderr rdd shell-profile bash --path
     assert_output "export PATH=\"${bin_dir}:\$PATH\""
+    eval "${output}"
+    run -0 type -P kubectl
+    assert [ "${output}" -ef "${bin_dir}/kubectl${EXE}" ]
 }
 
 @test '--completions loads the completions of rdd, kubectl and nerdctl in bash' {
