@@ -5,6 +5,7 @@ import { useStore } from 'vuex';
 
 import PreferencesVirtualMachineEmulation from '@pkg/components/Preferences/VirtualMachineEmulation.vue';
 import PreferencesVirtualMachineHardware from '@pkg/components/Preferences/VirtualMachineHardware.vue';
+import PreferencesVirtualMachineHypervisor from '@pkg/components/Preferences/VirtualMachineHypervisor.vue';
 import PreferencesVirtualMachineProvision from '@pkg/components/Preferences/VirtualMachineProvision.vue';
 import PreferencesVirtualMachineVolumes from '@pkg/components/Preferences/VirtualMachineVolumes.vue';
 import RdTabbed from '@pkg/components/Tabbed/RdTabbed.vue';
@@ -25,10 +26,11 @@ const tabs = computed(() => preferencesNavItemsMap['virtual-machine'].tabs);
 
 const componentFromTab: ComputedRef<Component> = computed(() => {
   return ({
-    hardware:  PreferencesVirtualMachineHardware,
-    provision: PreferencesVirtualMachineProvision,
-    volumes:   PreferencesVirtualMachineVolumes,
-    emulation: PreferencesVirtualMachineEmulation,
+    hardware:   PreferencesVirtualMachineHardware,
+    hypervisor: PreferencesVirtualMachineHypervisor,
+    provision:  PreferencesVirtualMachineProvision,
+    volumes:    PreferencesVirtualMachineVolumes,
+    emulation:  PreferencesVirtualMachineEmulation,
   } as const)[activeTab.value];
 });
 
