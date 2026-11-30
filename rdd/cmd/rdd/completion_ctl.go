@@ -6,10 +6,12 @@ package main
 
 import (
 	"context"
+	"os"
 	"slices"
 	"strings"
 
 	"github.com/spf13/cobra"
+	"github.com/spf13/pflag"
 
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
@@ -20,11 +22,13 @@ import (
 	service "github.com/rancher-sandbox/rancher-desktop-daemon/pkg/service/cmd"
 )
 
-// newWaitConditionCompletionCommand returns a stand-in for `ctl wait-condition`
-// to add to the kubectl command that answers a completion request for `ctl`.
+// newWaitConditionCompletionCommand returns a stand-in for `ctl wait-condition`.
 // ctlAction runs wait-condition itself instead of passing it to kubectl, so
-// kubectl's completion doesn't know the subcommand. The stand-in lets it offer
-// wait-condition and complete its flags and arguments.
+// kubectl's completion doesn't know the subcommand. runDelegatedCompletion adds
+// the stand-in to the kubectl command that answers a completion request for
+// `ctl`, so that kubectl offers wait-condition as a subcommand name.
+// completeWaitConditionAlone uses the stand-in to complete the subcommand's
+// flags and arguments.
 func newWaitConditionCompletionCommand() *cobra.Command {
 	command := &cobra.Command{
 		Use:               "wait-condition TYPE/NAME CONDITION[=STATUS]",
@@ -35,7 +39,29 @@ func newWaitConditionCompletionCommand() *cobra.Command {
 	command.Flags().AddFlagSet(newWaitConditionFlags())
 	completeFlag(command, "namespace", completeNamespaces)
 	completeFlag(command, "since", completeFixed("startup"))
+	// The subcommand doesn't have a help flag, so completion must not offer
+	// the one that Cobra would add.
+	command.Flags().Bool("help", false, "")
+	_ = command.Flags().MarkHidden("help")
 	return command
+}
+
+// completeWaitConditionAlone answers a completion request for the words after
+// `ctl wait-condition`. It runs the stand-in under a parent without flags, so
+// that completion doesn't offer kubectl's global flags. The real subcommand
+// rejects them.
+func completeWaitConditionAlone(request string, words []string) {
+	parent := &cobra.Command{
+		Use:               "ctl",
+		CompletionOptions: cobra.CompletionOptions{DisableDefaultCmd: true},
+	}
+	parent.AddCommand(newWaitConditionCompletionCommand())
+	// Cobra adds the flags of pflag.CommandLine to the root command, which
+	// passes them on to every subcommand, and k8s.io/component-base registers
+	// --version there.
+	pflag.CommandLine.VisitAll(func(flag *pflag.Flag) { flag.Hidden = true })
+	os.Args = append([]string{"ctl", request, "wait-condition"}, words...)
+	cobra.CheckErr(parent.Execute())
 }
 
 // completeWaitCondition completes the TYPE/NAME and then the CONDITION of
