@@ -109,6 +109,20 @@ assert_containerd_socket_open() {
     assert_line mirror-smoke
 }
 
+# ssh forwards its stdin to the guest, so during completion it must not read
+# keys meant for the shell. Prints the completions, then the unread input.
+complete_nerdctl_then_read_stdin() {
+    rdd __complete nerdctl stop ''
+    cat
+}
+
+@test "nerdctl completion keeps stdin from ssh" {
+    run -0 --separate-stderr complete_nerdctl_then_read_stdin <<<marker
+    # mirror-smoke shows that ssh really ran.
+    assert_line mirror-smoke
+    assert_equal "${lines[-1]}" marker
+}
+
 @test "ContainerNamespace mirror exists for the default namespace" {
     # The default namespace exists only once something was created in it;
     # the mirror-smoke container above guarantees that.
