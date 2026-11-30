@@ -1,0 +1,142 @@
+// SPDX-License-Identifier: Apache-2.0
+// SPDX-FileCopyrightText: SUSE LLC
+// SPDX-FileCopyrightText: The Rancher Desktop Authors
+
+package main
+
+import (
+	"context"
+	"slices"
+	"strings"
+
+	"github.com/spf13/cobra"
+
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
+	"k8s.io/client-go/discovery"
+	"k8s.io/client-go/dynamic"
+	"k8s.io/client-go/rest"
+
+	service "github.com/rancher-sandbox/rancher-desktop-daemon/pkg/service/cmd"
+)
+
+// newWaitConditionCompletionCommand returns a stand-in for `ctl wait-condition`
+// in the kubectl command that completes a `ctl` request. ctlAction runs the
+// real one, which kubectl doesn't know, so completion needs this to offer the
+// subcommand and complete its flags and arguments.
+func newWaitConditionCompletionCommand() *cobra.Command {
+	command := &cobra.Command{
+		Use:               "wait-condition TYPE/NAME CONDITION[=STATUS]",
+		Short:             "Wait for a condition of a resource",
+		ValidArgsFunction: completeWaitCondition,
+		Run:               func(*cobra.Command, []string) {},
+	}
+	command.Flags().AddFlagSet(newWaitConditionFlags())
+	completeFlag(command, "namespace", completeNamespaces)
+	completeFlag(command, "since", completeFixed("startup"))
+	return command
+}
+
+// completeWaitCondition completes the TYPE/NAME and then the CONDITION of
+// `ctl wait-condition` from the running control plane.
+func completeWaitCondition(cmd *cobra.Command, args []string, toComplete string) ([]string, cobra.ShellCompDirective) {
+	if len(args) > 1 || !service.Running() {
+		return nil, cobra.ShellCompDirectiveNoFileComp
+	}
+	config, err := service.GetKubeRestConfig()
+	if err != nil {
+		return nil, cobra.ShellCompDirectiveNoFileComp
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), completionListTimeout)
+	defer cancel()
+	namespace, _ := cmd.Flags().GetString("namespace")
+	if len(args) == 0 {
+		return completeResource(ctx, config, namespace, toComplete)
+	}
+	return completeCondition(ctx, config, namespace, args[0], toComplete)
+}
+
+// completeResource completes a resource type, and then the names of that type.
+func completeResource(ctx context.Context, config *rest.Config, namespace, toComplete string) ([]string, cobra.ShellCompDirective) {
+	resourceType, _, hasName := strings.Cut(toComplete, "/")
+	if !hasName {
+		client, err := discovery.NewDiscoveryClientForConfig(config)
+		if err != nil {
+			return nil, cobra.ShellCompDirectiveNoFileComp
+		}
+		// Discovery can fail for some API groups and still return the rest.
+		lists, _ := client.ServerPreferredResources()
+		var types []string
+		for _, list := range lists {
+			for _, resource := range list.APIResources {
+				if !strings.Contains(resource.Name, "/") && slices.Contains(resource.Verbs, "watch") {
+					types = append(types, resource.Name+"/")
+				}
+			}
+		}
+		slices.Sort(types)
+		// The name follows directly, so the shell must not add a space.
+		return slices.Compact(types), cobra.ShellCompDirectiveNoSpace | cobra.ShellCompDirectiveNoFileComp
+	}
+	list, err := listResource(ctx, config, namespace, resourceType)
+	if err != nil {
+		return nil, cobra.ShellCompDirectiveNoFileComp
+	}
+	var names []string
+	for _, item := range list.Items {
+		names = append(names, resourceType+"/"+item.GetName())
+	}
+	return names, cobra.ShellCompDirectiveNoFileComp
+}
+
+// listResource lists the resources of a type.
+func listResource(ctx context.Context, config *rest.Config, namespace, resourceType string) (*unstructured.UnstructuredList, error) {
+	mapping, err := resolveResource(config, resourceType)
+	if err != nil {
+		return nil, err
+	}
+	client, err := dynamic.NewForConfig(config)
+	if err != nil {
+		return nil, err
+	}
+	return resourceInterface(client, mapping, namespace).List(ctx, metav1.ListOptions{})
+}
+
+// completeCondition completes the condition types that the named resource has,
+// and then the statuses that a condition can have.
+func completeCondition(ctx context.Context, config *rest.Config, namespace, resource, toComplete string) ([]string, cobra.ShellCompDirective) {
+	if condition, _, hasStatus := strings.Cut(toComplete, "="); hasStatus {
+		var completions []string
+		for _, status := range []metav1.ConditionStatus{metav1.ConditionTrue, metav1.ConditionFalse, metav1.ConditionUnknown} {
+			completions = append(completions, condition+"="+string(status))
+		}
+		return completions, cobra.ShellCompDirectiveNoFileComp
+	}
+	resourceType, name, err := parseResourceArg(resource)
+	if err != nil {
+		return nil, cobra.ShellCompDirectiveNoFileComp
+	}
+	mapping, err := resolveResource(config, resourceType)
+	if err != nil {
+		return nil, cobra.ShellCompDirectiveNoFileComp
+	}
+	client, err := dynamic.NewForConfig(config)
+	if err != nil {
+		return nil, cobra.ShellCompDirectiveNoFileComp
+	}
+	obj, err := resourceInterface(client, mapping, namespace).Get(ctx, name, metav1.GetOptions{})
+	if err != nil {
+		return nil, cobra.ShellCompDirectiveNoFileComp
+	}
+	conditions, _, _ := unstructured.NestedSlice(obj.Object, "status", "conditions")
+	var types []string
+	for _, item := range conditions {
+		if condition, ok := item.(map[string]any); ok {
+			if conditionType, ok := condition["type"].(string); ok {
+				types = append(types, conditionType)
+			}
+		}
+	}
+	// A "=STATUS" may follow directly.
+	return types, cobra.ShellCompDirectiveNoSpace | cobra.ShellCompDirectiveNoFileComp
+}
