@@ -28,7 +28,7 @@ const (
 type AppValidator struct {
 	supportedK8sVersions map[string]string
 	hostInfo             HostInfo
-	// detectVMTypes runs for each request instead of once at startup, so the
+	// detectVMTypes runs for each check instead of once at startup, so the
 	// webhook accepts QEMU when it was installed after rdd started.
 	detectVMTypes func() []hostinfo.VMType
 }
@@ -45,12 +45,24 @@ func NewAppValidator(versions k3sversionscontrollers.K3sVersions, hostInfo HostI
 
 // ValidateCreate validates a new App resource.
 func (v *AppValidator) ValidateCreate(_ context.Context, obj *v1alpha1.App) (ctrlwebhookadmission.Warnings, error) {
-	return v.validate(obj)
+	if warnings, err := v.validate(obj); err != nil {
+		return warnings, err
+	}
+	return nil, v.validateVMType(obj.Spec.VirtualMachine.VMType)
 }
 
 // ValidateUpdate validates an updated App resource.
-func (v *AppValidator) ValidateUpdate(_ context.Context, _, newObj *v1alpha1.App) (ctrlwebhookadmission.Warnings, error) {
-	return v.validate(newObj)
+func (v *AppValidator) ValidateUpdate(_ context.Context, oldObj, newObj *v1alpha1.App) (ctrlwebhookadmission.Warnings, error) {
+	if warnings, err := v.validate(newObj); err != nil {
+		return warnings, err
+	}
+	// Check the VM type only when it changes. A type that stops being available
+	// after it was chosen, say because the user uninstalled QEMU, must not
+	// block other updates, such as starting or stopping the App.
+	if newObj.Spec.VirtualMachine.VMType == oldObj.Spec.VirtualMachine.VMType {
+		return nil, nil
+	}
+	return nil, v.validateVMType(newObj.Spec.VirtualMachine.VMType)
 }
 
 // ValidateDelete is a no-op; App deletion is governed by the cleanup finalizer.
@@ -100,7 +112,7 @@ func (v *AppValidator) validateVirtualMachine(vm v1alpha1.VirtualMachineSpec) er
 		}
 	}
 
-	return v.validateVMType(vm.VMType)
+	return nil
 }
 
 // validateVMType rejects a type that the host does not offer or cannot run
