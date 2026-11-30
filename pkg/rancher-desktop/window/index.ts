@@ -216,6 +216,13 @@ export function createWindow(name: string, url: string, options: Electron.Browse
   window.webContents.on('did-fail-load', (event, errorCode, errorDescription, url) => {
     Logging[`window_${ name }`].error(`Failed to load ${ url }: ${ errorCode } (${ errorDescription })`, event);
   });
+  if (process.platform === 'darwin' && options.parent && !options.modal) {
+    // macOS keeps the most recently opened child window of a parent on top,
+    // and clicking an older one doesn't bring it to the front. Without this
+    // handler, Preferences would stay behind a dialog opened after it, even
+    // after the user clicks Preferences.
+    window.on('focus', () => window?.moveTop());
+  }
   console.debug('createWindow() name:', name, ' url:', url);
   window.loadURL(url);
   windowMapping[name] = window.id;

@@ -15,6 +15,7 @@ import Snapshots from '../pages/Snapshots.vue';
 import SudoPrompt from '../pages/SudoPrompt.vue';
 import Troubleshooting from '../pages/Troubleshooting.vue';
 import UnmetPrerequisites from '../pages/UnmetPrerequisites.vue';
+import VMCreateDialog from '../pages/VMCreateDialog.vue';
 import VirtualMachines from '../pages/VirtualMachines.vue';
 import Volumes from '../pages/Volumes.vue';
 import ContainerInfo from '../pages/containers/ContainerInfo.vue';
@@ -106,6 +107,9 @@ export default createRouter({
     },
     {
       path: '/SnapshotsDialog', component: SnapshotsDialog, name: 'SnapshotsDialog',
+    },
+    {
+      path: '/VMCreateDialog', component: VMCreateDialog, name: 'VMCreateDialog',
     },
   ],
 });

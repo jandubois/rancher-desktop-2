@@ -20,6 +20,7 @@ import { fetchMacOsVersion, getMacOsVersion } from '@pkg/utils/osVersion';
 import paths, { pathKeys, Paths } from '@pkg/utils/paths';
 import { protocolsRegistered, setupProtocolHandlers } from '@pkg/utils/protocols';
 import { markStartup, reportStartup } from '@pkg/utils/startupTiming';
+import type { VMCreateDialogResult } from '@pkg/utils/vmCreateDialog';
 import getWSLVersion from '@pkg/utils/wslVersion';
 import * as window from '@pkg/window';
 import { openDashboard } from '@pkg/window/dashboard';
@@ -347,7 +348,10 @@ ipcMainProxy.on('dialog/error', (event, args) => {
 });
 
 ipcMainProxy.on('dialog/close', (_event, args) => {
-  window.getWindow(args.dialog)?.webContents.send('dialog/close', args);
+  // A cancelled dialog does not send a payload.
+  if (args?.dialog) {
+    window.getWindow(args.dialog)?.webContents.send('dialog/close', args);
+  }
 });
 
 // Start and stop Steve as needed
@@ -375,7 +379,33 @@ ipcMainProxy.handle('show-message-box', (event, options: Electron.MessageBoxOpti
   return window.showMessageBox(options, modal ? Electron.BrowserWindow.fromWebContents(event.sender) : null);
 });
 
-ipcMainProxy.handle('show-message-box-rd', async(_event, options: Electron.MessageBoxOptions, modal = false) => {
+/**
+ * Run the options handshake with a dialog window opened by openDialog: reply
+ * to `dialog/mounted` with the options, and resolve with the payload of
+ * `dialog/close`, or with the fallback when the window closes without one.
+ */
+async function runDialog<T>(dialog: Electron.BrowserWindow, options: unknown, fallback: T): Promise<T> {
+  let response: T | undefined;
+
+  dialog.webContents.on('ipc-message', (_event, channel, args) => {
+    if (channel === 'dialog/mounted') {
+      dialog.webContents.send('dialog/options', options);
+    }
+
+    if (channel === 'dialog/close') {
+      response = args || fallback;
+      dialog.close();
+    }
+  });
+
+  await (new Promise<void>((resolve) => {
+    dialog.on('closed', resolve);
+  }));
+
+  return response ?? fallback;
+}
+
+ipcMainProxy.handle('show-message-box-rd', (_event, options: Electron.MessageBoxOptions, modal = false) => {
   const mainWindow = modal ? window.getWindow('main') : null;
 
   const dialog = window.openDialog(
@@ -388,32 +418,35 @@ ipcMainProxy.handle('show-message-box-rd', async(_event, options: Electron.Messa
       height: 225,
     });
 
-  let response: any;
+  return runDialog<any>(dialog, options, { response: options.cancelId });
+});
 
-  dialog.webContents.on('ipc-message', (_event, channel, args) => {
-    if (channel === 'dialog/mounted') {
-      dialog.webContents.send('dialog/options', options);
-    }
+ipcMainProxy.handle('vm-create-dialog', async(_event, options) => {
+  const existing = window.getWindow('VMCreateDialog');
 
-    if (channel === 'dialog/close') {
-      response = args || { response: options.cancelId };
-      dialog.close();
-    }
-  });
+  if (existing) {
+    existing.focus();
 
-  dialog.on('close', () => {
-    if (response) {
-      return;
-    }
+    return undefined;
+  }
 
-    response = { response: options.cancelId };
-  });
+  // On macOS a `modal: true` child window is a sheet, without a title bar,
+  // and the user can't move it. So the dialog is an ordinary child window,
+  // which stays in front of the main window. The dialog also leaves the main
+  // window enabled, because on macOS Electron disables a window by attaching
+  // a half-transparent sheet to it. macOS stacks that sheet in front of the
+  // window's child windows, so the sheet would take the clicks meant for the
+  // dialog.
+  const dialog = window.openDialog(
+    'VMCreateDialog',
+    {
+      modal:  false,
+      parent: window.getWindow('main') ?? undefined,
+      frame:  true,
+      title:  t('virtualMachines.create.title'),
+    });
 
-  await (new Promise<void>((resolve) => {
-    dialog.on('closed', resolve);
-  }));
-
-  return response;
+  return runDialog<VMCreateDialogResult | undefined>(dialog, options, undefined);
 });
 
 ipcMainProxy.handle('get-locked-fields', () => ({}));
