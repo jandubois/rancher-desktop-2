@@ -5,6 +5,7 @@ import type { RootState } from '@pkg/entry/store';
 import { defineResource, isNotFound, resourceMutations, resourceState, resourceWatchActions } from '@pkg/store/rddConnection';
 import { ActionTree, GetterTree, MutationsType } from '@pkg/store/ts-helpers';
 import ipcRenderer from '@pkg/utils/ipcRenderer';
+import { LIMA_TEMPLATE_LIBRARY_LABEL, LIMA_TEMPLATE_LIBRARY_NAMESPACE } from '@pkg/utils/limaTemplates';
 import * as RDDClient from '@rdd-client';
 
 type RDDState = ReturnType<typeof state>;
@@ -22,6 +23,14 @@ const resources = [
     path:       () => '/api/v1/namespaces/rdd-system/configmaps',
     makeClient: config => config.makeApiClient(RDDClient.CoreV1Api),
     list:       client => client.listNamespacedConfigMap({ namespace: 'rdd-system' }),
+  }),
+  defineResource({
+    name:          'limaTemplates',
+    type:          'ConfigMap',
+    path:          () => `/api/v1/namespaces/${ LIMA_TEMPLATE_LIBRARY_NAMESPACE }/configmaps`,
+    labelSelector: () => `${ LIMA_TEMPLATE_LIBRARY_LABEL }=true`,
+    makeClient:    config => config.makeApiClient(RDDClient.CoreV1Api),
+    list:          (client, { labelSelector }) => client.listNamespacedConfigMap({ namespace: LIMA_TEMPLATE_LIBRARY_NAMESPACE, labelSelector }),
   }),
   defineResource({
     name:       'apps',
