@@ -627,6 +627,12 @@ func getAppKubeClient(ctx context.Context) (client.Client, *rest.Config, error) 
 	if err := ensureServiceRunning(ctx); err != nil {
 		return nil, nil, err
 	}
+	return newAppKubeClient()
+}
+
+// newAppKubeClient returns the same client and config as getAppKubeClient,
+// but doesn't start the control plane and fails when it is not running.
+func newAppKubeClient() (client.Client, *rest.Config, error) {
 	config, err := service.GetKubeRestConfig()
 	if err != nil {
 		return nil, nil, fmt.Errorf("failed to get kubeconfig: %w", err)

@@ -21,7 +21,7 @@ import (
 )
 
 // completionListTimeout limits how long a completion waits for the control
-// plane, since the shell is waiting for it.
+// plane or the guest, since the shell is waiting for it.
 const completionListTimeout = 5 * time.Second
 
 // listForCompletion fills list from the control plane, and reports whether it

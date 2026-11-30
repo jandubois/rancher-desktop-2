@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"os/exec"
 	"runtime"
 	"strings"
 	"time"
@@ -229,10 +230,40 @@ func limaVMGuestExec(ctx context.Context, instanceName, shell, workDir string, c
 		return err
 	}
 
+	var opts guestexec.Options
+	opts.TTY = isatty.IsTerminal(os.Stdout.Fd()) || isatty.IsCygwinTerminal(os.Stdout.Fd())
+	if _, present := os.LookupEnv("COLORTERM"); present {
+		opts.SendEnv = []string{"COLORTERM"}
+	}
+
+	sshCmd, err := limaVMGuestCommand(ctx, instanceName, shell, workDir, command, opts)
+	if err != nil {
+		return err
+	}
+	sshCmd.Stdin = os.Stdin
+	sshCmd.Stdout = os.Stdout
+	sshCmd.Stderr = os.Stderr
+
+	logrus.Debugf("executing ssh: %+v", sshCmd.Args)
+
+	err = sshCmd.Run()
+	// ssh exits with the remote command's exit code, or 255 when ssh itself
+	// fails.
+	if exitErr := cliexit.ChildExit(err); exitErr != nil {
+		return exitErr
+	}
+	return err
+}
+
+// limaVMGuestCommand returns the ssh command that runs command in the Lima VM
+// instanceName, or an interactive shell when command is empty. It doesn't
+// check that the VM exists in the API server, and leaves stdio for the caller
+// to connect.
+func limaVMGuestCommand(ctx context.Context, instanceName, shell, workDir string, command []string, opts guestexec.Options) (*exec.Cmd, error) {
 	// Get the Lima instance from the store
 	inst, err := limaVMInspect(ctx, instanceName)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	// Build working directory change command
@@ -287,30 +318,7 @@ func limaVMGuestExec(ctx context.Context, instanceName, shell, workDir string, c
 		script += fmt.Sprintf(" -c %s", shellescape.Quote(strings.Join(quotedArgs, " ")))
 	}
 
-	// Build SSH command
-	var opts guestexec.Options
-	opts.TTY = isatty.IsTerminal(os.Stdout.Fd()) || isatty.IsCygwinTerminal(os.Stdout.Fd())
-	if _, present := os.LookupEnv("COLORTERM"); present {
-		opts.SendEnv = []string{"COLORTERM"}
-	}
-
-	sshCmd, err := guestexec.Command(ctx, inst, script, opts)
-	if err != nil {
-		return err
-	}
-	sshCmd.Stdin = os.Stdin
-	sshCmd.Stdout = os.Stdout
-	sshCmd.Stderr = os.Stderr
-
-	logrus.Debugf("executing ssh: %+v", sshCmd.Args)
-
-	err = sshCmd.Run()
-	// ssh exits with the remote command's exit code, or 255 when ssh itself
-	// fails.
-	if exitErr := cliexit.ChildExit(err); exitErr != nil {
-		return exitErr
-	}
-	return err
+	return guestexec.Command(ctx, inst, script, opts)
 }
 
 // guestDir returns the path at which the guest sees the host directory dir.

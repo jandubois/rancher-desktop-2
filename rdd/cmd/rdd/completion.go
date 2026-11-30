@@ -55,12 +55,12 @@ func addInstanceFlagForCompletion(cmd *cobra.Command) {
 	})
 }
 
-// runDelegatedCompletion answers a completion request for `ctl`, `kubectl` or
-// `yq` with the wrapped tool's own completion, and reports whether it did.
-// These commands take their flags and arguments from the tool, so Cobra would
-// complete them as file names, and would add rdd's own global flags to the
-// tool's. kubectl and yq are Cobra programs too, so they answer the request in
-// the same format as rdd itself.
+// runDelegatedCompletion answers a completion request for `ctl`, `kubectl`,
+// `yq` or `nerdctl` with the wrapped tool's own completion, and reports whether
+// it did. These commands take their flags and arguments from the tool, so Cobra
+// would complete them as file names, and would add rdd's own global flags to
+// the tool's. kubectl, yq and nerdctl are Cobra programs too, so they answer
+// the request in the same format as rdd itself.
 func runDelegatedCompletion() bool {
 	if !instance.IsCompleting(os.Args) || len(os.Args) < 3 {
 		return false
@@ -81,8 +81,20 @@ func runDelegatedCompletion() bool {
 	case "yq":
 		os.Args = append([]string{"yq", request}, os.Args[3:]...)
 		runYQ()
+	case "nerdctl":
+		completeNerdctl(request, os.Args[3:])
 	default:
 		return false
 	}
 	return true
+}
+
+// printCompletions writes completions and directive to stdout the way that
+// Cobra's __complete command answers a shell, one completion a line and then
+// the directive.
+func printCompletions(completions []string, directive cobra.ShellCompDirective) {
+	for _, completion := range completions {
+		fmt.Fprintln(os.Stdout, completion)
+	}
+	fmt.Fprintf(os.Stdout, ":%d\n", directive)
 }

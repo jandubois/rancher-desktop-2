@@ -91,6 +91,21 @@ assert_containerd_socket_open() {
     assert_output "mirror-smoke default"
 }
 
+@test "nerdctl completion comes from the guest nerdctl" {
+    run -0 --separate-stderr rdd __complete nerdctl stop ''
+    assert_line mirror-smoke
+
+    # --log-level is a flag of rdd; nerdctl doesn't have one.
+    run -0 --separate-stderr rdd __complete nerdctl ps --
+    assert_line --regexp '^--all'
+    refute_line --regexp '^--log-level'
+
+    run -0 rdd svc paths bin_dir
+    bin_dir=${output}
+    run -0 --separate-stderr "${bin_dir}/nerdctl${EXE}" __complete stop ''
+    assert_line mirror-smoke
+}
+
 @test "ContainerNamespace mirror exists for the default namespace" {
     # The default namespace exists only once something was created in it;
     # the mirror-smoke container above guarantees that.

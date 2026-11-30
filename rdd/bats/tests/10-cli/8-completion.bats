@@ -86,3 +86,8 @@ local_teardown_file() {
     run -0 --separate-stderr rdd __complete set kubernetes.version=
     assert_line kubernetes.version=stable
 }
+
+@test 'nerdctl completion is empty without a control plane' {
+    run -0 --separate-stderr rdd __complete nerdctl ''
+    assert_output ':4'
+}
