@@ -696,6 +696,7 @@ func NewServeCommand(ctx context.Context) *cobra.Command {
 		},
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			klog.Infof("os.Args: %v", os.Args)
+			addToolDirsToPath()
 			if Running() {
 				return fmt.Errorf("control plane %q is already running", instance.Name())
 			}
