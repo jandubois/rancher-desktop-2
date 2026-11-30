@@ -9,6 +9,17 @@ import type { TransientPreferencesState } from '@pkg/types/transientPreferences'
 import type { Direction, RecursivePartial } from '@pkg/utils/typeUtils';
 
 /**
+ * Whether windows draw native-looking form controls, with the system accent
+ * color and the text color, black or white, that macOS draws on it (both
+ * `#rrggbb`, or empty when `native` is false).
+ */
+export interface NativeControlsState {
+  native:     boolean;
+  accent:     string;
+  accentText: string;
+}
+
+/**
  * IpcMainEvents describes events the renderer can send to the main process,
  * i.e. ipcRenderer.send() -> ipcMain.on().
  */
@@ -21,7 +32,9 @@ export interface IpcMainEvents {
 
   // #region appearance
   /** The App's theme has changed; also emitted on initialization. */
-  'appearance/theme-change': (theme: string) => void;
+  'appearance/theme-change':         (theme: string) => void;
+  /** The App's control style has changed; also emitted on initialization. */
+  'appearance/control-style-change': (controlStyle: string) => void;
   // #endregion
 
   // #region backend
@@ -107,6 +120,11 @@ export interface IpcMainInvokeEvents {
   'get-blog-feed':       () => string;
   'get-paths':           () => import('@pkg/utils/paths').Paths;
 
+  // #region appearance
+  /** Whether to draw native controls now, with the current accent color. */
+  'appearance/get-native-controls': () => NativeControlsState;
+  // #endregion
+
   // #region extensions
   /** Execute the given command and return the results. */
   'extensions/spawn/blocking': (options: import('@pkg/main/extensions/types').SpawnOptions) => import('@pkg/main/extensions/types').SpawnResult;
@@ -150,6 +168,14 @@ export interface IpcRendererEvents {
   'backend/steve-port':    (port: number) => void;
   'update-network-status': (status: boolean) => void;
   'diagnostics/update':    () => void;
+
+  // #region appearance
+  /**
+   * The native-controls state.  The main process sends it whenever a window
+   * reports the control style, and each window does that when it loads.
+   */
+  'appearance/native-controls': (state: NativeControlsState) => void;
+  // #endregion
 
   // #region preferences
   /** The transient preferences have been updated. */
