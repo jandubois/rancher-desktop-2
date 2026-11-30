@@ -220,6 +220,7 @@ func main() {
 		newRunCommand(),
 		newServiceCommand(context.Background()),
 		newSetCommand(),
+		newShellProfileCommand(),
 		newStartCommand(),
 		newStopCommand(),
 		newTerminalCommand(),
