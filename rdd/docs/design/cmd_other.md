@@ -43,6 +43,7 @@ It never starts the control plane or the App, and fails unless the App runs the 
 - `rdd limavm` offers VM names, namespaces and template ConfigMaps, and `rdd ctl wait-condition` offers resource types, resource names and condition types. These come from the running control plane. `rdd limavm log` reads Lima's VM directories instead, so it also works while the control plane is stopped.
 - `rdd ctl`, `rdd kubectl` and `rdd yq` pass the request to the completion of the wrapped tool. `rdd ctl` first points kubectl at the instance's kubeconfig, so `rdd ctl get -n <TAB>` offers the instance's namespaces.
 - `rdd nerdctl` passes the request to the completion of the nerdctl in the App's VM. So it offers nerdctl's subcommands and flags, and the names of the VM's containers, images, networks, volumes and namespaces. When the App doesn't run a ready containerd engine, completion doesn't offer anything, not even file names.
+- `rdd run` offers the executables in the instance's bin directory and on `PATH` as the command. After `docker`, `helm`, `kubectl`, `nerdctl` or `rdd`, it passes the request to that tool's own completion, in the environment that `rdd run` sets up. After any other command, the shell completes file names, because asking that command would mean running it.
 
 Completion never starts anything. When the control plane isn't running, `rdd` doesn't offer the names that come from it.
 

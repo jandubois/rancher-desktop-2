@@ -91,3 +91,30 @@ local_teardown_file() {
     run -0 --separate-stderr rdd __complete nerdctl ''
     assert_output ':4'
 }
+
+@test 'run completes command names from PATH' {
+    mkdir -p "${BATS_TEST_TMPDIR}/bin"
+    touch "${BATS_TEST_TMPDIR}/bin/rdd-test-tool${EXE}" "${BATS_TEST_TMPDIR}/bin/rdd-test-data"
+    chmod +x "${BATS_TEST_TMPDIR}/bin/rdd-test-tool${EXE}"
+    export PATH="${BATS_TEST_TMPDIR}/bin:${PATH}"
+    run -0 --separate-stderr rdd __complete run rdd-test-
+    assert_line rdd-test-tool
+    refute_line rdd-test-data
+    assert_line ':0'
+}
+
+@test 'run hands completion to a cobra tool' {
+    run -0 --separate-stderr rdd __complete run rdd svc ''
+    assert_line --regexp '^paths'
+    run -0 --separate-stderr rdd __complete run -- rdd svc ''
+    assert_line --regexp '^paths'
+}
+
+# If rdd ran touch with the completion request, touch would create the file
+# created-by-completion.
+@test 'run never hands completion to an unknown command' {
+    cd "${BATS_TEST_TMPDIR}"
+    run -0 --separate-stderr rdd __complete run touch created-by-completion ''
+    assert_output ':0'
+    assert_file_not_exists created-by-completion
+}
