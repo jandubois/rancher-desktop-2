@@ -205,6 +205,35 @@ assert_created() {
     assert_output --partial 'context deadline exceeded'
 }
 
+@test "lima shell --timeout fails when VM cannot boot" {
+    rdd ctl create configmap "shell-timeout-vm" --namespace "${LIMA_TEST_NS}" \
+        --from-literal="template=${TEMPLATE}"
+    run_e -0 rdd limavm create "shell-timeout-vm" "shell-timeout-vm" --namespace "${LIMA_TEST_NS}"
+    assert_created "shell-timeout-vm" "${LIMA_TEST_NS}" "shell-timeout-vm"
+
+    # shell starts the VM, but the non-functional template never boots.
+    run -4 rdd limavm shell --timeout=3s "shell-timeout-vm" true
+    assert_output --partial 'context deadline exceeded'
+    run -0 rdd ctl get limavm "shell-timeout-vm" --namespace "${LIMA_TEST_NS}" -o jsonpath='{.spec.running}'
+    assert_output "true"
+}
+
+@test "lima shell --wait=false starts the VM without waiting" {
+    rdd ctl create configmap "shell-no-wait-vm" --namespace "${LIMA_TEST_NS}" \
+        --from-literal="template=${TEMPLATE}"
+    run_e -0 rdd limavm create "shell-no-wait-vm" "shell-no-wait-vm" --namespace "${LIMA_TEST_NS}"
+    assert_created "shell-no-wait-vm" "${LIMA_TEST_NS}" "shell-no-wait-vm"
+
+    # shell starts the VM and runs the command without waiting for it to boot.
+    # The template's image cannot download, so the controller never keeps a
+    # Lima instance on disk. The command then fails at once, because there is
+    # no instance to run in.
+    run_e -1 rdd limavm shell --wait=false "shell-no-wait-vm" true
+    assert_fatal 'instance "shell-no-wait-vm" …'
+    run -0 rdd ctl get limavm "shell-no-wait-vm" --namespace "${LIMA_TEST_NS}" --output jsonpath='{.spec.running}'
+    assert_output "true"
+}
+
 @test "lima create --start --timeout fails when VM cannot boot" {
     rdd ctl create configmap "create-timeout-vm" --namespace "${LIMA_TEST_NS}" \
         --from-literal="template=${TEMPLATE}"

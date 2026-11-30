@@ -60,6 +60,17 @@ Set `lima.rancherdesktop.io/restartRequested` annotation and `spec.running=true`
 
 Runs `CMD` inside a shell in the `NAME` instance, or opens an interactive shell if `CMD` is omitted.
 
+`rdd` sets the instance's `spec.running` to `true` if it is `false`, then waits until the instance is ready for ssh before it runs `CMD`. A Linux guest outside plain mode is ready once Lima's boot scripts have written `/run/lima-ssh-ready` and have not scheduled a reboot. A plain Linux instance is ready once ssh connects and no reboot is scheduled. A macOS or FreeBSD guest is ready once ssh connects.
+
+The boot script that can end the user's login sessions writes `/run/lima-ssh-ready` as its last step, before provisioning starts, so `rdd` does not wait for provisioning unless a restart is pending. If that script fails, the file never appears, and only `--wait=false` runs `CMD` on the instance.
+
+An instance is not ready while a restart is pending or its `Running` condition is `Unknown`, because in both cases the controller is about to stop or start it. For a restart, the controller lets a boot in progress finish first, so in that case `rdd` waits for provisioning too.
+
+`rdd` does not start the App's VM, because the App controller resets that VM's `spec.running` to match the App. For a stopped App VM, `rdd` fails and tells you to run `rdd start` instead.
+
+- `--wait` (default `true`): Wait until the instance is ready for ssh before running `CMD`. With `--wait=false`, `rdd` still starts a stopped instance but runs `CMD` right away. On an instance that is still booting, `CMD` fails if ssh does not work yet, and Lima's boot scripts can end its session partway.
+- `--timeout` (default `5m`): With `--wait`, the maximum time for starting and waiting together. A value of `0` waits indefinitely. If the deadline expires, `rdd` exits with code 4.
+
 ### `rdd limavm logs NAME`
 
 Show hostagent logs for the `NAME` instance.

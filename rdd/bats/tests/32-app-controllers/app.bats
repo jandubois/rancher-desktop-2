@@ -163,6 +163,14 @@ local_setup_file() {
         limavm/"${VM_NAME}" --namespace "${RDD_APP_NAMESPACE}" --timeout=30s
 }
 
+@test "shell waits for ssh while the App VM boots" {
+    run -0 rdd ctl get limavm "${VM_NAME}" --namespace "${RDD_APP_NAMESPACE}" \
+        -o jsonpath='{.status.conditions[?(@.type=="Running")].status}'
+    refute_output "True"
+    run_e -0 rdd limavm shell "${VM_NAME}" cat /run/lima-ssh-ready
+    assert_output --regexp '^iid-[0-9]+$'
+}
+
 @test "wait for LimaVM Running condition to become true after start" {
     rdd ctl wait --for=condition=Running \
         limavm/"${VM_NAME}" --namespace "${RDD_APP_NAMESPACE}" --timeout=300s
@@ -264,6 +272,14 @@ local_setup_file() {
     run -0 rdd ctl get app "${APP_NAME}" -o json
     run -0 jq_output '.status.conditions[] | select(.type == "Running") | .status'
     assert_output "False"
+}
+
+@test "shell does not start the stopped App VM" {
+    run -1 rdd limavm shell "${VM_NAME}" true
+    assert_output --partial 'is not running; run '
+    run -0 rdd ctl get limavm "${VM_NAME}" --namespace "${RDD_APP_NAMESPACE}" \
+        -o jsonpath='{.spec.running}'
+    assert_output "false"
 }
 
 @test "reject App resource with a name other than 'app'" {
