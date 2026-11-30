@@ -25,11 +25,15 @@ export class IoRancherdesktopAppV1alpha1AppSpecVirtualMachine {
     */
     'memory'?: any;
     /**
+    * mountType selects how host directories are shared into the VM. When unset, rdd uses the VM type\'s default: virtiofs for vz and krunkit, 9p for qemu, and wsl2 for wsl2. The App webhook rejects a mount type that the VM type does not accept.
+    */
+    'mountType'?: IoRancherdesktopAppV1alpha1AppSpecVirtualMachineMountTypeEnum;
+    /**
     * provisionScript is a script that runs as root inside the VM each time the VM starts, before the container engine and Kubernetes start. Because it runs on every start, it should be safe to run again. A shebang line picks the interpreter; without one, bash runs it. When it fails, the VM still starts, and the journal of the guest\'s rancher-desktop-provision unit records the exit status. Changing it restarts the VM.
     */
     'provisionScript'?: string;
     /**
-    * vmType selects the hypervisor that runs the VM. When unset, Lima picks the platform default.
+    * vmType selects the hypervisor that runs the VM. When unset, rdd uses vz on macOS, qemu on Linux, and wsl2 on Windows.
     */
     'vmType'?: IoRancherdesktopAppV1alpha1AppSpecVirtualMachineVmTypeEnum;
 
@@ -48,6 +52,12 @@ export class IoRancherdesktopAppV1alpha1AppSpecVirtualMachine {
             "name": "memory",
             "baseName": "memory",
             "type": "any",
+            "format": ""
+        },
+        {
+            "name": "mountType",
+            "baseName": "mountType",
+            "type": "IoRancherdesktopAppV1alpha1AppSpecVirtualMachineMountTypeEnum",
             "format": ""
         },
         {
@@ -71,6 +81,12 @@ export class IoRancherdesktopAppV1alpha1AppSpecVirtualMachine {
     }
 }
 
+export enum IoRancherdesktopAppV1alpha1AppSpecVirtualMachineMountTypeEnum {
+    Virtiofs = 'virtiofs',
+    _9p = '9p',
+    ReverseSshfs = 'reverse-sshfs',
+    Wsl2 = 'wsl2'
+}
 export enum IoRancherdesktopAppV1alpha1AppSpecVirtualMachineVmTypeEnum {
     Vz = 'vz',
     Qemu = 'qemu',

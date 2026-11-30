@@ -179,6 +179,18 @@ spec:
                       controller fills in the default amount.
                     pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
                     x-kubernetes-int-or-string: true
+                  mountType:
+                    description: |-
+                      mountType selects how host directories are shared into the VM. When
+                      unset, rdd uses the VM type's default: virtiofs for vz and krunkit, 9p
+                      for qemu, and wsl2 for wsl2. The App webhook rejects a mount type that
+                      the VM type does not accept.
+                    enum:
+                    - virtiofs
+                    - 9p
+                    - reverse-sshfs
+                    - wsl2
+                    type: string
                   provisionScript:
                     description: |-
                       provisionScript is a script that runs as root inside the VM each time
@@ -191,8 +203,8 @@ spec:
                     type: string
                   vmType:
                     description: |-
-                      vmType selects the hypervisor that runs the VM. When unset, Lima picks
-                      the platform default.
+                      vmType selects the hypervisor that runs the VM. When unset, rdd uses
+                      vz on macOS, qemu on Linux, and wsl2 on Windows.
                     enum:
                     - vz
                     - qemu
@@ -292,6 +304,24 @@ spec:
                   ContainerEngineReady condition; the field is absent until that
                   first write, so absence means unknown.
                 type: boolean
+              virtualMachine:
+                description: |-
+                  virtualMachine reports the VM type and mount type that the VM's
+                  template names, with rdd's defaults filled in. The App controller
+                  writes it once the LimaVM has applied the current template; the field
+                  is absent until that first write.
+                properties:
+                  mountType:
+                    description: |-
+                      mountType is the mount type that the VM's template names. It is empty
+                      when the VM type has no mount type.
+                    type: string
+                  vmType:
+                    description: vmType is the hypervisor that the VM's template names.
+                    type: string
+                required:
+                - vmType
+                type: object
             type: object
         type: object
         x-kubernetes-validations:

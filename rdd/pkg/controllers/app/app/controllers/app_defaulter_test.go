@@ -231,6 +231,49 @@ func Test_AppDefaulter_defaultsVMType(t *testing.T) {
 	}
 }
 
+// Test_AppDefaulter_defaultsMountType covers the mount type that
+// RDD_MOUNT_TYPE fills into an unset spec.virtualMachine.mountType. It is not
+// parallel because it sets RDD_MOUNT_TYPE via t.Setenv.
+func Test_AppDefaulter_defaultsMountType(t *testing.T) {
+	tests := []struct {
+		name      string
+		env       string
+		specMount string
+		want      string
+	}{
+		{
+			name: "unset mount type stays unset without RDD_MOUNT_TYPE",
+		},
+		{
+			name: "unset mount type takes RDD_MOUNT_TYPE",
+			env:  "reverse-sshfs",
+			want: "reverse-sshfs",
+		},
+		{
+			name:      "explicit mount type wins over RDD_MOUNT_TYPE",
+			env:       "reverse-sshfs",
+			specMount: "9p",
+			want:      "9p",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Setenv(mountTypeEnv, tt.env)
+
+			d := NewAppDefaulter(testK3sVersions, HostInfo{})
+
+			app := &v1alpha1.App{
+				Spec: v1alpha1.AppSpec{
+					VirtualMachine: v1alpha1.VirtualMachineSpec{MountType: tt.specMount},
+				},
+			}
+			assert.NilError(t, d.Default(context.Background(), app))
+			assert.Equal(t, app.Spec.VirtualMachine.MountType, tt.want)
+		})
+	}
+}
+
 // Test_AppDefaulter_defaultsVMMemory covers the memory default the admission
 // controller writes for spec.virtualMachine.memory: 25% of host memory, clamped
 // to [minMemoryBytes, maxDefaultMemoryBytes].

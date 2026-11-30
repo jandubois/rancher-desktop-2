@@ -8,6 +8,7 @@
 package controllers
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -136,6 +137,20 @@ func (r *AppReconciler) pathManagementEnabled(ctx context.Context) bool {
 	return slices.Contains(enabled, v1alpha1.PathManagementControllerName)
 }
 
+// virtualMachineStatus returns the VM type and mount type that
+// applySpecToTemplate writes for spec. Each is the spec's value, or rdd's
+// default when the spec leaves it unset.
+func virtualMachineStatus(spec v1alpha1.VirtualMachineSpec) v1alpha1.VirtualMachineStatus {
+	vmType := cmp.Or(spec.VMType, hostinfo.DefaultVMType())
+	mountType := spec.MountType
+	if mountType == "" {
+		if accepted := hostinfo.MountTypes(vmType); len(accepted) > 0 {
+			mountType = accepted[0]
+		}
+	}
+	return v1alpha1.VirtualMachineStatus{VMType: vmType, MountType: mountType}
+}
+
 func applySpecToTemplate(baseTemplate string, spec v1alpha1.AppSpec, kubernetesPort int) (string, error) {
 	hostHome, err := os.UserHomeDir()
 	if err != nil {
@@ -152,19 +167,18 @@ func applySpecToTemplate(baseTemplate string, spec v1alpha1.AppSpec, kubernetesP
 		return "", err
 	}
 
+	// The template always names the VM type, and the mount type when the VM
+	// type has one. So Lima never fills in a default of its own, and status
+	// can report the types that the VM uses.
+	lines := []string{baseTemplate}
+	vm := virtualMachineStatus(spec.VirtualMachine)
+	lines = append(lines, fmt.Sprintf("vmType: %s", vm.VMType))
+	if vm.MountType != "" {
+		lines = append(lines, fmt.Sprintf("mountType: %s", vm.MountType))
+	}
 	// cpus and memory are appended here rather than baked into the template so
 	// the spec drives them directly. Lima falls back to its own default when a
 	// key is absent, which covers the unset case (cpus 0, memory nil).
-	lines := []string{baseTemplate}
-	vmType := spec.VirtualMachine.VMType
-	if vmType == "" && goruntime.GOOS == "windows" {
-		// Lima defaults to qemu on Windows, but the Windows build of rdd
-		// includes only Lima's WSL2 driver.
-		vmType = hostinfo.VMTypeWSL2
-	}
-	if vmType != "" {
-		lines = append(lines, fmt.Sprintf("vmType: %s", vmType))
-	}
 	if cpus := spec.VirtualMachine.CPUs; cpus > 0 {
 		lines = append(lines, fmt.Sprintf("cpus: %d", cpus))
 	}
@@ -585,6 +599,15 @@ func (r *AppReconciler) Reconcile(ctx context.Context, _ ctrl.Request) (ctrl.Res
 			pathManagementEnabled: pathManagementEnabled,
 		})
 		changed = apimeta.SetStatusCondition(&latest.Status.Conditions, settled) || changed
+		// Take the types from app's spec, which built the template that
+		// templateUpToDate checked. latest may already hold a newer spec.
+		if templateUpToDate {
+			vm := virtualMachineStatus(app.Spec.VirtualMachine)
+			if latest.Status.VirtualMachine == nil || *latest.Status.VirtualMachine != vm {
+				latest.Status.VirtualMachine = &vm
+				changed = true
+			}
+		}
 		if !changed {
 			return nil
 		}

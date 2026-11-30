@@ -5,6 +5,9 @@
 package controllers
 
 import (
+	"fmt"
+	"slices"
+	"strings"
 	"testing"
 
 	"gotest.tools/v3/assert"
@@ -28,7 +31,7 @@ func TestAppValidator_validateVMType(t *testing.T) {
 		vmType  string
 		wantErr string
 	}{
-		{name: "unset leaves the choice to Lima", vmType: ""},
+		{name: "unset selects the default type", vmType: ""},
 		{name: "available type is accepted", vmType: "vz"},
 		{
 			name:    "unavailable type is rejected with the reason",
@@ -80,4 +83,65 @@ func TestAppValidator_ValidateUpdate_UnchangedUnavailableVMType(t *testing.T) {
 
 	_, err = v.ValidateCreate(t.Context(), withType("qemu"))
 	assert.ErrorContains(t, err, "is not available on this host", "a new App's type is checked")
+}
+
+// allVMTypes offers every VM type as available, so that a test reaches the
+// mount type check whatever the host.
+func allVMTypes() []hostinfo.VMType {
+	return []hostinfo.VMType{
+		{Name: hostinfo.VMTypeVZ, Available: true},
+		{Name: hostinfo.VMTypeQEMU, Available: true},
+		{Name: hostinfo.VMTypeKrunkit, Available: true},
+		{Name: hostinfo.VMTypeWSL2, Available: true},
+	}
+}
+
+// rejectingVMType returns a VM type that does not accept mountType.
+func rejectingVMType(t *testing.T, mountType string) string {
+	t.Helper()
+	i := slices.IndexFunc(allVMTypes(), func(vt hostinfo.VMType) bool {
+		return !slices.Contains(hostinfo.MountTypes(vt.Name), mountType)
+	})
+	assert.Assert(t, i >= 0, "every VM type accepts mount type %q", mountType)
+	return allVMTypes()[i].Name
+}
+
+func TestAppValidator_ValidateCreate_MountType(t *testing.T) {
+	t.Parallel()
+
+	v := &AppValidator{detectVMTypes: allVMTypes}
+	defaultMount := hostinfo.MountTypes(hostinfo.DefaultVMType())[0]
+	vmType := rejectingVMType(t, defaultMount)
+	withTypes := func(vmType, mountType string) *v1alpha1.App {
+		app := &v1alpha1.App{}
+		app.Spec.VirtualMachine.VMType = vmType
+		app.Spec.VirtualMachine.MountType = mountType
+		return app
+	}
+
+	_, err := v.ValidateCreate(t.Context(), withTypes("", ""))
+	assert.NilError(t, err, "unset types select the defaults")
+
+	_, err = v.ValidateCreate(t.Context(), withTypes("", defaultMount))
+	assert.NilError(t, err, "the default VM type accepts its default mount type")
+
+	_, err = v.ValidateCreate(t.Context(), withTypes(vmType, defaultMount))
+	assert.ErrorContains(t, err, fmt.Sprintf("spec.virtualMachine.mountType %q is not supported by vmType %q; supported mount types: %s",
+		defaultMount, vmType, strings.Join(hostinfo.MountTypes(vmType), ", ")))
+}
+
+// TestAppValidator_ValidateUpdate_VMTypeRejectsMountType checks that changing
+// only the VM type still checks the mount type that the spec already names.
+func TestAppValidator_ValidateUpdate_VMTypeRejectsMountType(t *testing.T) {
+	t.Parallel()
+
+	v := &AppValidator{detectVMTypes: allVMTypes}
+	defaultMount := hostinfo.MountTypes(hostinfo.DefaultVMType())[0]
+	oldApp := &v1alpha1.App{}
+	oldApp.Spec.VirtualMachine.MountType = defaultMount
+	newApp := oldApp.DeepCopy()
+	newApp.Spec.VirtualMachine.VMType = rejectingVMType(t, defaultMount)
+
+	_, err := v.ValidateUpdate(t.Context(), oldApp, newApp)
+	assert.ErrorContains(t, err, "spec.virtualMachine.mountType")
 }
