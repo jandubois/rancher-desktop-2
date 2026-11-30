@@ -71,3 +71,18 @@ local_teardown_file() {
     assert_line test-vm
     refute_line _config
 }
+
+@test 'set completes property names without a control plane' {
+    run -0 --separate-stderr rdd __complete set ''
+    assert_line 'containerEngine.name='
+    assert_line ':6'
+}
+
+@test 'set completes the values that a property accepts' {
+    run -0 --separate-stderr rdd __complete set containerEngine.name=
+    assert_line containerEngine.name=containerd
+    run -0 --separate-stderr rdd __complete set running=
+    assert_line running=true
+    run -0 --separate-stderr rdd __complete set kubernetes.version=
+    assert_line kubernetes.version=stable
+}

@@ -80,7 +80,8 @@ func newSetCommand() *cobra.Command {
 			  rdd set --dry-run running=true
 			  rdd set --wait=false running=true
 		`),
-		Args: cobra.MinimumNArgs(1),
+		Args:              cobra.MinimumNArgs(1),
+		ValidArgsFunction: completeSetProperty,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return setAction(cmd.Context(), args, dryRun, wait, timeout)
 		},
@@ -657,6 +658,12 @@ func fetchSpecSchema(ctx context.Context, config *rest.Config) (*apiextensionsv1
 		return nil, fmt.Errorf("failed to fetch App CRD: %w", err)
 	}
 
+	return specSchemaOf(crd)
+}
+
+// specSchemaOf returns the OpenAPI v3 schema for the spec field of the storage
+// version of the App CRD.
+func specSchemaOf(crd *apiextensionsv1.CustomResourceDefinition) (*apiextensionsv1.JSONSchemaProps, error) {
 	// Find the storage version's schema.
 	for i := range crd.Spec.Versions {
 		v := &crd.Spec.Versions[i]
