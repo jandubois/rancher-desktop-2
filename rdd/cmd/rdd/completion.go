@@ -67,14 +67,16 @@ func runDelegatedCompletion() bool {
 	}
 	tool, request := os.Args[2], os.Args[1]
 	switch tool {
-	case "ctl", "kubectl":
+	case "ctl":
 		os.Args = append([]string{"kubectl", request}, os.Args[3:]...)
-		if tool == "ctl" {
-			// Without a running control plane, kubectl still completes
-			// subcommands and flags. Pointing it at the instance's config
-			// keeps it from asking whatever listens on localhost:8080.
-			_ = os.Setenv("KUBECONFIG", instance.Config())
-		}
+		// Without a running control plane, kubectl still completes
+		// subcommands and flags. Pointing it at the instance's config
+		// keeps it from asking whatever listens on localhost:8080.
+		_ = os.Setenv("KUBECONFIG", instance.Config())
+		// ctl has this subcommand of its own (see ctlAction).
+		runEmbeddedKubectl(newWaitConditionCompletionCommand())
+	case "kubectl":
+		os.Args = append([]string{"kubectl", request}, os.Args[3:]...)
 		runEmbeddedKubectl()
 	case "yq":
 		os.Args = append([]string{"yq", request}, os.Args[3:]...)

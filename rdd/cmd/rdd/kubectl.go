@@ -76,9 +76,11 @@ func kubectlAction(cmd *cobra.Command, args []string) error {
 	return nil
 }
 
-// runEmbeddedKubectl runs the kubectl in this binary on os.Args[1:].
-func runEmbeddedKubectl() {
+// runEmbeddedKubectl runs the kubectl in this binary on os.Args[1:], with the
+// given subcommands added to it.
+func runEmbeddedKubectl(extra ...*cobra.Command) {
 	command := kubectlcmd.NewDefaultKubectlCommand()
+	command.AddCommand(extra...)
 	if err := cli.RunNoErrOutput(command); err != nil {
 		util.CheckErr(err)
 	}
