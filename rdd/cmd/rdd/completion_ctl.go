@@ -39,6 +39,7 @@ func newWaitConditionCompletionCommand() *cobra.Command {
 	command.Flags().AddFlagSet(newWaitConditionFlags())
 	completeFlag(command, "namespace", completeNamespaces)
 	completeFlag(command, "since", completeFixed("startup"))
+	completeFlag(command, "reason", completeConditionReason)
 	// The subcommand doesn't have a help flag, so completion must not offer
 	// the one that Cobra would add.
 	command.Flags().Bool("help", false, "")
@@ -139,31 +140,82 @@ func completeCondition(ctx context.Context, config *rest.Config, namespace, reso
 		}
 		return completions, cobra.ShellCompDirectiveNoFileComp
 	}
-	resourceType, name, err := parseResourceArg(resource)
+	conditions, err := getConditions(ctx, config, namespace, resource)
 	if err != nil {
 		return nil, cobra.ShellCompDirectiveNoFileComp
 	}
-	mapping, err := resolveResource(config, resourceType)
-	if err != nil {
-		return nil, cobra.ShellCompDirectiveNoFileComp
-	}
-	client, err := dynamic.NewForConfig(config)
-	if err != nil {
-		return nil, cobra.ShellCompDirectiveNoFileComp
-	}
-	obj, err := resourceInterface(client, mapping, namespace).Get(ctx, name, metav1.GetOptions{})
-	if err != nil {
-		return nil, cobra.ShellCompDirectiveNoFileComp
-	}
-	conditions, _, _ := unstructured.NestedSlice(obj.Object, "status", "conditions")
 	var types []string
-	for _, item := range conditions {
-		if condition, ok := item.(map[string]any); ok {
-			if conditionType, ok := condition["type"].(string); ok {
-				types = append(types, conditionType)
-			}
+	for _, condition := range conditions {
+		if conditionType, ok := condition["type"].(string); ok {
+			types = append(types, conditionType)
 		}
 	}
 	// A "=STATUS" may follow directly.
 	return types, cobra.ShellCompDirectiveNoSpace | cobra.ShellCompDirectiveNoFileComp
+}
+
+// completeConditionReason completes --reason of `ctl wait-condition` with the
+// reasons in the status.conditions of the TYPE/NAME argument, from the running
+// control plane. Once the CONDITION argument is given, it offers only the
+// reasons of that condition, because wait-condition compares --reason with
+// that condition alone.
+func completeConditionReason(cmd *cobra.Command, args []string, _ string) ([]string, cobra.ShellCompDirective) {
+	if len(args) == 0 || !service.Running() {
+		return nil, cobra.ShellCompDirectiveNoFileComp
+	}
+	config, err := service.GetKubeRestConfig()
+	if err != nil {
+		return nil, cobra.ShellCompDirectiveNoFileComp
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), completionListTimeout)
+	defer cancel()
+	namespace, _ := cmd.Flags().GetString("namespace")
+	conditions, err := getConditions(ctx, config, namespace, args[0])
+	if err != nil {
+		return nil, cobra.ShellCompDirectiveNoFileComp
+	}
+	var condType string
+	if len(args) > 1 {
+		condType, _, _ = strings.Cut(args[1], "=")
+	}
+	var reasons []string
+	for _, condition := range conditions {
+		if typ, _ := condition["type"].(string); condType != "" && typ != condType {
+			continue
+		}
+		if reason, ok := condition["reason"].(string); ok && reason != "" {
+			reasons = append(reasons, reason)
+		}
+	}
+	slices.Sort(reasons)
+	return slices.Compact(reasons), cobra.ShellCompDirectiveNoFileComp
+}
+
+// getConditions fetches the resource named by a TYPE/NAME argument and returns
+// the entries of its status.conditions.
+func getConditions(ctx context.Context, config *rest.Config, namespace, resource string) ([]map[string]any, error) {
+	resourceType, name, err := parseResourceArg(resource)
+	if err != nil {
+		return nil, err
+	}
+	mapping, err := resolveResource(config, resourceType)
+	if err != nil {
+		return nil, err
+	}
+	client, err := dynamic.NewForConfig(config)
+	if err != nil {
+		return nil, err
+	}
+	obj, err := resourceInterface(client, mapping, namespace).Get(ctx, name, metav1.GetOptions{})
+	if err != nil {
+		return nil, err
+	}
+	items, _, _ := unstructured.NestedSlice(obj.Object, "status", "conditions")
+	var conditions []map[string]any
+	for _, item := range items {
+		if condition, ok := item.(map[string]any); ok {
+			conditions = append(conditions, condition)
+		}
+	}
+	return conditions, nil
 }
