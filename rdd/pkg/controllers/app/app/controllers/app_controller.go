@@ -35,6 +35,7 @@ import (
 	limav1alpha1 "github.com/rancher-sandbox/rancher-desktop-daemon/pkg/apis/lima/v1alpha1"
 	"github.com/rancher-sandbox/rancher-desktop-daemon/pkg/controllers/app/predicates"
 	"github.com/rancher-sandbox/rancher-desktop-daemon/pkg/controllers/base"
+	"github.com/rancher-sandbox/rancher-desktop-daemon/pkg/hostinfo"
 	"github.com/rancher-sandbox/rancher-desktop-daemon/pkg/instance"
 	"github.com/rancher-sandbox/rancher-desktop-daemon/pkg/service/controllers"
 )
@@ -155,6 +156,15 @@ func applySpecToTemplate(baseTemplate string, spec v1alpha1.AppSpec, kubernetesP
 	// the spec drives them directly. Lima falls back to its own default when a
 	// key is absent, which covers the unset case (cpus 0, memory nil).
 	lines := []string{baseTemplate}
+	vmType := spec.VirtualMachine.VMType
+	if vmType == "" && goruntime.GOOS == "windows" {
+		// Lima defaults to qemu on Windows, but the Windows build of rdd
+		// includes only Lima's WSL2 driver.
+		vmType = hostinfo.VMTypeWSL2
+	}
+	if vmType != "" {
+		lines = append(lines, fmt.Sprintf("vmType: %s", vmType))
+	}
 	if cpus := spec.VirtualMachine.CPUs; cpus > 0 {
 		lines = append(lines, fmt.Sprintf("cpus: %d", cpus))
 	}

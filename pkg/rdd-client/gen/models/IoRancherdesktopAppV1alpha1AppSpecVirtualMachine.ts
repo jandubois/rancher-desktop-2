@@ -28,6 +28,10 @@ export class IoRancherdesktopAppV1alpha1AppSpecVirtualMachine {
     * provisionScript is a script that runs as root inside the VM each time the VM starts, before the container engine and Kubernetes start. Because it runs on every start, it should be safe to run again. A shebang line picks the interpreter; without one, bash runs it. When it fails, the VM still starts, and the journal of the guest\'s rancher-desktop-provision unit records the exit status. Changing it restarts the VM.
     */
     'provisionScript'?: string;
+    /**
+    * vmType selects the hypervisor that runs the VM. When unset, Lima picks the platform default.
+    */
+    'vmType'?: IoRancherdesktopAppV1alpha1AppSpecVirtualMachineVmTypeEnum;
 
     static readonly discriminator: string | undefined = undefined;
 
@@ -51,6 +55,12 @@ export class IoRancherdesktopAppV1alpha1AppSpecVirtualMachine {
             "baseName": "provisionScript",
             "type": "string",
             "format": ""
+        },
+        {
+            "name": "vmType",
+            "baseName": "vmType",
+            "type": "IoRancherdesktopAppV1alpha1AppSpecVirtualMachineVmTypeEnum",
+            "format": ""
         }    ];
 
     static getAttributeTypeMap() {
@@ -60,3 +70,12 @@ export class IoRancherdesktopAppV1alpha1AppSpecVirtualMachine {
     public constructor() {
     }
 }
+
+export enum IoRancherdesktopAppV1alpha1AppSpecVirtualMachineVmTypeEnum {
+    Vz = 'vz',
+    Qemu = 'qemu',
+    Krunkit = 'krunkit',
+    Wsl2 = 'wsl2',
+    Hcs = 'hcs'
+}
+

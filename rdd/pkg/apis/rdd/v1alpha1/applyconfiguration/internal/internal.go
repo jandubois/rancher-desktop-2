@@ -103,6 +103,14 @@ var schemaYAML = typed.YAMLObject(`types:
     - name: memory
       type:
         namedType: io.k8s.apimachinery.pkg.api.resource.Quantity
+    - name: vmTypes
+      type:
+        list:
+          elementType:
+            namedType: com.github.rancher-sandbox.rancher-desktop-daemon.pkg.apis.rdd.v1alpha1.VMTypeStatus
+          elementRelationship: associative
+          keys:
+          - name
 - name: com.github.rancher-sandbox.rancher-desktop-daemon.pkg.apis.rdd.v1alpha1.Notary
   map:
     fields:
@@ -140,6 +148,18 @@ var schemaYAML = typed.YAMLObject(`types:
       type:
         scalar: string
     - name: lastRecordedValue
+      type:
+        scalar: string
+- name: com.github.rancher-sandbox.rancher-desktop-daemon.pkg.apis.rdd.v1alpha1.VMTypeStatus
+  map:
+    fields:
+    - name: available
+      type:
+        scalar: boolean
+    - name: name
+      type:
+        scalar: string
+    - name: reason
       type:
         scalar: string
 - name: io.k8s.apimachinery.pkg.api.resource.Quantity

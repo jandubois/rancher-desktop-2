@@ -9,6 +9,7 @@ import (
 	"context"
 	"errors"
 	"os"
+	"runtime"
 	"strings"
 	"testing"
 	"text/template"
@@ -29,6 +30,7 @@ import (
 
 	"github.com/rancher-sandbox/rancher-desktop-daemon/pkg/apis/app/v1alpha1"
 	limav1alpha1 "github.com/rancher-sandbox/rancher-desktop-daemon/pkg/apis/lima/v1alpha1"
+	"github.com/rancher-sandbox/rancher-desktop-daemon/pkg/hostinfo"
 	"github.com/rancher-sandbox/rancher-desktop-daemon/pkg/instance"
 )
 
@@ -778,6 +780,43 @@ func Test_applySpecToTemplate_ProvisionScript(t *testing.T) {
 			assert.Equal(t, provisionedScript(t, rendered), script)
 		})
 	}
+}
+
+// Test_applySpecToTemplate_VMType checks that the template sets the spec's VM
+// type. When the spec leaves it unset, the template sets wsl2 on Windows and
+// leaves vmType out elsewhere, so Lima picks its default.
+func Test_applySpecToTemplate_VMType(t *testing.T) {
+	t.Parallel()
+
+	got, err := applySpecToTemplate("base\nprovision:", v1alpha1.AppSpec{}, 0)
+	assert.NilError(t, err)
+	if runtime.GOOS == "windows" {
+		assert.Assert(t, strings.Contains(got, "\nvmType: wsl2\n"), "expected a wsl2 vmType line, got:\n%s", got)
+	} else {
+		assert.Assert(t, !strings.Contains(got, "vmType:"), "did not expect a vmType line, got:\n%s", got)
+	}
+
+	spec := v1alpha1.AppSpec{VirtualMachine: v1alpha1.VirtualMachineSpec{VMType: "qemu"}}
+	got, err = applySpecToTemplate("base\nprovision:", spec, 0)
+	assert.NilError(t, err)
+	assert.Assert(t, strings.Contains(got, "\nvmType: qemu\n"), "expected a vmType line, got:\n%s", got)
+}
+
+// Test_applySpecToTemplate_WSL2Template checks that Lima can load the WSL2
+// template when the spec sets vmType to wsl2. Lima rejects a template that
+// sets a key twice, so the WSL2 images file must not set vmType as well.
+func Test_applySpecToTemplate_WSL2Template(t *testing.T) {
+	t.Parallel()
+
+	images, err := os.ReadFile("../lima-images-wsl2.yaml")
+	assert.NilError(t, err)
+	base, err := os.ReadFile("../lima-template.yaml")
+	assert.NilError(t, err)
+	spec := v1alpha1.AppSpec{VirtualMachine: v1alpha1.VirtualMachineSpec{VMType: hostinfo.VMTypeWSL2}}
+	got, err := applySpecToTemplate(string(images)+string(base), spec, 0)
+	assert.NilError(t, err)
+	_, err = limayaml.Load(t.Context(), []byte(got), "")
+	assert.NilError(t, err)
 }
 
 // newTestScheme returns a scheme with all types the AppReconciler touches.

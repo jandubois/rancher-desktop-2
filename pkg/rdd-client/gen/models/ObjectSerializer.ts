@@ -86,6 +86,7 @@ export * from '../models/IoRancherdesktopRddV1alpha1ConfigMapReplicaSetStatus';
 export * from '../models/IoRancherdesktopRddV1alpha1HostInfo';
 export * from '../models/IoRancherdesktopRddV1alpha1HostInfoList';
 export * from '../models/IoRancherdesktopRddV1alpha1HostInfoStatus';
+export * from '../models/IoRancherdesktopRddV1alpha1HostInfoStatusVmTypesInner';
 export * from '../models/IoRancherdesktopRddV1alpha1Notary';
 export * from '../models/IoRancherdesktopRddV1alpha1NotaryList';
 export * from '../models/IoRancherdesktopRddV1alpha1NotarySpec';
@@ -241,7 +242,7 @@ import { IoRancherdesktopAppV1alpha1AppSpecApplication, IoRancherdesktopAppV1alp
 import { IoRancherdesktopAppV1alpha1AppSpecApplicationUpdates } from '../models/IoRancherdesktopAppV1alpha1AppSpecApplicationUpdates';
 import { IoRancherdesktopAppV1alpha1AppSpecContainerEngine, IoRancherdesktopAppV1alpha1AppSpecContainerEngineNameEnum   } from '../models/IoRancherdesktopAppV1alpha1AppSpecContainerEngine';
 import { IoRancherdesktopAppV1alpha1AppSpecKubernetes } from '../models/IoRancherdesktopAppV1alpha1AppSpecKubernetes';
-import { IoRancherdesktopAppV1alpha1AppSpecVirtualMachine } from '../models/IoRancherdesktopAppV1alpha1AppSpecVirtualMachine';
+import { IoRancherdesktopAppV1alpha1AppSpecVirtualMachine   , IoRancherdesktopAppV1alpha1AppSpecVirtualMachineVmTypeEnum   } from '../models/IoRancherdesktopAppV1alpha1AppSpecVirtualMachine';
 import { IoRancherdesktopAppV1alpha1AppStatus } from '../models/IoRancherdesktopAppV1alpha1AppStatus';
 import { IoRancherdesktopAppV1alpha1AppStatusConditionsInner    , IoRancherdesktopAppV1alpha1AppStatusConditionsInnerStatusEnum    } from '../models/IoRancherdesktopAppV1alpha1AppStatusConditionsInner';
 import { IoRancherdesktopAppV1alpha1Demo } from '../models/IoRancherdesktopAppV1alpha1Demo';
@@ -311,6 +312,7 @@ import { IoRancherdesktopRddV1alpha1ConfigMapReplicaSetStatus } from '../models/
 import { IoRancherdesktopRddV1alpha1HostInfo } from '../models/IoRancherdesktopRddV1alpha1HostInfo';
 import { IoRancherdesktopRddV1alpha1HostInfoList } from '../models/IoRancherdesktopRddV1alpha1HostInfoList';
 import { IoRancherdesktopRddV1alpha1HostInfoStatus } from '../models/IoRancherdesktopRddV1alpha1HostInfoStatus';
+import { IoRancherdesktopRddV1alpha1HostInfoStatusVmTypesInner } from '../models/IoRancherdesktopRddV1alpha1HostInfoStatusVmTypesInner';
 import { IoRancherdesktopRddV1alpha1Notary } from '../models/IoRancherdesktopRddV1alpha1Notary';
 import { IoRancherdesktopRddV1alpha1NotaryList } from '../models/IoRancherdesktopRddV1alpha1NotaryList';
 import { IoRancherdesktopRddV1alpha1NotarySpec } from '../models/IoRancherdesktopRddV1alpha1NotarySpec';
@@ -465,6 +467,7 @@ let enumsMap: Set<string> = new Set<string>([
     "IoRancherdesktopAppV1alpha1AppSpecApplicationControlStyleEnum",
     "IoRancherdesktopAppV1alpha1AppSpecApplicationThemeEnum",
     "IoRancherdesktopAppV1alpha1AppSpecContainerEngineNameEnum",
+    "IoRancherdesktopAppV1alpha1AppSpecVirtualMachineVmTypeEnum",
     "IoRancherdesktopAppV1alpha1AppStatusConditionsInnerStatusEnum",
     "IoRancherdesktopAppV1alpha1RancherManagerSpecEditionEnum",
     "IoRancherdesktopAppV1alpha1RancherManagerStatusPhaseEnum",
@@ -588,6 +591,7 @@ let typeMap: {[index: string]: any} = {
     "IoRancherdesktopRddV1alpha1HostInfo": IoRancherdesktopRddV1alpha1HostInfo,
     "IoRancherdesktopRddV1alpha1HostInfoList": IoRancherdesktopRddV1alpha1HostInfoList,
     "IoRancherdesktopRddV1alpha1HostInfoStatus": IoRancherdesktopRddV1alpha1HostInfoStatus,
+    "IoRancherdesktopRddV1alpha1HostInfoStatusVmTypesInner": IoRancherdesktopRddV1alpha1HostInfoStatusVmTypesInner,
     "IoRancherdesktopRddV1alpha1Notary": IoRancherdesktopRddV1alpha1Notary,
     "IoRancherdesktopRddV1alpha1NotaryList": IoRancherdesktopRddV1alpha1NotaryList,
     "IoRancherdesktopRddV1alpha1NotarySpec": IoRancherdesktopRddV1alpha1NotarySpec,

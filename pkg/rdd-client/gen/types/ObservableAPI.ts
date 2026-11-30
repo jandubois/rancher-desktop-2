@@ -91,6 +91,7 @@ import { IoRancherdesktopRddV1alpha1ConfigMapReplicaSetStatus } from '../models/
 import { IoRancherdesktopRddV1alpha1HostInfo } from '../models/IoRancherdesktopRddV1alpha1HostInfo';
 import { IoRancherdesktopRddV1alpha1HostInfoList } from '../models/IoRancherdesktopRddV1alpha1HostInfoList';
 import { IoRancherdesktopRddV1alpha1HostInfoStatus } from '../models/IoRancherdesktopRddV1alpha1HostInfoStatus';
+import { IoRancherdesktopRddV1alpha1HostInfoStatusVmTypesInner } from '../models/IoRancherdesktopRddV1alpha1HostInfoStatusVmTypesInner';
 import { IoRancherdesktopRddV1alpha1Notary } from '../models/IoRancherdesktopRddV1alpha1Notary';
 import { IoRancherdesktopRddV1alpha1NotaryList } from '../models/IoRancherdesktopRddV1alpha1NotaryList';
 import { IoRancherdesktopRddV1alpha1NotarySpec } from '../models/IoRancherdesktopRddV1alpha1NotarySpec';

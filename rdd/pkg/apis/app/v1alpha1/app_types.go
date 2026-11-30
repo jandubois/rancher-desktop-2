@@ -210,6 +210,11 @@ type VirtualMachineSpec struct {
 	// Changing it restarts the VM.
 	// +optional
 	ProvisionScript string `json:"provisionScript,omitempty"`
+	// vmType selects the hypervisor that runs the VM. When unset, Lima picks
+	// the platform default.
+	// +kubebuilder:validation:Enum=vz;qemu;krunkit;wsl2;hcs
+	// +optional
+	VMType string `json:"vmType,omitempty"`
 }
 
 // ContainerEngineSpec defines the desired container engine configuration.
