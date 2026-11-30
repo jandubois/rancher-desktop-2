@@ -5,9 +5,9 @@ import ShowAllSelect from '@pkg/components/ShowAllSelect.vue';
 const curated = ['b', 'd'];
 const all = ['a', 'b', 'c', 'd'];
 
-function setup(modelValue = '') {
+function setup(modelValue = '', props: Record<string, unknown> = {}) {
   return mount(ShowAllSelect, {
-    props:  { modelValue, curated, all },
+    props:  { modelValue, curated, all, ...props },
     global: {
       mocks:      { t: (key: string) => key },
       components: { t: {} },
@@ -54,5 +54,38 @@ describe('ShowAllSelect', () => {
     await toggleShowAll(wrapper);
     await toggleShowAll(wrapper);
     expect(options(wrapper)).toEqual(['a', 'b', 'd']);
+  });
+
+  it('labels options with optionLabel', () => {
+    expect(options(setup('', { optionLabel: (value: string) => `<${ value }>` }))).toEqual(['<b>', '<d>']);
+  });
+
+  describe('with groups', () => {
+    const groups = [{ label: 'Curated', values: ['b', 'd'] }, { label: 'Others', values: ['a', 'c'] }];
+
+    it('lists the curated values ungrouped while unticked', () => {
+      const wrapper = setup('', { groups });
+
+      expect(wrapper.findAll('optgroup')).toHaveLength(0);
+      expect(options(wrapper)).toEqual(curated);
+    });
+
+    it('lists the groups once ticked', async() => {
+      const wrapper = setup('', { groups });
+
+      await toggleShowAll(wrapper);
+      expect(wrapper.findAll('optgroup').map(group => ({
+        label:  group.attributes('label'),
+        values: group.findAll('option').map(option => option.text()),
+      }))).toEqual(groups);
+    });
+  });
+
+  it.each(['disabled', 'isLocked'])('disables the select and the checkbox when %s', async(prop) => {
+    const wrapper = setup('', { [prop]: true });
+
+    expect(wrapper.find('select').attributes()).toHaveProperty('disabled');
+    await toggleShowAll(wrapper);
+    expect(options(wrapper)).toEqual(curated);
   });
 });
