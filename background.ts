@@ -7,6 +7,7 @@ import _ from 'lodash';
 import semver from 'semver';
 
 import { Help } from '@pkg/config/help';
+import { applySavedTheme, initMainAppearance } from '@pkg/main/appearance';
 import { initMainI18n, onLocaleChange, t } from '@pkg/main/i18n';
 import { getIpcMainProxy } from '@pkg/main/ipcMain';
 import mainEvents from '@pkg/main/mainEvents';
@@ -105,6 +106,7 @@ Electron.protocol.registerSchemesAsPrivileged([{ scheme: 'app' }, {
 
 Electron.app.whenReady().then(async() => {
   markStartup('app-ready');
+  applySavedTheme();
   openSplash();
   try {
     initializeTransientPreferences();
@@ -132,6 +134,7 @@ Electron.app.whenReady().then(async() => {
 
     initMainI18n();
     markStartup('i18n');
+    initMainAppearance();
     await initUI();
   } catch (ex: any) {
     console.error(`Error starting up: ${ ex }`, ex.stack);

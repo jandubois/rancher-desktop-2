@@ -10,7 +10,7 @@ const prefItemData = defineNavItems([
     labelKey: 'preferences.nav.application',
     tabs:     [
       ['general', 'preferences.tabs.general'],
-      // ['behavior', 'preferences.tabs.behavior'],
+      ['behavior', 'preferences.tabs.behavior'],
       ['environment', 'preferences.tabs.environment'],
     ],
   },
