@@ -17,7 +17,8 @@ type HostInfoStatusApplyConfiguration struct {
 	// (e.g. "16Gi").
 	Memory *resource.Quantity `json:"memory,omitempty"`
 	// vmTypes lists the VM types that this host offers, with whether each
-	// can run now.
+	// can run now. The first entry is the platform default, which the VM
+	// uses when spec.virtualMachine.vmType is unset.
 	VMTypes []VMTypeStatusApplyConfiguration `json:"vmTypes,omitempty"`
 }
 
