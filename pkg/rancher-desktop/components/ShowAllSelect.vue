@@ -4,6 +4,12 @@ import { PropType, defineComponent } from 'vue';
 import RdSelect from '@pkg/components/RdSelect.vue';
 import Checkbox from '@pkg/components/form/Checkbox.vue';
 
+/** A named subset of the full list, shown as an `<optgroup>`. */
+export interface ShowAllSelectGroup {
+  label:  string;
+  values: string[];
+}
+
 /**
  * A select over a curated list of values, with a "Show all" checkbox that
  * switches it to the full list.
@@ -26,12 +32,36 @@ export default defineComponent({
       type:    Array as PropType<string[]>,
       default: () => [],
     },
+    /**
+     * Optional grouping of the full list. When given, "Show all" lists these
+     * groups as `<optgroup>`s instead of the flat `all` list.
+     */
+    groups: {
+      type:    Array as PropType<ShowAllSelectGroup[]>,
+      default: () => [],
+    },
+    /** Maps a value to its displayed text; defaults to the value itself. */
+    optionLabel: {
+      type:    Function as PropType<(value: string) => string>,
+      default: (value: string) => value,
+    },
+    disabled: {
+      type:    Boolean,
+      default: false,
+    },
+    isLocked: {
+      type:    Boolean,
+      default: false,
+    },
   },
   emits: ['update:modelValue'],
   data() {
     return { showAll: false };
   },
   computed: {
+    showGroups(): boolean {
+      return this.showAll && this.groups.length > 0;
+    },
     options(): string[] {
       if (this.showAll) {
         return this.all;
@@ -49,18 +79,38 @@ export default defineComponent({
     <rd-select
       v-bind="$attrs"
       :model-value="modelValue"
+      :disabled="disabled"
+      :is-locked="isLocked"
       @input="$emit('update:modelValue', $event)"
     >
-      <option
-        v-for="value in options"
-        :key="value"
-        :value="value"
-      >
-        {{ value }}
-      </option>
+      <template v-if="showGroups">
+        <optgroup
+          v-for="group in groups"
+          :key="group.label"
+          :label="group.label"
+        >
+          <option
+            v-for="value in group.values"
+            :key="value"
+            :value="value"
+          >
+            {{ optionLabel(value) }}
+          </option>
+        </optgroup>
+      </template>
+      <template v-else>
+        <option
+          v-for="value in options"
+          :key="value"
+          :value="value"
+        >
+          {{ optionLabel(value) }}
+        </option>
+      </template>
     </rd-select>
     <checkbox
       :value="showAll"
+      :disabled="disabled || isLocked"
       :label="t('generic.showAll')"
       @update:value="showAll = $event"
     />
