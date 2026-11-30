@@ -42,8 +42,9 @@ Start the VM if it is stopped, then wait until it is ready for ssh before
 running the command. This does not start the App's VM; use "rdd start" for
 that. With --wait=false, run the command right away, even if the VM is still
 booting or never becomes ready.`,
-		Args: cobra.MinimumNArgs(1),
-		RunE: limaVMShellAction,
+		Args:              cobra.MinimumNArgs(1),
+		RunE:              limaVMShellAction,
+		ValidArgsFunction: completeLimaVMNames,
 	}
 
 	shellCmd.Flags().SetInterspersed(false)

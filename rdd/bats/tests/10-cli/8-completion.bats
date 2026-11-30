@@ -50,3 +50,24 @@ local_teardown_file() {
     run -0 --separate-stderr rdd __complete yq ''
     assert_line --regexp '^eval'
 }
+
+@test 'enum flags complete their allowed values' {
+    run -0 --separate-stderr rdd __complete svc paths --output ''
+    assert_line json
+    assert_line shell
+}
+
+@test 'svc paths completes the keys' {
+    run -0 --separate-stderr rdd __complete svc paths ''
+    assert_line lima_home
+    run -0 --separate-stderr rdd __complete svc paths lima_home ''
+    refute_line lima_home
+}
+
+@test 'limavm log completes the VM directories of Lima, but not its own' {
+    run -0 rdd svc paths lima_home
+    mkdir -p "${output}/test-vm" "${output}/_config"
+    run -0 --separate-stderr rdd __complete limavm log ''
+    assert_line test-vm
+    refute_line _config
+}

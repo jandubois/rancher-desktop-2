@@ -50,6 +50,11 @@ func (v *EnumValue) Type() string {
 	return "enum"
 }
 
+// Allowed returns the allowed values in the order they were given.
+func (v *EnumValue) Allowed() []string {
+	return slices.Clone(v.allowed)
+}
+
 // AllowedValues returns a string representation of the allowed values for this
 // enum.
 func (v *EnumValue) AllowedValues() string {
