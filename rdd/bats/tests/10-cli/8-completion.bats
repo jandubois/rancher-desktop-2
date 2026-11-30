@@ -117,6 +117,12 @@ local_teardown_file() {
     assert_line ':6'
 }
 
+@test 'limavm create completes the stock templates without a control plane' {
+    run -0 --separate-stderr rdd __complete limavm create test-vm ''
+    assert_line template:fedora
+    refute_line --regexp '^template:_'
+}
+
 @test 'set completes property names without a control plane' {
     run -0 --separate-stderr rdd __complete set ''
     assert_line 'containerEngine.name='
