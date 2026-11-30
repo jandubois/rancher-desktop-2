@@ -24,6 +24,17 @@ local_teardown_file() {
     assert_line "${RDD_INSTANCE}"
 }
 
+@test '--instance completes only as the first word' {
+    run -0 --separate-stderr rdd __complete --inst
+    assert_line --regexp '^--instance'
+    run -0 --separate-stderr rdd __complete svc --inst
+    refute_line --regexp '^--instance'
+    run -0 --separate-stderr rdd __complete --log-level debug --inst
+    refute_line --regexp '^--instance'
+    run -0 --separate-stderr rdd __complete --instance "${RDD_INSTANCE}" --inst
+    refute_line --regexp '^--instance'
+}
+
 @test '--instance before the word being completed selects the instance' {
     run -0 --separate-stderr rdd __complete --instance "${RDD_INSTANCE}" svc crea
     assert_line --regexp '^create'

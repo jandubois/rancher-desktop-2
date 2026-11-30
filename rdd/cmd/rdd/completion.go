@@ -42,12 +42,15 @@ func completeEnumFlags(cmd *cobra.Command) {
 	}
 }
 
-// addInstanceFlagForCompletion declares --instance on cmd. main strips the flag
-// from os.Args before Cobra sees it (see [instance.ParseFlag]), so a regular
-// run never needs it. But Cobra can offer values only for flags it knows, and
-// ParseFlag keeps the flag when it or its value is the word being completed.
+// addInstanceFlagForCompletion declares --instance on the root command cmd. main
+// strips the flag from os.Args before Cobra sees it (see [instance.ParseFlag]),
+// so a regular run never needs it. But Cobra can offer values only for flags
+// that it knows, and ParseFlag keeps the flag when it or its value is the word
+// being completed. ParseFlag accepts the flag only as the first word, so
+// --instance is a local flag of the root command. Cobra offers such a flag only
+// before a subcommand.
 func addInstanceFlagForCompletion(cmd *cobra.Command) {
-	cmd.PersistentFlags().String("instance", "", "Instance to use")
+	cmd.Flags().String("instance", "", "Instance to use")
 	completeFlag(cmd, "instance", func(*cobra.Command, []string, string) ([]string, cobra.ShellCompDirective) {
 		// A missing data directory just means there is nothing to offer.
 		names, _ := instance.List()
