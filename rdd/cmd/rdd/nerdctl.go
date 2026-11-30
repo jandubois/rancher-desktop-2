@@ -58,6 +58,9 @@ func nerdctlAction(cmd *cobra.Command, args []string) error {
 		completeNerdctl(args[0], args[1:])
 		return nil
 	}
+	if len(args) > 0 && args[0] == "completion" {
+		return printNerdctlCompletionScript(cmd, args)
+	}
 	ctx := cmd.Context()
 	if err := checkNerdctlApp(ctx); err != nil {
 		return err
@@ -71,6 +74,20 @@ func nerdctlAction(cmd *cobra.Command, args []string) error {
 		guestArgs = parsed
 	}
 	return limaVMGuestExec(ctx, appv1alpha1.AppLimaVMName, "", "", guestNerdctlCommand(guestArgs))
+}
+
+// printNerdctlCompletionScript prints the completion script for nerdctl, as
+// "nerdctl completion SHELL" would. A shell startup file loads this script at
+// every start, when the VM may be stopped or run the moby engine, so rdd
+// prints it itself instead of asking the guest nerdctl. Cobra generates the
+// same script for any program named nerdctl, and on each TAB, the script runs
+// "nerdctl __complete ...", which completeNerdctl answers from the guest.
+func printNerdctlCompletionScript(cmd *cobra.Command, args []string) error {
+	root := &cobra.Command{Use: "nerdctl"}
+	root.SetArgs(args)
+	root.SetOut(cmd.OutOrStdout())
+	root.SetErr(cmd.ErrOrStderr())
+	return root.Execute()
 }
 
 // checkNerdctlApp returns why nerdctl cannot run in the App's VM, or nil. It

@@ -20,11 +20,12 @@ import (
 	"github.com/rancher-sandbox/rancher-desktop-daemon/pkg/shellprofile"
 )
 
-// completionTools are the cobra tools in the bin directory whose completions
-// `rdd shell-profile --completions` loads. nerdctl is left out because rdd's
-// nerdctl runs `nerdctl completion` inside the VM, so it fails unless the
-// control plane and the containerd engine are already running.
-var completionTools = []string{"rdd", "kubectl", "docker", "helm"}
+// completionTools are the tools in the bin directory whose completions rdd
+// provides. Each one is a cobra program, so it prints its completion script and
+// answers completion requests. For nerdctl, rdd prints the script itself (see
+// printNerdctlCompletionScript), so a shell can load it while nerdctl can't run
+// in the VM.
+var completionTools = []string{"rdd", "kubectl", "nerdctl", "docker", "helm"}
 
 func newShellProfileCommand() *cobra.Command {
 	command := &cobra.Command{
@@ -33,10 +34,10 @@ func newShellProfileCommand() *cobra.Command {
 		Long: help.Doc(`
 			Print commands for a shell startup file. --path prints the line
 			that puts this instance's bin directory on PATH, and --completions
-			prints a line for each of rdd, kubectl, docker and helm that loads
-			its completions. The output leaves out any of these tools that the
-			bin directory doesn't hold. Rancher Desktop fills the bin directory
-			when it starts.
+			prints a line for each of rdd, kubectl, nerdctl, docker and helm
+			that loads its completions. The output leaves out any of these
+			tools that the bin directory doesn't hold. Rancher Desktop fills
+			the bin directory when it starts.
 
 			SHELL is bash, zsh, fish, powershell, csh or tcsh. csh and tcsh
 			support only --path.
