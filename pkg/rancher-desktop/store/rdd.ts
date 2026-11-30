@@ -6,6 +6,7 @@ import { defineResource, isNotFound, resourceMutations, resourceState, resourceW
 import { ActionTree, GetterTree, MutationsType } from '@pkg/store/ts-helpers';
 import ipcRenderer from '@pkg/utils/ipcRenderer';
 import { LIMA_TEMPLATE_LIBRARY_LABEL, LIMA_TEMPLATE_LIBRARY_NAMESPACE } from '@pkg/utils/limaTemplates';
+import { limaVMTemplate } from '@pkg/utils/limaVMTemplate';
 import * as RDDClient from '@rdd-client';
 
 type RDDState = ReturnType<typeof state>;
@@ -188,6 +189,100 @@ export const actions = {
       if (!isNotFound(err)) {
         commit('SET_ERROR', err);
       }
+    });
+  },
+
+  /**
+   * Create a LimaVM from a library template, as `rdd limavm create` does: a
+   * ConfigMap holding the template, then the LimaVM referring to it, which
+   * then owns the ConfigMap so that deleting the VM deletes it too.  With
+   * `createNamespace` it first creates the namespace, and deletes it again
+   * when the ConfigMap or the LimaVM cannot be created.
+   */
+  async limaVMCreate({ rootState, commit }, {
+    namespace, createNamespace, name, template, cpus, memory, disk, running,
+  }: { namespace: string, createNamespace?: boolean, name: string, template: string, cpus?: number, memory?: number, disk?: number, running: boolean }) {
+    const { config } = rootState['rdd-connection'];
+    const coreClient = config.makeApiClient(RDDClient.CoreV1Api);
+    const limaClient = config.makeApiClient(RDDClient.LimaRancherdesktopIoV1alpha1Api);
+    const deleteNamespace = async() => {
+      if (!createNamespace) {
+        return;
+      }
+      await coreClient.deleteNamespace({ name: namespace }).catch((deleteErr: Error) => {
+        if (!isNotFound(deleteErr)) {
+          console.error(deleteErr);
+        }
+      });
+    };
+
+    if (createNamespace) {
+      try {
+        await coreClient.createNamespace({
+          body: { apiVersion: 'v1', kind: 'Namespace', metadata: { name: namespace } },
+        });
+      } catch (err) {
+        commit('SET_ERROR', err as Error);
+
+        return;
+      }
+    }
+
+    try {
+      await coreClient.createNamespacedConfigMap({
+        namespace,
+        body: {
+          apiVersion: 'v1',
+          kind:       'ConfigMap',
+          metadata:   { name },
+          data:       { template: limaVMTemplate({ template, cpus, memory, disk }) },
+        },
+      });
+    } catch (err) {
+      await deleteNamespace();
+      commit('SET_ERROR', err as Error);
+
+      return;
+    }
+
+    let vm: RDDClient.IoRancherdesktopLimaV1alpha1LimaVM;
+
+    try {
+      vm = await limaClient.createNamespacedLimaVM({
+        namespace,
+        body: {
+          apiVersion: 'lima.rancherdesktop.io/v1alpha1',
+          kind:       'LimaVM',
+          metadata:   { name },
+          spec:       { templateRef: { name }, running },
+        },
+      });
+    } catch (err) {
+      await coreClient.deleteNamespacedConfigMap({ namespace, name }).catch((deleteErr: Error) => {
+        if (!isNotFound(deleteErr)) {
+          console.error(deleteErr);
+        }
+      });
+      await deleteNamespace();
+      commit('SET_ERROR', err as Error);
+
+      return;
+    }
+
+    const ownerReferences = [{
+      apiVersion:         'lima.rancherdesktop.io/v1alpha1',
+      kind:               'LimaVM',
+      name,
+      uid:                vm.metadata?.uid,
+      controller:         true,
+      blockOwnerDeletion: true,
+    }];
+
+    await coreClient.patchNamespacedConfigMap(
+      { namespace, name, body: { metadata: { ownerReferences } } },
+      RDDClient.setHeaderOptions('Content-Type', RDDClient.PatchStrategy.MergePatch),
+    ).catch((err: Error) => {
+      commit('SET_ERROR', err);
     });
   },
 } satisfies ActionTree<RDDState, RootState, typeof mutations, typeof getters>;

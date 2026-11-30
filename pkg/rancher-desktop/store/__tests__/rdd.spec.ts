@@ -221,5 +221,141 @@ describe('rdd store', () => {
       expect(deleteNamespacedLimaVM).toHaveBeenCalledWith({ namespace: 'ns', name: 'vm' });
       expect(store.state.rdd.error).toBe(reported ? error : undefined);
     });
+
+    describe('limaVMCreate', () => {
+      const args = { namespace: 'ns', name: 'vm', template: 'fedora', cpus: 2, running: true };
+
+      function createStore(methods: Record<string, unknown>) {
+        const calls: string[] = [];
+        const record = (method: string, impl: () => Promise<unknown>) => jest.fn(() => {
+          calls.push(method);
+
+          return impl();
+        });
+        const fakes = {
+          createNamespacedConfigMap: record('createNamespacedConfigMap', () => Promise.resolve({})),
+          createNamespacedLimaVM:    record('createNamespacedLimaVM', () => Promise.resolve({ metadata: { uid: 'uid-1' } })),
+          patchNamespacedConfigMap:  record('patchNamespacedConfigMap', () => Promise.resolve({})),
+          deleteNamespacedConfigMap: record('deleteNamespacedConfigMap', () => Promise.resolve({})),
+          createNamespace:           record('createNamespace', () => Promise.resolve({})),
+          deleteNamespace:           record('deleteNamespace', () => Promise.resolve({})),
+        };
+
+        for (const [method, impl] of Object.entries(methods)) {
+          fakes[method as keyof typeof fakes] = record(method, impl as () => Promise<unknown>);
+        }
+
+        return { ...makeStore(fakes), calls, fakes };
+      }
+
+      it('creates the ConfigMap, then the LimaVM, then makes the VM own the ConfigMap', async() => {
+        const { store, calls, fakes } = createStore({});
+
+        await store.dispatch('rdd/limaVMCreate', args);
+        expect(calls).toEqual(['createNamespacedConfigMap', 'createNamespacedLimaVM', 'patchNamespacedConfigMap']);
+        expect(fakes.createNamespacedConfigMap).toHaveBeenCalledWith({
+          namespace: 'ns',
+          body:      expect.objectContaining({ metadata: { name: 'vm' }, data: { template: 'base: template:fedora\ncpus: 2\n' } }),
+        });
+        expect(fakes.createNamespacedLimaVM).toHaveBeenCalledWith({
+          namespace: 'ns',
+          body:      expect.objectContaining({ metadata: { name: 'vm' }, spec: { templateRef: { name: 'vm' }, running: true } }),
+        });
+        expect(fakes.patchNamespacedConfigMap).toHaveBeenCalledWith({
+          namespace: 'ns',
+          name:      'vm',
+          body:      {
+            metadata: {
+              ownerReferences: [{
+                apiVersion: 'lima.rancherdesktop.io/v1alpha1', kind: 'LimaVM', name: 'vm', uid: 'uid-1', controller: true, blockOwnerDeletion: true,
+              }],
+            },
+          },
+        }, expect.anything());
+        expect(store.state.rdd.error).toBeUndefined();
+      });
+
+      it('deletes the ConfigMap when the LimaVM cannot be created', async() => {
+        const error = new RDDClient.ApiException(409, 'exists', {}, {});
+        const { store, calls, fakes } = createStore({ createNamespacedLimaVM: () => Promise.reject(error) });
+
+        await store.dispatch('rdd/limaVMCreate', args);
+        expect(calls).toEqual(['createNamespacedConfigMap', 'createNamespacedLimaVM', 'deleteNamespacedConfigMap']);
+        expect(fakes.deleteNamespacedConfigMap).toHaveBeenCalledWith({ namespace: 'ns', name: 'vm' });
+        expect(store.state.rdd.error).toBe(error);
+      });
+
+      it('stops when the ConfigMap cannot be created', async() => {
+        const error = new RDDClient.ApiException(409, 'exists', {}, {});
+        const { store, calls } = createStore({ createNamespacedConfigMap: () => Promise.reject(error) });
+
+        await store.dispatch('rdd/limaVMCreate', args);
+        expect(calls).toEqual(['createNamespacedConfigMap']);
+        expect(store.state.rdd.error).toBe(error);
+      });
+
+      describe('with createNamespace', () => {
+        const newArgs = { ...args, createNamespace: true };
+
+        it('creates the namespace first', async() => {
+          const { store, calls, fakes } = createStore({});
+
+          await store.dispatch('rdd/limaVMCreate', newArgs);
+          expect(calls).toEqual(['createNamespace', 'createNamespacedConfigMap', 'createNamespacedLimaVM', 'patchNamespacedConfigMap']);
+          expect(fakes.createNamespace).toHaveBeenCalledWith({ body: expect.objectContaining({ metadata: { name: 'ns' } }) });
+          expect(store.state.rdd.error).toBeUndefined();
+        });
+
+        it('stops when the namespace cannot be created', async() => {
+          const error = new RDDClient.ApiException(409, 'exists', {}, {});
+          const { store, calls } = createStore({ createNamespace: () => Promise.reject(error) });
+
+          await store.dispatch('rdd/limaVMCreate', newArgs);
+          expect(calls).toEqual(['createNamespace']);
+          expect(store.state.rdd.error).toBe(error);
+        });
+
+        it('deletes the namespace when the ConfigMap cannot be created', async() => {
+          const error = new RDDClient.ApiException(403, 'forbidden', {}, {});
+          const { store, calls, fakes } = createStore({ createNamespacedConfigMap: () => Promise.reject(error) });
+
+          await store.dispatch('rdd/limaVMCreate', newArgs);
+          expect(calls).toEqual(['createNamespace', 'createNamespacedConfigMap', 'deleteNamespace']);
+          expect(fakes.deleteNamespace).toHaveBeenCalledWith({ name: 'ns' });
+          expect(store.state.rdd.error).toBe(error);
+        });
+
+        it('deletes the ConfigMap, then the namespace, when the LimaVM cannot be created', async() => {
+          const error = new RDDClient.ApiException(409, 'exists', {}, {});
+          const notFound = new RDDClient.ApiException(404, 'gone', {}, {});
+          const { store, calls } = createStore({
+            createNamespacedLimaVM: () => Promise.reject(error),
+            deleteNamespace:        () => Promise.reject(notFound),
+          });
+
+          await store.dispatch('rdd/limaVMCreate', newArgs);
+          expect(calls).toEqual(['createNamespace', 'createNamespacedConfigMap', 'createNamespacedLimaVM', 'deleteNamespacedConfigMap', 'deleteNamespace']);
+          expect(store.state.rdd.error).toBe(error);
+        });
+
+        it('keeps everything when only the ownership patch fails', async() => {
+          const error = new RDDClient.ApiException(500, 'failed', {}, {});
+          const { store, calls } = createStore({ patchNamespacedConfigMap: () => Promise.reject(error) });
+
+          await store.dispatch('rdd/limaVMCreate', newArgs);
+          expect(calls).toEqual(['createNamespace', 'createNamespacedConfigMap', 'createNamespacedLimaVM', 'patchNamespacedConfigMap']);
+          expect(store.state.rdd.error).toBe(error);
+        });
+      });
+
+      it('deletes no namespace without createNamespace', async() => {
+        const error = new RDDClient.ApiException(409, 'exists', {}, {});
+        const { store, calls } = createStore({ createNamespacedLimaVM: () => Promise.reject(error) });
+
+        await store.dispatch('rdd/limaVMCreate', { ...args, createNamespace: false });
+        expect(calls).not.toContain('createNamespace');
+        expect(calls).not.toContain('deleteNamespace');
+      });
+    });
   });
 });
