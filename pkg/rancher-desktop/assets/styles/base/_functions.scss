@@ -1,5 +1,14 @@
 ///Computes the "brightness" of a color
 @use 'sass:math';
+@use 'sass:color';
+@use 'sass:string';
+
+///A downward chevron as an image URL, drawn in the given color. SVG in a
+///background image can't inherit the text color, so each theme builds its own.
+@function chevron-down($color) {
+  $hex: '%23' + string.slice(color.ie-hex-str($color), 4);
+  @return url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='#{$hex}' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5'/%3E%3C/svg%3E");
+}
 
 @function brightness($color) {
   @if type-of($color) == color {
