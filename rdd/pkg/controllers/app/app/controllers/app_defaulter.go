@@ -27,6 +27,9 @@ const (
 	// vmCPUsEnv overrides the default VM cpu count for CI. An explicit
 	// spec.virtualMachine.cpus still takes precedence over this override.
 	vmCPUsEnv = "RDD_VM_CPUS"
+	// vmTypeEnv selects the app VM's type for test runs. An explicit
+	// spec.virtualMachine.vmType still takes precedence.
+	vmTypeEnv = "RDD_VM_TYPE"
 )
 
 // AppDefaulter resolves channel aliases in App resources via a mutating
@@ -47,9 +50,10 @@ func NewAppDefaulter(versions k3sversionscontrollers.K3sVersions, hostInfo HostI
 var _ ctrlwebhookadmission.Defaulter[*v1alpha1.App] = &AppDefaulter{}
 
 // Default resolves a channel alias in spec.kubernetes.version to a concrete
-// version and fills in the default VM cpu count and memory. All run before the
-// validating webhook, so an alias such as "stable" becomes a concrete version
-// and cpus/memory become concrete values that AppValidator can accept or reject.
+// version, fills in the default VM cpu count and memory, and fills an unset VM
+// type from RDD_VM_TYPE. All run before the validating webhook, so an alias such
+// as "stable" becomes a concrete version and cpus/memory become concrete values
+// that AppValidator can accept or reject.
 func (d *AppDefaulter) Default(_ context.Context, app *v1alpha1.App) error {
 	d.defaultKubernetesVersion(&app.Spec.Kubernetes)
 	return d.defaultVirtualMachine(&app.Spec.VirtualMachine)
@@ -75,8 +79,11 @@ func (d *AppDefaulter) defaultKubernetesVersion(k8s *v1alpha1.KubernetesSpec) {
 // defaultVirtualMachine writes concrete cpu and memory values into an unset
 // spec.virtualMachine. Keeping this in the admission controller lets the CLI and
 // the reconciler treat cpus/memory as plain values instead of special-casing the
-// zero value.
+// zero value. It also fills an unset VM type from RDD_VM_TYPE.
 func (d *AppDefaulter) defaultVirtualMachine(vm *v1alpha1.VirtualMachineSpec) error {
+	if vm.VMType == "" {
+		vm.VMType = os.Getenv(vmTypeEnv)
+	}
 	if err := defaultVMCPUCount(vm, d.hostInfo); err != nil {
 		return err
 	}
