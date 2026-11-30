@@ -310,6 +310,13 @@ assert_created() {
     assert_line 'limavms/test-vm'
     run -0 --separate-stderr rdd __complete ctl wait-condition limavms/test-vm Ready=
     assert_line 'Ready=False'
+
+    # The template's image URL doesn't resolve, so creating the Lima instance fails.
+    rdd ctl wait-condition limavms/test-vm Created=False --reason CreateFailed --namespace "${LIMA_TEST_NS}"
+    run -0 --separate-stderr rdd __complete ctl wait-condition --namespace "${LIMA_TEST_NS}" limavms/test-vm Created --reason ''
+    assert_line CreateFailed
+    run -0 --separate-stderr rdd __complete ctl wait-condition --namespace "${LIMA_TEST_NS}" limavms/test-vm Running --reason ''
+    refute_line CreateFailed
 }
 
 @test "lima help text is displayed" {
