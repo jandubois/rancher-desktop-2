@@ -59,6 +59,12 @@ func newServicePathsCommand() *cobra.Command {
 		Short: "Print instance and cache paths",
 		Args:  cobra.MaximumNArgs(1),
 		RunE:  servicePathsAction,
+		ValidArgsFunction: func(_ *cobra.Command, args []string, _ string) ([]string, cobra.ShellCompDirective) {
+			if len(args) > 0 {
+				return nil, cobra.ShellCompDirectiveNoFileComp
+			}
+			return slices.Sorted(maps.Keys(servicePaths())), cobra.ShellCompDirectiveNoFileComp
+		},
 	}
 	command.Flags().VarP(output, "output", "o", "Output format: "+output.AllowedValues())
 	return command

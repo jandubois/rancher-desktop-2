@@ -225,6 +225,7 @@ func main() {
 		newTerminalCommand(),
 		newVersionCommand(),
 	)
+	completeEnumFlags(cmd)
 	// Cobra adds its help and completion commands only once Execute runs,
 	// so add them now for rejectUnknownSubcommands and trackCommandRuns to
 	// reach them.

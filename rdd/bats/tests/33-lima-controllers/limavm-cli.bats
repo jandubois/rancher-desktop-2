@@ -293,6 +293,18 @@ assert_created() {
     assert_output --partial 'context deadline exceeded'
 }
 
+@test "lima completes VM names, namespaces and templates" {
+    rdd ctl create configmap "test-template" --namespace "${LIMA_TEST_NS}" --from-literal="template=${TEMPLATE}"
+    rdd limavm create "test-vm" "test-template" --namespace "${LIMA_TEST_NS}"
+
+    run -0 --separate-stderr rdd __complete limavm start ''
+    assert_line "test-vm"$'\t'"${LIMA_TEST_NS}"
+    run -0 --separate-stderr rdd __complete limavm create --namespace ''
+    assert_line "${LIMA_TEST_NS}"
+    run -0 --separate-stderr rdd __complete limavm create --namespace "${LIMA_TEST_NS}" new-vm ''
+    assert_line "test-template"
+}
+
 @test "lima help text is displayed" {
     # lima is an alias of the limavm command
     run -0 rdd lima --help

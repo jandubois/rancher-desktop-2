@@ -9,7 +9,9 @@ import (
 	"os"
 
 	"github.com/spf13/cobra"
+	"github.com/spf13/pflag"
 
+	cliflag "github.com/rancher-sandbox/rancher-desktop-daemon/pkg/cli/flag"
 	"github.com/rancher-sandbox/rancher-desktop-daemon/pkg/instance"
 )
 
@@ -25,6 +27,19 @@ func completeFlag(cmd *cobra.Command, name string, completions cobra.CompletionF
 // every use and never falls back to file names.
 func completeFixed(values ...string) cobra.CompletionFunc {
 	return cobra.FixedCompletions(values, cobra.ShellCompDirectiveNoFileComp)
+}
+
+// completeEnumFlags offers the allowed values of every [cliflag.EnumValue]
+// flag in the tree below cmd.
+func completeEnumFlags(cmd *cobra.Command) {
+	cmd.LocalFlags().VisitAll(func(flag *pflag.Flag) {
+		if enum, ok := flag.Value.(*cliflag.EnumValue); ok {
+			completeFlag(cmd, flag.Name, completeFixed(enum.Allowed()...))
+		}
+	})
+	for _, child := range cmd.Commands() {
+		completeEnumFlags(child)
+	}
 }
 
 // addInstanceFlagForCompletion declares --instance on cmd. main strips the flag
