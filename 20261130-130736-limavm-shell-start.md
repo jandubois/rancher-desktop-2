@@ -439,7 +439,7 @@ Fix: add the separator only when the output is non-empty.
 - I2's test exists only in the reproducer, because the suites never run `capture_guest_metrics` with the variable set.
 - Optional (S3): without the `try` wrappers, two existing tests would check the ssh wait right after `Running=True`.
 - Not covered: the probe loop's own timeout at line 126. Reaching it needs a VM that Lima reports running while ssh stays unreachable, and the existing fixtures don't provide one.
-- Run for this report: build, vet, the `cmd/rdd` and `guestexec` unit tests, and lint at the review SHA, all passing. Both reproducers failed at the review SHA and passed with the patches. With both patches applied, `app.bats` (57 tests), `limavm-cli.bats` (16) and `limavm-running.bats` (47, two skipped) passed, and the new `app.bats` test failed without the Go change. Fork CI on `f662b2427`: UI E2E 46502657296 passed, and BATS 46502657067 passed 14 of 15 jobs, with macos-15-intel bats-app still running when this report was written.
+- Run for this report: build, vet, the `cmd/rdd` and `guestexec` unit tests, and lint at the review SHA, all passing. Both reproducers failed at the review SHA and passed with the patches. With both patches applied, `app.bats` (57 tests), `limavm-cli.bats` (16) and `limavm-running.bats` (47, two skipped) passed, and the new `app.bats` test failed without the Go change. Fork CI on `f662b2427`: UI E2E 46502657296 passed, and BATS 46502657067 passed all 15 jobs.
 
 ---
 
