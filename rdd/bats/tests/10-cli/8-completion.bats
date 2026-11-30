@@ -130,6 +130,7 @@ local_teardown_file() {
     mkdir -p "${BATS_TEST_TMPDIR}/bin"
     touch "${BATS_TEST_TMPDIR}/bin/rdd-test-tool${EXE}" "${BATS_TEST_TMPDIR}/bin/rdd-test-data"
     chmod +x "${BATS_TEST_TMPDIR}/bin/rdd-test-tool${EXE}"
+    # shellcheck disable=SC2030 # Each test sets its own PATH
     export PATH="${BATS_TEST_TMPDIR}/bin:${PATH}"
     run -0 --separate-stderr rdd __complete run rdd-test-
     assert_line rdd-test-tool
@@ -142,6 +143,31 @@ local_teardown_file() {
     assert_line --regexp '^paths'
     run -0 --separate-stderr rdd __complete run -- rdd svc ''
     assert_line --regexp '^paths'
+}
+
+# During completion the terminal is rdd's stdin; the tool must not read keys
+# meant for the shell. Prints what the tool printed, then the unread input.
+complete_run_then_read_stdin() {
+    rdd __complete run helm ''
+    cat
+}
+
+@test 'run completion keeps stdin from the tool' {
+    skip_on_windows "Go's exec finds only files with a PATHEXT extension"
+    # A helm in the instance's bin directory would win over the fake.
+    run -0 rdd svc paths bin_dir
+    assert_file_not_exists "${output}/helm${EXE}"
+
+    mkdir -p "${BATS_TEST_TMPDIR}/bin"
+    printf '#!/bin/sh\ncat\necho :4\n' >"${BATS_TEST_TMPDIR}/bin/helm"
+    chmod +x "${BATS_TEST_TMPDIR}/bin/helm"
+    # shellcheck disable=SC2030,SC2031 # Each test sets its own PATH
+    export PATH="${BATS_TEST_TMPDIR}/bin:${PATH}"
+    run -0 --separate-stderr complete_run_then_read_stdin <<<marker
+    assert_output - <<'EOF'
+:4
+marker
+EOF
 }
 
 # If rdd ran touch with the completion request, touch would create the file
