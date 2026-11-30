@@ -26,7 +26,7 @@ export class IoRancherdesktopRddV1alpha1HostInfoStatus {
     */
     'memory'?: any;
     /**
-    * vmTypes lists the VM types that this host offers, with whether each can run now.
+    * vmTypes lists the VM types that this host offers, with whether each can run now. The first entry is the platform default, which the VM uses when spec.virtualMachine.vmType is unset.
     */
     'vmTypes'?: Array<IoRancherdesktopRddV1alpha1HostInfoStatusVmTypesInner>;
 
