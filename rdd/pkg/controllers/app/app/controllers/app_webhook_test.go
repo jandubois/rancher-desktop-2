@@ -9,6 +9,7 @@ import (
 
 	"gotest.tools/v3/assert"
 
+	"github.com/rancher-sandbox/rancher-desktop-daemon/pkg/apis/app/v1alpha1"
 	"github.com/rancher-sandbox/rancher-desktop-daemon/pkg/hostinfo"
 )
 
@@ -52,4 +53,31 @@ func TestAppValidator_validateVMType(t *testing.T) {
 			}
 		})
 	}
+}
+
+// A VM type that stops being available after it was chosen must not block
+// other updates, or the App could not even start or stop.
+func TestAppValidator_ValidateUpdate_UnchangedUnavailableVMType(t *testing.T) {
+	t.Parallel()
+
+	v := &AppValidator{detectVMTypes: func() []hostinfo.VMType {
+		return []hostinfo.VMType{
+			{Name: "vz", Available: true},
+			{Name: "qemu", Reason: "qemu-system-aarch64 not found"},
+		}
+	}}
+	withType := func(vmType string) *v1alpha1.App {
+		app := &v1alpha1.App{}
+		app.Spec.VirtualMachine.VMType = vmType
+		return app
+	}
+
+	_, err := v.ValidateUpdate(t.Context(), withType("qemu"), withType("qemu"))
+	assert.NilError(t, err, "an unchanged type is not checked again")
+
+	_, err = v.ValidateUpdate(t.Context(), withType("vz"), withType("qemu"))
+	assert.ErrorContains(t, err, "is not available on this host", "a changed type is checked")
+
+	_, err = v.ValidateCreate(t.Context(), withType("qemu"))
+	assert.ErrorContains(t, err, "is not available on this host", "a new App's type is checked")
 }
