@@ -20,6 +20,38 @@ const (
 	VMTypeWSL2    = "wsl2"
 )
 
+// Mount types that spec.virtualMachine.mountType accepts.
+const (
+	MountTypeVirtiofs     = "virtiofs"
+	MountType9p           = "9p"
+	MountTypeReverseSSHFS = "reverse-sshfs"
+	MountTypeWSL2         = "wsl2"
+)
+
+// DefaultVMType returns the VM type that rdd uses when the App spec leaves it
+// unset. DetectVMTypes lists the same type first.
+func DefaultVMType() string {
+	return defaultVMType
+}
+
+// MountTypes lists the mount types that Lima accepts for vmType on this OS,
+// with rdd's default first. It returns nil for a VM type without mount types.
+func MountTypes(vmType string) []string {
+	switch vmType {
+	case VMTypeVZ, VMTypeKrunkit:
+		return []string{MountTypeVirtiofs, MountTypeReverseSSHFS}
+	case VMTypeQEMU:
+		// Lima's QEMU driver supports virtiofs only on a Linux host.
+		if goruntime.GOOS == "linux" {
+			return []string{MountType9p, MountTypeReverseSSHFS, MountTypeVirtiofs}
+		}
+		return []string{MountType9p, MountTypeReverseSSHFS}
+	case VMTypeWSL2:
+		return []string{MountTypeWSL2}
+	}
+	return nil
+}
+
 // VMType describes one hypervisor that the host can offer.
 type VMType struct {
 	// Name is the value of spec.virtualMachine.vmType that selects it.

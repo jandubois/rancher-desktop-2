@@ -210,11 +210,29 @@ type VirtualMachineSpec struct {
 	// Changing it restarts the VM.
 	// +optional
 	ProvisionScript string `json:"provisionScript,omitempty"`
-	// vmType selects the hypervisor that runs the VM. When unset, Lima picks
-	// the platform default.
+	// vmType selects the hypervisor that runs the VM. When unset, rdd uses
+	// vz on macOS, qemu on Linux, and wsl2 on Windows.
 	// +kubebuilder:validation:Enum=vz;qemu;krunkit;wsl2;hcs
 	// +optional
 	VMType string `json:"vmType,omitempty"`
+	// mountType selects how host directories are shared into the VM. When
+	// unset, rdd uses the VM type's default: virtiofs for vz and krunkit, 9p
+	// for qemu, and wsl2 for wsl2. The App webhook rejects a mount type that
+	// the VM type does not accept.
+	// +kubebuilder:validation:Enum=virtiofs;9p;reverse-sshfs;wsl2
+	// +optional
+	MountType string `json:"mountType,omitempty"`
+}
+
+// VirtualMachineStatus reports the VM type and mount type that the VM's
+// template names.
+type VirtualMachineStatus struct {
+	// vmType is the hypervisor that the VM's template names.
+	VMType string `json:"vmType"`
+	// mountType is the mount type that the VM's template names. It is empty
+	// when the VM type has no mount type.
+	// +optional
+	MountType string `json:"mountType,omitempty"`
 }
 
 // ContainerEngineSpec defines the desired container engine configuration.
@@ -392,6 +410,12 @@ type AppStatus struct {
 	// first write, so absence means unknown.
 	// +optional
 	SupportsNamespaces *bool `json:"supportsNamespaces,omitempty"`
+	// virtualMachine reports the VM type and mount type that the VM's
+	// template names, with rdd's defaults filled in. The App controller
+	// writes it once the LimaVM has applied the current template; the field
+	// is absent until that first write.
+	// +optional
+	VirtualMachine *VirtualMachineStatus `json:"virtualMachine,omitempty"`
 	// conditions represent the current state of the App resource.
 	// +listType=map
 	// +listMapKey=type

@@ -5,9 +5,12 @@
 package controllers
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
+	"slices"
+	"strings"
 
 	"k8s.io/apimachinery/pkg/api/resource"
 	ctrlwebhookadmission "sigs.k8s.io/controller-runtime/pkg/webhook/admission"
@@ -48,7 +51,10 @@ func (v *AppValidator) ValidateCreate(_ context.Context, obj *v1alpha1.App) (ctr
 	if warnings, err := v.validate(obj); err != nil {
 		return warnings, err
 	}
-	return nil, v.validateVMType(obj.Spec.VirtualMachine.VMType)
+	if err := v.validateVMType(obj.Spec.VirtualMachine.VMType); err != nil {
+		return nil, err
+	}
+	return nil, validateMountType(obj.Spec.VirtualMachine)
 }
 
 // ValidateUpdate validates an updated App resource.
@@ -56,13 +62,21 @@ func (v *AppValidator) ValidateUpdate(_ context.Context, oldObj, newObj *v1alpha
 	if warnings, err := v.validate(newObj); err != nil {
 		return warnings, err
 	}
+	oldVM, newVM := oldObj.Spec.VirtualMachine, newObj.Spec.VirtualMachine
 	// Check the VM type only when it changes. A type that stops being available
 	// after it was chosen, say because the user uninstalled QEMU, must not
 	// block other updates, such as starting or stopping the App.
-	if newObj.Spec.VirtualMachine.VMType == oldObj.Spec.VirtualMachine.VMType {
-		return nil, nil
+	if newVM.VMType != oldVM.VMType {
+		if err := v.validateVMType(newVM.VMType); err != nil {
+			return nil, err
+		}
 	}
-	return nil, v.validateVMType(newObj.Spec.VirtualMachine.VMType)
+	// Check the mount type when either type changes, because a new VM type
+	// may not accept the mount type that the spec already names.
+	if newVM.VMType != oldVM.VMType || newVM.MountType != oldVM.MountType {
+		return nil, validateMountType(newVM)
+	}
+	return nil, nil
 }
 
 // ValidateDelete is a no-op; App deletion is governed by the cleanup finalizer.
@@ -116,7 +130,7 @@ func (v *AppValidator) validateVirtualMachine(vm v1alpha1.VirtualMachineSpec) er
 }
 
 // validateVMType rejects a type that the host does not offer or cannot run
-// right now. An empty type leaves the choice to Lima.
+// right now. An empty type selects hostinfo.DefaultVMType.
 func (v *AppValidator) validateVMType(vmType string) error {
 	if vmType == "" {
 		return nil
@@ -131,4 +145,21 @@ func (v *AppValidator) validateVMType(vmType string) error {
 		return nil
 	}
 	return fmt.Errorf("spec.virtualMachine.vmType %q is not supported on this host", vmType)
+}
+
+// validateMountType rejects a mount type that the VM type does not accept,
+// which Lima would otherwise report only when the VM starts. An empty mount
+// type selects the VM type's default. An empty VM type stands for
+// hostinfo.DefaultVMType.
+func validateMountType(vm v1alpha1.VirtualMachineSpec) error {
+	if vm.MountType == "" {
+		return nil
+	}
+	vmType := cmp.Or(vm.VMType, hostinfo.DefaultVMType())
+	accepted := hostinfo.MountTypes(vmType)
+	if slices.Contains(accepted, vm.MountType) {
+		return nil
+	}
+	return fmt.Errorf("spec.virtualMachine.mountType %q is not supported by vmType %q; supported mount types: %s",
+		vm.MountType, vmType, strings.Join(accepted, ", "))
 }
