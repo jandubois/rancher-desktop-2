@@ -75,7 +75,7 @@ export PATH="/Users/me/.rd2/bin:$PATH"
 ### MANAGED BY RANCHER DESKTOP 2 END (DO NOT EDIT)
 ```
 
-The markers let a later `rdd set application.addPath=...` (or an instance deletion) update or remove just this block, leaving the rest of the file alone. The block doesn't load shell completions. Users who want them add a line to their startup file that runs [`rdd shell-profile --completions`](cmd_app.md#rdd-shell-profile) and loads the completions for `rdd`, `kubectl`, `docker` and `helm`.
+The markers let a later `rdd set application.addPath=...` (or an instance deletion) update or remove just this block, leaving the rest of the file alone. The block doesn't load shell completions. Users who want them add a line to their startup file that runs [`rdd shell-profile --completions`](cmd_app.md#rdd-shell-profile) and loads the completions for `rdd`, `kubectl`, `nerdctl`, `docker` and `helm`.
 
 ### Docker Context
 

@@ -21,7 +21,7 @@ local_teardown_file() {
     assert_output "export PATH=\"${bin_dir}:\$PATH\""
 }
 
-@test '--completions loads the completions of rdd and kubectl in bash' {
+@test '--completions loads the completions of rdd, kubectl and nerdctl in bash' {
     sep=/
     if is_windows; then
         sep=\\
@@ -31,11 +31,14 @@ local_teardown_file() {
     run -0 --separate-stderr rdd shell-profile bash --completions
     assert_line "eval \"\$(\"${prefix}rdd${EXE}\" completion bash)\""
     assert_line "eval \"\$(\"${prefix}kubectl${EXE}\" completion bash)\""
+    assert_line "eval \"\$(\"${prefix}nerdctl${EXE}\" completion bash)\""
     eval "${output}"
     run -0 complete -p rdd
     assert_output --partial __start_rdd
     run -0 complete -p kubectl
     assert_output --partial __start_kubectl
+    run -0 complete -p nerdctl
+    assert_output --partial __start_nerdctl
 }
 
 @test 'shell-profile needs --path or --completions' {
