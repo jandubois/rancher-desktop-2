@@ -142,6 +142,20 @@ func printUsage(root *cobra.Command) {
 	cmd.PrintErrln(cmd.UsageString())
 }
 
+// completesInstanceFlag reports whether completion can offer --instance or its
+// value for the request in args. rdd accepts --instance only as the first
+// word, so completion can offer it only while the first word is the one being
+// completed or is the flag itself. args is os.Args after instance.ParseFlag,
+// and argCount is its length before. ParseFlag strips --instance and its value
+// once both are complete. So when the lengths differ, the request already names
+// an instance, and completion must not offer the flag again.
+func completesInstanceFlag(args []string, argCount int) bool {
+	if !instance.IsCompleting(args) || len(args) < 3 || len(args) != argCount {
+		return false
+	}
+	return len(args) == 3 || strings.HasPrefix(args[2], "--instance")
+}
+
 func main() {
 	args, err := multiCallArgs(os.Args)
 	if err != nil {
@@ -153,6 +167,7 @@ func main() {
 	if name := instanceFromName(os.Args[0]); name != "" {
 		_ = os.Setenv("RDD_INSTANCE", name)
 	}
+	argCount := len(os.Args)
 	os.Args = instance.ParseFlag(os.Args)
 	// One check covers RDD_INSTANCE, --instance and the command name. It runs
 	// before anything else reads the instance.
@@ -193,7 +208,7 @@ func main() {
 	cmd.PersistentFlags().String("log-format", "text", "Log format: text or json")
 	completeFlag(cmd, "log-level", completeFixed(levels...))
 	completeFlag(cmd, "log-format", completeFixed("text", "json"))
-	if instance.IsCompleting(os.Args) {
+	if completesInstanceFlag(os.Args, argCount) {
 		addInstanceFlagForCompletion(cmd)
 	}
 
