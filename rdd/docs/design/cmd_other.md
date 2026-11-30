@@ -34,6 +34,17 @@ Runs `nerdctl` inside the App's VM, against the shared containerd socket. Like `
 
 It never starts the control plane or the App, and fails unless the App runs the containerd engine and that engine is ready. `rdd run nerdctl` starts the App first (see [rdd run](cmd_app.md#rdd-run)).
 
+## Shell completion
+
+`rdd completion <shell>` prints the completion script for bash, zsh, fish or PowerShell. Beyond command and flag names, `rdd` completes:
+
+- the values of `--instance` (the instances that exist), `--log-level`, `--log-format` and every flag with a fixed set of values, and the keys of `rdd svc paths`;
+- `rdd set` properties, and their values where those are a known set (enums, booleans, Kubernetes versions and channels). They come from the App CRD that `rdd` embeds, so they work before the control plane has ever started;
+- the VM names, namespaces and template ConfigMaps of `rdd limavm`, and the resource types, names and conditions of `rdd ctl wait-condition`. They come from the running control plane. `rdd limavm log` reads Lima's VM directories instead;
+- `rdd ctl`, `rdd kubectl` and `rdd yq`, which run the completion of the wrapped tool, so `rdd ctl get -n <TAB>` offers the instance's namespaces. `rdd ctl` points kubectl at the instance's kubeconfig first.
+
+Completion never starts anything. Without a running control plane, the names that come from it are not offered.
+
 ## `rdd cache`
 
 TBD
