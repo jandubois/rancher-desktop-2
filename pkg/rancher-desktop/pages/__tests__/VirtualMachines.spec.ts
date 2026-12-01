@@ -6,9 +6,12 @@ import { jest } from '@jest/globals';
 import { mount } from '@vue/test-utils';
 
 import { limaVMStatus } from '@pkg/utils/limaVMStatus';
+import { fieldsFor } from '@pkg/utils/table-views/fields';
+import { applyQueryExpression } from '@pkg/utils/table-views/filter-rows';
+import { parseQueryExpression } from '@pkg/utils/table-views/query';
 import mockModules from '@pkg/utils/testUtils/mockModules';
 import { sortableTableGlobal } from '@pkg/utils/testUtils/sortableTable';
-import { t } from '@pkg/utils/testUtils/translations';
+import { switchableT, t } from '@pkg/utils/testUtils/translations';
 
 const componentStub = { template: '<div />' };
 
@@ -23,6 +26,7 @@ mockModules({
 });
 
 const { default: VirtualMachines } = await import('@pkg/pages/VirtualMachines.vue');
+const { default: TableViewControls } = await import('@pkg/components/TableViews/TableViewControls.vue');
 
 function condition(type: string, status: string, reason: string, message = '') {
   return {
@@ -49,15 +53,18 @@ const limaVMs = [
   limaVM('b', 'broken', true, [created, condition('Running', 'False', 'StartFailed', 'boom')], { status: { cpus: 2, memory: '1536Mi' } }),
 ];
 
-/** Mount the page with the given LimaVMs, and return its table. */
-function mountTable(vms: any[], mocks: Record<string, unknown> = {}) {
-  const wrapper = mount(VirtualMachines, {
+/** Mount the page with the given LimaVMs. */
+function mountPage(vms: any[], mocks: Record<string, unknown> = {}) {
+  return mount(VirtualMachines, {
     global: sortableTableGlobal({
       error: undefined, limaVMs: vms, setHeader: jest.fn(), watchResources: () => Promise.resolve(), ...mocks,
     }),
   });
+}
 
-  return wrapper.findComponent({ name: 'SortableTable' });
+/** Mount the page with the given LimaVMs, and return its table. */
+function mountTable(vms: any[], mocks: Record<string, unknown> = {}) {
+  return mountPage(vms, mocks).findComponent({ name: 'SortableTable' });
 }
 
 describe('VirtualMachines', () => {
@@ -82,6 +89,38 @@ describe('VirtualMachines', () => {
       ['', 'broken', 'Failed', '2', '1.5 GiB', '—', ''],
       ['', 'zeta', 'Running', '4', '6 GiB', '100 GiB', ''],
     ]);
+  });
+
+  it('offers the namespace grouping to Group By', () => {
+    const fields = mountPage(limaVMs).getComponent(TableViewControls).props('groupFields') as { id: string }[];
+
+    expect(fields[0].id).toBe('group:namespace');
+  });
+
+  it('follows a locale switch in its headers and grouping', async() => {
+    const { t: tt, switchLocale } = switchableT();
+    const wrapper = mountPage(limaVMs, { t: tt });
+
+    await switchLocale();
+    expect(wrapper.getComponent({ name: 'SortableTable' }).props('headers'))
+      .toContainEqual(expect.objectContaining({ label: tt('virtualMachines.table.header.status') }));
+    expect(wrapper.getComponent(TableViewControls).props('groupFields'))
+      .toContainEqual(expect.objectContaining({ label: tt('virtualMachines.table.group.namespace') }));
+  });
+
+  it.each([
+    ['status as the badge shows it, under the status field', 'status:läuft'],
+    ['status as the badge shows it, without a field name', 'läuft'],
+    ['memory as its cell shows it', 'memory:"6 GiB"'],
+  ])('finds a VM by its %s', (_, query) => {
+    // The English label and the state are both "Running", so use another
+    // word to see which one the query reads.
+    const tt = (key: string) => (key === 'virtualMachines.status.running' ? 'Läuft' : t(key));
+    const rows = (VirtualMachines as any).computed.rows.call({ limaVMs, t, getVirtualMachineActions: () => [] });
+    const fields = fieldsFor((VirtualMachines as any).computed.headers.call({ t: tt }), rows);
+    const found = applyQueryExpression(rows, parseQueryExpression(query, fields), fields);
+
+    expect(found.map((row: any) => row.metadata.name)).toEqual(['zeta']);
   });
 
   describe('actions', () => {

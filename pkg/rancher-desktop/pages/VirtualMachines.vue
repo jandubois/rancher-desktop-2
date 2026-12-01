@@ -8,8 +8,9 @@
     >
       {{ errorMessage }}
     </banner>
-    <SortableTable
+    <ViewTable
       data-testid="virtual-machines-table"
+      table-id="virtualMachines"
       :headers="headers"
       key-field="metadata.uid"
       :rows="rows"
@@ -17,9 +18,8 @@
       :row-actions="true"
       :paging="true"
       :rows-per-page="10"
-      :has-advanced-filtering="false"
-      group-by="metadata.namespace"
-      :group-sort="['metadata.namespace']"
+      :groupings="groupings"
+      default-group-by="group:namespace"
       default-sort-by="Name"
       :loading="!limaVMs"
     >
@@ -61,7 +61,7 @@
           </template>
         </td>
       </template>
-    </SortableTable>
+    </ViewTable>
   </div>
 </template>
 
@@ -69,7 +69,7 @@
 import { defineComponent } from 'vue';
 
 import Banner from '@pkg/components/Banner.vue';
-import SortableTable from '@pkg/components/SortableTable';
+import ViewTable from '@pkg/components/TableViews/ViewTable.vue';
 import VirtualMachineStatusBadge from '@pkg/components/VirtualMachineStatusBadge.vue';
 import { mapTypedActions, mapTypedMutations, mapTypedState } from '@pkg/entry/store';
 import { showDeleteConfirmation } from '@pkg/utils/deleteConfirmation';
@@ -131,41 +131,42 @@ function formatQuantity(quantity: string | number | undefined): [number, string]
 
 export default defineComponent({
   name:       'VirtualMachines',
-  components: { Banner, SortableTable, VirtualMachineStatusBadge },
+  components: { Banner, ViewTable, VirtualMachineStatusBadge },
   computed:   {
     ...mapTypedState('rdd', ['error', 'limaVMs']),
+    groupings() {
+      return [{ value: 'namespace', label: this.t('virtualMachines.table.group.namespace'), field: 'metadata.namespace' }];
+    },
     headers() {
       return [
         {
-          name:   'Name',
-          label:  this.t('virtualMachines.table.header.name'),
-          value:  'metadata.name',
-          search: 'metadata.name',
-          sort:   ['metadata.name', 'metadata.namespace'],
+          name:  'Name',
+          label: this.t('virtualMachines.table.header.name'),
+          value: 'metadata.name',
+          sort:  ['metadata.name', 'metadata.namespace'],
         },
         {
-          name:   'Status',
-          label:  this.t('virtualMachines.table.header.status'),
-          search: 'status.state',
-          sort:   ['status.state', 'metadata.namespace', 'metadata.name'],
+          name:  'Status',
+          label: this.t('virtualMachines.table.header.status'),
+          value: (row: RowItem) => this.t(`virtualMachines.status.${ row.status.state.toLowerCase() }`),
+          sort:  ['status.state', 'metadata.namespace', 'metadata.name'],
         },
         {
-          name:   'CPUs',
-          label:  this.t('virtualMachines.table.header.cpus'),
-          search: false,
-          sort:   ['cpus', 'metadata.namespace', 'metadata.name'],
+          name:  'CPUs',
+          label: this.t('virtualMachines.table.header.cpus'),
+          sort:  ['cpus', 'metadata.namespace', 'metadata.name'],
         },
         {
-          name:   'Memory',
-          label:  this.t('virtualMachines.table.header.memory'),
-          search: false,
-          sort:   ['memoryBytes', 'metadata.namespace', 'metadata.name'],
+          name:  'Memory',
+          label: this.t('virtualMachines.table.header.memory'),
+          value: 'memoryText',
+          sort:  ['memoryBytes', 'metadata.namespace', 'metadata.name'],
         },
         {
-          name:   'Disk',
-          label:  this.t('virtualMachines.table.header.disk'),
-          search: false,
-          sort:   ['diskBytes', 'metadata.namespace', 'metadata.name'],
+          name:  'Disk',
+          label: this.t('virtualMachines.table.header.disk'),
+          value: 'diskText',
+          sort:  ['diskBytes', 'metadata.namespace', 'metadata.name'],
         },
       ];
     },
