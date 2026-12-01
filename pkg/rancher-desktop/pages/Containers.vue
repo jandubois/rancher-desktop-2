@@ -303,6 +303,7 @@ export default defineComponent({
   mounted() {
     this.setHeader({
       titleKey: 'containers.title',
+      action:   'ContainersButtonCreate',
     });
   },
   beforeUnmount() {

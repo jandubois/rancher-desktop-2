@@ -492,3 +492,8 @@ export async function lastMessageBox(electronApp: ElectronApplication) {
       10_000)),
   ]));
 }
+
+/** Whether the window showing `page` accepts input. */
+export async function isWindowEnabled(electronApp: ElectronApplication, page: Page) {
+  return await (await electronApp.browserWindow(page)).evaluate(window => window.isEnabled());
+}

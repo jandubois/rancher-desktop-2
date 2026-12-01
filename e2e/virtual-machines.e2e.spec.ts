@@ -5,7 +5,7 @@ import { ElectronApplication, Page, expect, test } from '@playwright/test';
 import { NavPage } from './pages/nav-page';
 import { VirtualMachinesPage } from './pages/virtual-machines-page';
 import {
-  answerMessageBox, CONFIRM_DELETE, getRDDConfig, lastMessageBox, rdd, startSlowerDesktop, teardown,
+  answerMessageBox, CONFIRM_DELETE, getRDDConfig, isWindowEnabled, lastMessageBox, rdd, startSlowerDesktop, teardown,
 } from './utils/TestUtils';
 
 import * as RDDClient from '@rdd-client';
@@ -26,7 +26,7 @@ test.describe('Virtual Machines Tests', () => {
   const createdVMName = 'created-vm';
   const newNamespace = 'e2e-vm-new';
   const existingNamespaceVMName = 'existing-ns-vm';
-  const mainWindowEnabled = async() => await (await electronApp.browserWindow(page)).evaluate(window => window.isEnabled());
+  const mainWindowEnabled = () => isWindowEnabled(electronApp, page);
   const limaVMNames = async() => (await client.listLimaVMForAllNamespaces()).items.map(vm => vm.metadata?.name);
 
   test.beforeAll(async({ colorScheme }, testInfo) => {
