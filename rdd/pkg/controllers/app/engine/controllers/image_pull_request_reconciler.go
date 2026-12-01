@@ -29,7 +29,7 @@ const (
 	// pullTimeout is the timeout between successive progress updates for a pull.
 	pullTimeout = time.Minute
 	// terminalRequestTTL is the time to live for a settled ImagePullRequest
-	// before it is automatically deleted.
+	// or ContainerCreateRequest before it is automatically deleted.
 	terminalRequestTTL = 10 * time.Minute
 	// requeueImmediately is a duration that is greater than zero, to trigger an
 	// immediate requeue of a reconcile.
@@ -512,13 +512,29 @@ func (r *EngineReconciler) setImagePullRequestTerminalReasonFromError(
 	return r.setImagePullRequestTerminalReason(imagePullRequest, reason, message)
 }
 
-// reconcileTerminalImagePullRequest handles ImagePullRequest processing for
-// requests that have already been settled. It ensures the TTL has elapsed, then
-// deletes the request if it has no owner references.
+// reconcileTerminalImagePullRequest runs reconcileTerminalRequest for a
+// settled ImagePullRequest, and drops the pull state of a request that it
+// deletes.
 func (r *EngineReconciler) reconcileTerminalImagePullRequest(
 	ctx context.Context,
 	imagePullRequest *containersv1alpha1.ImagePullRequest,
 	lastTransitionTime metav1.Time,
+) (ctrl.Result, error) {
+	return r.reconcileTerminalRequest(ctx, imagePullRequest, lastTransitionTime, func() {
+		r.imagePullRequestMu.Lock()
+		delete(r.imagePullRequestState, imagePullRequest.UID)
+		r.imagePullRequestMu.Unlock()
+	})
+}
+
+// reconcileTerminalRequest handles a request that has already settled. Once
+// terminalRequestTTL has passed since lastTransitionTime, it deletes the
+// request, unless the request has an owner, and then calls onDeleted.
+func (r *EngineReconciler) reconcileTerminalRequest(
+	ctx context.Context,
+	request client.Object,
+	lastTransitionTime metav1.Time,
+	onDeleted func(),
 ) (ctrl.Result, error) {
 	if lastTransitionTime.Add(terminalRequestTTL).After(time.Now().UTC()) {
 		// The request has not yet expired; requeue for the remaining time.
@@ -527,15 +543,13 @@ func (r *EngineReconciler) reconcileTerminalImagePullRequest(
 
 	// Do not delete the request if it has an owner reference; the owner probably
 	// wants to read the result.
-	if len(imagePullRequest.OwnerReferences) > 0 {
+	if len(request.GetOwnerReferences()) > 0 {
 		return ctrl.Result{}, nil
 	}
 
-	if err := r.Delete(ctx, imagePullRequest); err != nil {
+	if err := r.Delete(ctx, request); err != nil {
 		return ctrl.Result{}, client.IgnoreNotFound(err)
 	}
-	r.imagePullRequestMu.Lock()
-	delete(r.imagePullRequestState, imagePullRequest.UID)
-	r.imagePullRequestMu.Unlock()
+	onDeleted()
 	return ctrl.Result{}, nil
 }

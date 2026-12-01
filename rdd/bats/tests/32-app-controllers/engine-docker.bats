@@ -920,6 +920,102 @@ EOF
     docker rm --force test-timestamps
 }
 
+# --- Container creation via ContainerCreateRequest ---
+
+@test "ContainerCreateRequest creates a container with the requested settings" {
+    create_host_tmpdir
+    run -0 host_path "${HOST_TMPDIR}"
+    source_dir=${output}
+
+    apply_container_create_request create-full <<EOF
+  image: busybox
+  name: test-create-full
+  args: [sleep, inf]
+  ports:
+    - name: 80/tcp
+      bindings:
+        - hostIP: 127.0.0.1
+          hostPort: "18081"
+  env:
+    GREETING: hello
+  mounts:
+    - source: ${source_dir}
+      target: /data
+      readOnly: true
+  restartPolicy: unless-stopped
+  state: created
+EOF
+    wait_for_container_created create-full
+
+    run -0 docker inspect "${CONTAINER_ID}" --format '{{.Name}}'
+    assert_output "/test-create-full"
+    run -0 docker inspect "${CONTAINER_ID}" \
+        --format '{{range index .HostConfig.PortBindings "80/tcp"}}{{.HostIp}}:{{.HostPort}}{{end}}'
+    assert_output "127.0.0.1:18081"
+    run -0 docker inspect "${CONTAINER_ID}" --format '{{range .Config.Env}}{{println .}}{{end}}'
+    assert_line "GREETING=hello"
+    run -0 docker inspect "${CONTAINER_ID}" --format '{{range .Mounts}}{{.Destination}} {{.RW}}{{end}}'
+    assert_output "/data false"
+    # On Windows the engine sees the source at its translated /mnt/<drive>
+    # path, so compare the source only on macOS and Linux, where the VM
+    # mounts the home directory at the same path.
+    if is_unix; then
+        run -0 docker inspect "${CONTAINER_ID}" --format '{{range .Mounts}}{{.Source}}{{end}}'
+        assert_output "${source_dir}"
+    fi
+    run -0 docker inspect "${CONTAINER_ID}" --format '{{.HostConfig.RestartPolicy.Name}}'
+    assert_output "unless-stopped"
+    run -0 docker inspect "${CONTAINER_ID}" --format '{{.State.Status}}'
+    assert_output "created"
+}
+
+@test "ContainerCreateRequest starts the container by default" {
+    apply_container_create_request create-default <<EOF
+  image: nginx
+EOF
+    wait_for_container_created create-default
+
+    run -0 docker inspect "${CONTAINER_ID}" --format '{{.State.Status}}'
+    assert_output "running"
+}
+
+@test "ContainerCreateRequest pulls an image missing from the local store" {
+    image=registry.suse.com/bci/bci-nano:latest
+    docker image rm --force "${image}" || true
+    run -1 docker image inspect "${image}"
+
+    # bci-nano has no default command, and Docker refuses to create a
+    # container without one.
+    apply_container_create_request create-pull <<EOF
+  image: ${image}
+  args: ["true"]
+  state: created
+EOF
+    wait_for_container_created create-pull
+
+    run -0 docker inspect "${CONTAINER_ID}" --format '{{.Config.Image}}'
+    assert_output "${image}"
+    docker image inspect "${image}"
+}
+
+@test "ContainerCreateRequest with an image that does not exist fails with CreateFailed" {
+    apply_container_create_request create-bad-image <<EOF
+  image: registry.example.invalid/does-not-exist:missing-tag
+EOF
+    wait_for_container_create_failed create-bad-image CreateFailed
+}
+
+@test "ContainerCreateRequest with a mount outside the home directory fails with InvalidArgument" {
+    skip_on_windows "rdd on Windows translates the mount source instead of checking that it is in the home directory"
+    apply_container_create_request create-outside-home <<EOF
+  image: busybox
+  mounts:
+    - source: /etc
+      target: /host-etc
+EOF
+    wait_for_container_create_failed create-outside-home InvalidArgument
+}
+
 # --- Cleanup on shutdown ---
 
 @test "published container port appears in LimaVM portForwards before the VM stops" {
