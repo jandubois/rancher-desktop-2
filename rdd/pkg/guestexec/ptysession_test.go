@@ -67,6 +67,8 @@ type windowChange struct {
 // testServer is an SSH server that doesn't run commands. On exec it prints
 // "ran <command>", waits for one line of input, and exits with exitStatus.
 // With dropConnection set, it closes the connection after the output instead.
+// With skipInput set, it also prints "stderr" to stderr and exits without
+// waiting for input.
 type testServer struct {
 	addr             *net.TCPAddr
 	exitStatus       atomic.Uint32
@@ -74,6 +76,7 @@ type testServer struct {
 	windowChanges    chan windowChange
 	ignoreKeepalives atomic.Bool
 	dropConnection   atomic.Bool
+	skipInput        atomic.Bool
 	dialed           chan struct{}
 }
 
@@ -194,7 +197,9 @@ func (srv *testServer) handleSession(sconn *ssh.ServerConn, ch ssh.Channel, reqs
 					_ = sconn.Close()
 					return
 				}
-				if _, err := bufio.NewReader(ch).ReadString('\n'); err != nil {
+				if srv.skipInput.Load() {
+					_, _ = io.WriteString(ch.Stderr(), "stderr")
+				} else if _, err := bufio.NewReader(ch).ReadString('\n'); err != nil {
 					return
 				}
 				_, _ = ch.SendRequest("exit-status", false, ssh.Marshal(struct{ Status uint32 }{srv.exitStatus.Load()}))
