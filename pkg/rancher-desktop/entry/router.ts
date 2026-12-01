@@ -1,5 +1,6 @@
 import { createRouter, createWebHashHistory, RouteRecordRaw } from 'vue-router';
 
+import ContainerCreateDialog from '../pages/ContainerCreateDialog.vue';
 import Containers from '../pages/Containers.vue';
 import DenyRoot from '../pages/DenyRoot.vue';
 import Diagnostics from '../pages/Diagnostics.vue';
@@ -114,6 +115,9 @@ export default createRouter({
     },
     {
       path: '/VMCreateDialog', component: VMCreateDialog, name: 'VMCreateDialog',
+    },
+    {
+      path: '/ContainerCreateDialog', component: ContainerCreateDialog, name: 'ContainerCreateDialog',
     },
   ],
 });

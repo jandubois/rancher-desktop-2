@@ -628,8 +628,8 @@ function resizeWindow(window: Electron.BrowserWindow, width: number, height: num
   const parent = window.getParentWindow();
 
   if (!parent) {
-    window.center();
     window.setContentSize(width, height);
+    window.center();
 
     return;
   }
@@ -642,6 +642,24 @@ function resizeWindow(window: Electron.BrowserWindow, width: number, height: num
       x: centered, y: prefY, width, height,
     },
   );
+}
+
+/**
+ * Moves the window up, if needed, so that its bottom stays inside the work
+ * area of its display.  A window taller than the work area stops with its top
+ * at the top of the work area.
+ */
+function keepInWorkArea(window: Electron.BrowserWindow): void {
+  // A dialog grows downward from its top edge as its content grows, so it can
+  // run off the bottom of the screen.
+  const bounds = window.getBounds();
+  const { workArea } = screen.getDisplayMatching(bounds);
+  const bottom = bounds.y + bounds.height;
+  const workAreaBottom = workArea.y + workArea.height;
+
+  if (bottom > workAreaBottom) {
+    window.setPosition(bounds.x, Math.max(workArea.y, workAreaBottom - bounds.height));
+  }
 }
 
 /**
@@ -693,15 +711,6 @@ export function openDialog(id: string, opts?: Electron.BrowserWindowConstructorO
   let hasInitialSize = false;
   window.webContents.on('preferred-size-changed', async(_event, { width, height }) => {
     switch (process.platform) {
-    case 'linux':
-      if (!hasInitialSize) {
-        // On Linux, also attempt to center the window on initial resize.
-        // Do not do this if the user may have already moved the window.
-        resizeWindow(window, width, height);
-      } else {
-        window.setContentSize(width, height);
-      }
-      break;
     case 'win32': {
       // On Windows, if the primary display DPI is not the same as the current
       // display DPI, or if the DPI has been change since Rancher Desktop
@@ -720,8 +729,15 @@ export function openDialog(id: string, opts?: Electron.BrowserWindowConstructorO
       break;
     }
     default:
-      window.setContentSize(width, height);
+      if (!hasInitialSize) {
+        // Position the window only until it has its initial size.  After
+        // that, resize it in place, since the user may have moved it.
+        resizeWindow(window, width, height);
+      } else {
+        window.setContentSize(width, height);
+      }
     }
+    keepInWorkArea(window);
     // Allow size changes for a short time after the initial open, in case
     // things need to be updated quickly.
     setTimeout(() => { hasInitialSize = true }, 500);
