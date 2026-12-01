@@ -48,6 +48,7 @@ import { IoRancherdesktopContainersV1alpha1Container } from '../models/IoRancher
 import { IoRancherdesktopContainersV1alpha1ContainerCreateRequest } from '../models/IoRancherdesktopContainersV1alpha1ContainerCreateRequest';
 import { IoRancherdesktopContainersV1alpha1ContainerCreateRequestList } from '../models/IoRancherdesktopContainersV1alpha1ContainerCreateRequestList';
 import { IoRancherdesktopContainersV1alpha1ContainerCreateRequestSpec } from '../models/IoRancherdesktopContainersV1alpha1ContainerCreateRequestSpec';
+import { IoRancherdesktopContainersV1alpha1ContainerCreateRequestSpecMountsInner } from '../models/IoRancherdesktopContainersV1alpha1ContainerCreateRequestSpecMountsInner';
 import { IoRancherdesktopContainersV1alpha1ContainerCreateRequestStatus } from '../models/IoRancherdesktopContainersV1alpha1ContainerCreateRequestStatus';
 import { IoRancherdesktopContainersV1alpha1ContainerList } from '../models/IoRancherdesktopContainersV1alpha1ContainerList';
 import { IoRancherdesktopContainersV1alpha1ContainerNamespace } from '../models/IoRancherdesktopContainersV1alpha1ContainerNamespace';

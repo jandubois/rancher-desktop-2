@@ -10,6 +10,7 @@
  * Do not edit the class manually.
  */
 
+import { IoRancherdesktopContainersV1alpha1ContainerCreateRequestSpecMountsInner } from '../models/IoRancherdesktopContainersV1alpha1ContainerCreateRequestSpecMountsInner';
 import { IoRancherdesktopContainersV1alpha1ContainerStatusPortsInner } from '../models/IoRancherdesktopContainersV1alpha1ContainerStatusPortsInner';
 import { HttpFile } from '../http/http';
 
@@ -22,6 +23,10 @@ export class IoRancherdesktopContainersV1alpha1ContainerCreateRequestSpec {
     */
     'args'?: Array<string>;
     /**
+    * Env sets environment variables for the container\'s process. For a variable that the image also sets, Env\'s value replaces the image\'s.
+    */
+    'env'?: { [key: string]: string; };
+    /**
     * Image is the image the container was created with. May be either a tag or a digest such as `sha256:dead00beef...`.
     */
     'image': string;
@@ -29,6 +34,10 @@ export class IoRancherdesktopContainersV1alpha1ContainerCreateRequestSpec {
     * Labels are the container labels.  They are merged with the image labels.
     */
     'labels'?: { [key: string]: string; };
+    /**
+    * Mounts lists host directories to bind into the container.
+    */
+    'mounts'?: Array<IoRancherdesktopContainersV1alpha1ContainerCreateRequestSpecMountsInner>;
     /**
     * Name of the container to create; if not specified, a random name will be generated.
     */
@@ -46,6 +55,10 @@ export class IoRancherdesktopContainersV1alpha1ContainerCreateRequestSpec {
     */
     'ports'?: Array<IoRancherdesktopContainersV1alpha1ContainerStatusPortsInner>;
     /**
+    * RestartPolicy is one of Docker\'s restart policies, which decide whether the engine restarts the container after its process exits. Empty means \"no\".
+    */
+    'restartPolicy'?: IoRancherdesktopContainersV1alpha1ContainerCreateRequestSpecRestartPolicyEnum;
+    /**
     * State is the desired state of the container.
     */
     'state': IoRancherdesktopContainersV1alpha1ContainerCreateRequestSpecStateEnum;
@@ -62,6 +75,12 @@ export class IoRancherdesktopContainersV1alpha1ContainerCreateRequestSpec {
             "format": ""
         },
         {
+            "name": "env",
+            "baseName": "env",
+            "type": "{ [key: string]: string; }",
+            "format": ""
+        },
+        {
             "name": "image",
             "baseName": "image",
             "type": "string",
@@ -71,6 +90,12 @@ export class IoRancherdesktopContainersV1alpha1ContainerCreateRequestSpec {
             "name": "labels",
             "baseName": "labels",
             "type": "{ [key: string]: string; }",
+            "format": ""
+        },
+        {
+            "name": "mounts",
+            "baseName": "mounts",
+            "type": "Array<IoRancherdesktopContainersV1alpha1ContainerCreateRequestSpecMountsInner>",
             "format": ""
         },
         {
@@ -98,6 +123,12 @@ export class IoRancherdesktopContainersV1alpha1ContainerCreateRequestSpec {
             "format": ""
         },
         {
+            "name": "restartPolicy",
+            "baseName": "restartPolicy",
+            "type": "IoRancherdesktopContainersV1alpha1ContainerCreateRequestSpecRestartPolicyEnum",
+            "format": ""
+        },
+        {
             "name": "state",
             "baseName": "state",
             "type": "IoRancherdesktopContainersV1alpha1ContainerCreateRequestSpecStateEnum",
@@ -112,6 +143,12 @@ export class IoRancherdesktopContainersV1alpha1ContainerCreateRequestSpec {
     }
 }
 
+export enum IoRancherdesktopContainersV1alpha1ContainerCreateRequestSpecRestartPolicyEnum {
+    No = 'no',
+    Always = 'always',
+    OnFailure = 'on-failure',
+    UnlessStopped = 'unless-stopped'
+}
 export enum IoRancherdesktopContainersV1alpha1ContainerCreateRequestSpecStateEnum {
     Created = 'created',
     Running = 'running'
