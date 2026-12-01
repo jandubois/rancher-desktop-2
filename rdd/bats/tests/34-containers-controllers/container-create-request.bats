@@ -21,3 +21,32 @@ spec:
 EOF
     assert_output --partial 'spec.state: Unsupported value: "paused": supported values: "created", "running"'
 }
+
+@test "ContainerCreateRequest accepts only Docker's restart policies" {
+    run -1 rdd ctl create --dry-run=server --filename=- <<EOF
+apiVersion: containers.rancherdesktop.io/v1alpha1
+kind: ContainerCreateRequest
+metadata:
+  name: sometimes-request
+  namespace: default
+spec:
+  image: busybox
+  restartPolicy: sometimes
+EOF
+    assert_output --partial 'spec.restartPolicy: Unsupported value: "sometimes": supported values: "no", "always", "on-failure", "unless-stopped"'
+}
+
+@test "ContainerCreateRequest rejects an environment variable name with a dash" {
+    run -1 rdd ctl create --dry-run=server --filename=- <<EOF
+apiVersion: containers.rancherdesktop.io/v1alpha1
+kind: ContainerCreateRequest
+metadata:
+  name: dash-request
+  namespace: default
+spec:
+  image: busybox
+  env:
+    MY-VAR: value
+EOF
+    assert_output --partial 'spec.env: Invalid value'
+}

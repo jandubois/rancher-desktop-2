@@ -51,6 +51,15 @@ spec:
                 items:
                   type: string
                 type: array
+              env:
+                additionalProperties:
+                  type: string
+                description: |-
+                  Env sets environment variables for the container's process. For a
+                  variable that the image also sets, Env's value replaces the image's.
+                type: object
+                x-kubernetes-validations:
+                - rule: self.all(k, k.matches('^[a-zA-Z0-9_]+$'))
               image:
                 description: |-
                   Image is the image the container was created with.
@@ -62,6 +71,32 @@ spec:
                 description: Labels are the container labels.  They are merged with
                   the image labels.
                 type: object
+              mounts:
+                description: Mounts lists host directories to bind into the container.
+                items:
+                  description: |-
+                    ContainerMount describes a bind mount of a host directory into a
+                    container.
+                  properties:
+                    readOnly:
+                      description: ReadOnly keeps the container from writing to the
+                        directory.
+                      type: boolean
+                    source:
+                      description: |-
+                        Source is the absolute path of the directory on the host, where rdd
+                        runs.
+                      type: string
+                    target:
+                      description: |-
+                        Target is the absolute path where the directory appears in the
+                        container.
+                      type: string
+                  required:
+                  - source
+                  - target
+                  type: object
+                type: array
               name:
                 description: |-
                   Name of the container to create; if not specified, a random name will be
@@ -116,6 +151,17 @@ spec:
                 x-kubernetes-list-map-keys:
                 - name
                 x-kubernetes-list-type: map
+              restartPolicy:
+                description: |-
+                  RestartPolicy is one of Docker's restart policies, which decide whether
+                  the engine restarts the container after its process exits. Empty means
+                  "no".
+                enum:
+                - "no"
+                - always
+                - on-failure
+                - unless-stopped
+                type: string
               state:
                 default: running
                 description: State is the desired state of the container.

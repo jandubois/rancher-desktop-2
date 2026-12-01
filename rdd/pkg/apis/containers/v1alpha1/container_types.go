@@ -11,6 +11,9 @@ import (
 // ContainerKind is the Kind string for Container resources.
 const ContainerKind = "Container"
 
+// ContainerCreateRequestKind is the Kind string for ContainerCreateRequest resources.
+const ContainerCreateRequestKind = "ContainerCreateRequest"
+
 // +kubebuilder:validation:Enum=created;running;pausing;paused;restarting;removing;exited;dead;unknown
 
 // ContainerStatusValue describes the status of a container.
@@ -123,6 +126,25 @@ type ContainerPort struct {
 	//
 	// +optional
 	Bindings []ContainerPortBinding `json:"bindings,omitempty"`
+}
+
+// ContainerMount describes a bind mount of a host directory into a
+// container.
+type ContainerMount struct {
+	// Source is the absolute path of the directory on the host, where rdd
+	// runs.
+	//
+	// +required
+	Source string `json:"source"`
+	// Target is the absolute path where the directory appears in the
+	// container.
+	//
+	// +required
+	Target string `json:"target"`
+	// ReadOnly keeps the container from writing to the directory.
+	//
+	// +optional
+	ReadOnly bool `json:"readOnly,omitempty"`
 }
 
 // ContainerSpec is currently empty. Actions are requested via the AnnotationAction
@@ -274,6 +296,19 @@ type ContainerList struct {
 // field's enum marker when the field's type has its own enum.
 type ContainerCreateState string
 
+// +kubebuilder:validation:Enum=no;always;on-failure;unless-stopped
+
+// ContainerRestartPolicy is one of Docker's restart policies.
+type ContainerRestartPolicy string
+
+// ContainerCreateRequest condition types.
+const (
+	// ContainerCreateRequestConditionSettled indicates the request has reached a terminal state.
+	ContainerCreateRequestConditionSettled = "Settled"
+	// ContainerCreateRequestConditionFailed indicates the request failed.
+	ContainerCreateRequestConditionFailed = "Failed"
+)
+
 // ContainerCreateRequestSpec defines the desired state for creating a container.
 type ContainerCreateRequestSpec struct {
 	// Name of the container to create; if not specified, a random name will be
@@ -312,6 +347,22 @@ type ContainerCreateRequestSpec struct {
 	//
 	// +optional
 	Labels map[string]string `json:"labels"`
+	// Env sets environment variables for the container's process. For a
+	// variable that the image also sets, Env's value replaces the image's.
+	//
+	// +optional
+	// +kubebuilder:validation:XValidation:rule="self.all(k, k.matches('^[a-zA-Z0-9_]+$'))"
+	Env map[string]string `json:"env,omitempty"`
+	// Mounts lists host directories to bind into the container.
+	//
+	// +optional
+	Mounts []ContainerMount `json:"mounts,omitempty"`
+	// RestartPolicy is one of Docker's restart policies, which decide whether
+	// the engine restarts the container after its process exits. Empty means
+	// "no".
+	//
+	// +optional
+	RestartPolicy ContainerRestartPolicy `json:"restartPolicy,omitempty"`
 
 	// State is the desired state of the container.
 	//
