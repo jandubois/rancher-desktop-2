@@ -61,6 +61,14 @@ skip_if_home_mount_refuses_lchown() {
     fi
 }
 
+local_teardown() {
+    # A failing test stops at its first failed assertion, so the teardown
+    # removes the container that a ContainerCreateRequest test created.
+    if [[ -n "${CONTAINER_ID:-}" ]]; then
+        nerdctl rm --force "${CONTAINER_ID}" || true
+    fi
+}
+
 @test "containerd engine reports ContainerEngineReady with reason Connected" {
     rdd ctl wait --for=condition=ContainerEngineReady app/app --timeout=60s
     run -0 rdd ctl get app app \
@@ -936,6 +944,93 @@ EOF
     run -0 cat "${HOST_TMPDIR}/back"
     assert_output shared
     nerdctl compose down
+}
+
+# --- Container creation via ContainerCreateRequest ---
+
+@test "ContainerCreateRequest creates a container with the requested settings" {
+    create_host_tmpdir
+    run -0 host_path "${HOST_TMPDIR}"
+    source_dir=${output}
+    run -0 guest_path "${HOST_TMPDIR}"
+    guest_source_dir=${output}
+
+    apply_container_create_request create-full <<EOF
+  image: busybox
+  name: test-create-full
+  args: [sleep, inf]
+  ports:
+    - name: 80/tcp
+      bindings:
+        - hostIP: 127.0.0.1
+          hostPort: "18081"
+  env:
+    GREETING: hello
+  mounts:
+    - source: ${source_dir}
+      target: /data
+      readOnly: true
+  restartPolicy: unless-stopped
+  state: created
+EOF
+    wait_for_container_created create-full
+
+    run_e -0 nerdctl inspect --format '{{.Name}}' "${CONTAINER_ID}"
+    assert_output "test-create-full"
+    run_e -0 nerdctl inspect --format '{{range .Config.Env}}{{println .}}{{end}}' "${CONTAINER_ID}"
+    assert_line "GREETING=hello"
+    run_e -0 nerdctl inspect --format '{{range .Mounts}}{{.Destination}} {{.RW}}{{end}}' "${CONTAINER_ID}"
+    assert_output "/data false"
+    run_e -0 nerdctl inspect --format '{{range .Mounts}}{{.Source}}{{end}}' "${CONTAINER_ID}"
+    assert_output "${guest_source_dir}"
+    # nerdctl inspect shows a created container's ports and restart policy
+    # only in the labels that nerdctl sets.
+    run_e -0 nerdctl inspect --format '{{index .Config.Labels "nerdctl/ports"}}' "${CONTAINER_ID}"
+    assert_output '[{"HostPort":18081,"ContainerPort":80,"Protocol":"tcp","HostIP":"127.0.0.1"}]'
+    run_e -0 nerdctl inspect --format '{{index .Config.Labels "containerd.io/restart.policy"}}' "${CONTAINER_ID}"
+    assert_output "unless-stopped"
+    # nerdctl inspect leaves State.Status empty for a container that has
+    # never run, so read the state from the Container mirror.
+    wait_for_resource_status Container "${CONTAINER_ID}" status created
+}
+
+@test "ContainerCreateRequest starts the container by default" {
+    apply_container_create_request create-default <<EOF
+  image: busybox
+  args: [sleep, inf]
+EOF
+    wait_for_container_created create-default
+
+    run_e -0 nerdctl inspect --format '{{.State.Status}}' "${CONTAINER_ID}"
+    assert_output "running"
+}
+
+@test "ContainerCreateRequest pulls an image missing from the local store" {
+    image=registry.suse.com/bci/bci-nano:latest
+    nerdctl image rm --force "${image}" || true
+    run_e -1 nerdctl image inspect "${image}"
+
+    # bci-nano has no default command.
+    apply_container_create_request create-pull <<EOF
+  image: ${image}
+  args: ["true"]
+  state: created
+EOF
+    wait_for_container_created create-pull
+
+    run_e -0 nerdctl inspect --format '{{.Image}}' "${CONTAINER_ID}"
+    assert_output "${image}"
+    nerdctl image inspect "${image}"
+}
+
+@test "ContainerCreateRequest with an image that does not exist fails with CreateFailed" {
+    apply_container_create_request create-bad-image <<EOF
+  image: registry.example.invalid/does-not-exist:missing-tag
+EOF
+    wait_for_container_create_failed create-bad-image CreateFailed
+    # nerdctl's error names the image that it failed to resolve.
+    run -0 container_create_failed_condition create-bad-image
+    assert_output --partial "registry.example.invalid/does-not-exist:missing-tag"
 }
 
 # --- Cleanup on VM stop ---

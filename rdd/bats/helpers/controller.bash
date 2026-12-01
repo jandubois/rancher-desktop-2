@@ -103,8 +103,8 @@ EOF
 }
 
 # Print the status, reason and message of the Failed condition of the
-# ContainerCreateRequest <name>. Settled's reason is Errored for every
-# failure, so the Failed condition is the one that says what went wrong.
+# ContainerCreateRequest <name>. The Settled condition's reason is Errored
+# for every failure, so only the Failed condition says what went wrong.
 container_create_failed_condition() { # <name>
     rdd ctl get containercreaterequest "$1" --namespace="${RDD_NAMESPACE}" \
         --output=jsonpath='{range .status.conditions[?(@.type=="Failed")]}{.status} {.reason}: {.message}{end}'

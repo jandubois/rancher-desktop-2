@@ -97,7 +97,7 @@ name reservation and its state directory, both of which live outside
 containerd, and the `containerd.io/restart.*` container labels, which
 live on the containerd record but are written only by `nerdctl` and by
 containerd's own restart monitor.
-Actions taken through the mirror leave all of it untouched, with two
+Actions taken through the mirror leave all of it untouched, with three
 consequences today.
 
 Restart policies do not survive a mirror-driven stop. containerd's
@@ -106,6 +106,12 @@ which `nerdctl stop` and `nerdctl kill` set and `nerdctl start` clears,
 so stopping an `unless-stopped` container through the action annotation
 lets the monitor start it again even though `status.lastAction` reports
 success.
+
+A restart policy never takes effect on a container that a
+ContainerCreateRequest created with `state: created` and the action
+annotation started later. containerd's restart monitor acts on the policy
+only after `nerdctl start` sets the `containerd.io/restart.status` label
+to `running`, and a mirror-driven start leaves the label at `created`.
 
 Deleting the mirror of a container that was created but never started
 leaves its name reserved. `nerdctl` releases a name either from
@@ -358,6 +364,10 @@ and `Failed` is `False` with the reason `Succeeded`. On failure, its reason is
 
 rdd deletes a settled request 10 minutes after it settles, unless the request
 has an owner reference.
+
+With the containerd engine, rdd creates the container with nerdctl, and the
+container's restart policy has the limits listed under
+[containerd state the controller does not maintain](#containerd-state-the-controller-does-not-maintain).
 
 #### Change container state
 

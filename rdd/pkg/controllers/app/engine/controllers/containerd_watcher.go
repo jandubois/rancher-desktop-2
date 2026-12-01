@@ -283,23 +283,23 @@ func (w *containerdWatcher) getLogs(_ context.Context, _ *containersv1alpha1.Con
 	return nil, errLogsNotSupported
 }
 
-// shellCommand runs nerdctl with sudo, because nerdctl insists on rootless
-// mode when it doesn't run as root, even with an explicit --address.
+// nerdctlArgs returns the argv prefix that runs nerdctl in the App's VM
+// against containerd namespace ns. The prefix starts nerdctl with sudo,
+// because nerdctl insists on rootless mode when it doesn't run as root, even
+// with an explicit --address.
+func nerdctlArgs(ns string) []string {
+	return []string{"sudo", "nerdctl", "--address", appv1alpha1.GuestContainerdSocket, "--namespace", ns}
+}
+
+// shellCommand runs nerdctl in the container's namespace.
 func (w *containerdWatcher) shellCommand(c *containersv1alpha1.Container) string {
-	return "sudo nerdctl --address " + appv1alpha1.GuestContainerdSocket +
-		" --namespace " + shellescape.Quote(c.Status.Namespace) + " " + containerShellArgs(c.Status.ID)
+	return shellescape.QuoteCommand(nerdctlArgs(c.Status.Namespace)) + " " + containerShellArgs(c.Status.ID)
 }
 
 // pullImage is not wired for containerd; an ImagePullRequest fails with this
 // error.
 func (w *containerdWatcher) pullImage(_ context.Context, _ string, _ func(start, current, total int64, units string), _ func(error)) error {
 	return errors.New("image pulls are not supported with the containerd engine")
-}
-
-// createContainer is not wired for containerd yet; a ContainerCreateRequest
-// fails with this error.
-func (w *containerdWatcher) createContainer(_ context.Context, _ *containersv1alpha1.ContainerCreateRequestSpec) (string, error) {
-	return "", errors.New("creating containers is not supported with the containerd engine")
 }
 
 // deleteVolume returns nil, because containerd has no native volume concept.
