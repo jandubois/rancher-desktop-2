@@ -23,7 +23,7 @@ The commit makes `rdd limavm shell` start a stopped VM and wait until ssh answer
 
 ## Code Changed Since This Review
 
-The branch commit was amended after this review, from `f662b2427` to `3bf616beb`. Line numbers cited in `limavm_shell.go`, `load.bash`, `limavm-running.bats` and `cmd_lima.md` no longer match the branch; the links still point at the review SHA.
+The branch commit was amended after this review, from `f662b2427` to `aaa3b086d`. Line numbers cited in `limavm_shell.go`, `load.bash`, `limavm-running.bats` and `cmd_lima.md` no longer match the branch; the links still point at the review SHA.
 
 ---
 
@@ -211,7 +211,7 @@ index 8fdc7837c..71e589998 100644
  - `--timeout` (default `5m`): Maximum time for starting and waiting together. A value of `0` waits indefinitely. If the deadline expires, `rdd` exits with code 4.
 ```
 
-**Outcome:** Fixed in `3bf616beb`, beyond the patch. The shell starts the VM only when `spec.running` is false, then waits until the VM is ready for ssh, not for `Running`. Ready means that no restart is pending, `Running` is not `Unknown`, and on a Linux guest that `/run/lima-ssh-ready` exists and no reboot is scheduled. A bare ssh connection was not enough, because a Lima boot script can end the session the command runs in. A timeout still exits 4, and `--wait=false` runs the command right away. The patch's `app.bats` test is in, plus two restart tests in `limavm-running.bats` and a unit test.
+**Outcome:** Fixed in `aaa3b086d`, beyond the patch. The shell starts the VM only when `spec.running` is false, then waits until the VM is ready for ssh, not for `Running`. Ready means that no restart is pending, `Running` is not `Unknown`, and on a Linux guest that `/run/lima-ssh-ready` exists and no reboot is scheduled. A bare ssh connection was not enough, because a Lima boot script can end the session the command runs in. A timeout still exits 4, and `--wait=false` runs the command right away. The patch's `app.bats` test is in, plus two restart tests in `limavm-running.bats` and a unit test.
 
 I2. **Guest-metrics capture now boots every stopped VM** — `rdd/bats/helpers/load.bash:115-119` [Claude Opus 5.5]
 
@@ -377,7 +377,7 @@ index 2a57a8a06..58ac2f0f8 100644
          --output=jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}' 2>/dev/null || true)
 ```
 
-**Outcome:** Fixed in `3bf616beb`, differently from the patch. The shell always starts a stopped VM, whatever `--wait` says, and `capture_guest_metrics` shells only into VMs whose `spec.running` is true, with `--wait=false`. The `--wait=false` test moved to `limavm-cli.bats`, where it checks that the shell starts the VM.
+**Outcome:** Fixed in `aaa3b086d`, differently from the patch. The shell always starts a stopped VM, whatever `--wait` says, and `capture_guest_metrics` shells only into VMs whose `spec.running` is true, with `--wait=false`. The `--wait=false` test moved to `limavm-cli.bats`, where it checks that the shell starts the VM.
 
 ---
 
@@ -395,7 +395,7 @@ S1. **A deadline during the start step's API calls exits 1, not 4** — `rdd/cmd
 
 Fix: return `cliexit.Classify(err)`.
 
-**Outcome:** Fixed in `3bf616beb` as suggested.
+**Outcome:** Fixed in `aaa3b086d` as suggested.
 
 S2. **The ssh wait is silent and retries errors that cannot clear** — `rdd/cmd/rdd/limavm_shell.go:123` [Claude Opus 5.5, Gemini 3.5 Flash]
 
@@ -407,7 +407,7 @@ S2. **The ssh wait is silent and retries errors that cannot clear** — `rdd/cmd
 
 Fix: log one Info line after the first failed probe, and keep the user's log level instead of forcing Info. Optionally, return at once on `Inspect` configuration errors.
 
-**Outcome:** Fixed in `3bf616beb`. The first failed probe logs an Info line with its reason, and later ones log at Debug. The forced Info level predates the branch and is tracked separately; configuration errors still retry until the timeout.
+**Outcome:** Fixed in `aaa3b086d`. The first failed probe logs an Info line with its reason, and later ones log at Debug. The forced Info level predates the branch and is tracked separately; configuration errors still retry until the timeout.
 
 S3. **`try` wrappers now hide regressions in the new wait** — `rdd/bats/tests/33-lima-controllers/limavm-running.bats:169-170` [Claude Opus 5.5]
 
@@ -420,7 +420,7 @@ S3. **`try` wrappers now hide regressions in the new wait** — `rdd/bats/tests/
 
 Fix: drop `try` and its comment at both sites.
 
-**Outcome:** Fixed in `3bf616beb`. Both `try` wrappers and their helper are gone.
+**Outcome:** Fixed in `aaa3b086d`. Both `try` wrappers and their helper are gone.
 
 S4. **The probe error ends in `: ` when ssh prints nothing** — `rdd/cmd/rdd/limavm_shell.go:142-144` [Gemini 3.5 Flash]
 
@@ -434,7 +434,7 @@ When ssh exits without output, as when the deadline kills the probe, the error e
 
 Fix: add the separator only when the output is non-empty.
 
-**Outcome:** Fixed in `3bf616beb` as suggested. Two older sites with the same pattern, outside this branch, are tracked separately.
+**Outcome:** Fixed in `aaa3b086d` as suggested. Two older sites with the same pattern, outside this branch, are tracked separately.
 
 ---
 
@@ -469,7 +469,7 @@ Fix: add the separator only when the output is non-empty.
 
 `cmd_lima.md:63` said the command "does not work for the App's VM". It works on a running App VM and only refuses to start a stopped one [Gemini 3.5 Flash]. I1's patch rewrites the paragraph. The `Long` help text already says the command does not start the App's VM, and it stays correct.
 
-**Outcome:** Fixed in `3bf616beb`. The section now also states the readiness rules and what `--wait=false` does.
+**Outcome:** Fixed in `aaa3b086d`. The section now also states the readiness rules and what `--wait=false` does.
 
 ---
 
@@ -1231,7 +1231,7 @@ Single commit `f662b2427` ("Start the VM and wait for ssh in limavm shell"). The
 | | |
 |---|---|
 | **Addressed** | 2026-11-30 |
-| **Commit** | `3bf616beb Start the VM and wait for ssh in limavm shell` |
+| **Commit** | `aaa3b086d Start the VM and wait for ssh in limavm shell` |
 
 | # | Finding | Action | Reason |
 |---|---------|--------|--------|
