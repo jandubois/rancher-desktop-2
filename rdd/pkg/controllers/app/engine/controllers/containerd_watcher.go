@@ -296,6 +296,12 @@ func (w *containerdWatcher) pullImage(_ context.Context, _ string, _ func(start,
 	return errors.New("image pulls are not supported with the containerd engine")
 }
 
+// createContainer is not wired for containerd yet; a ContainerCreateRequest
+// fails with this error.
+func (w *containerdWatcher) createContainer(_ context.Context, _ *containersv1alpha1.ContainerCreateRequestSpec) (string, error) {
+	return "", errors.New("creating containers is not supported with the containerd engine")
+}
+
 // deleteVolume returns nil, because containerd has no native volume concept.
 func (w *containerdWatcher) deleteVolume(_ context.Context, _ *containersv1alpha1.Volume) error {
 	return nil

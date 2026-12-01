@@ -86,6 +86,50 @@ patch_resource() {
     rdd ctl patch "${resource_type}" "${name}" -n "${RDD_NAMESPACE}" --type='merge' -p="${patch}"
 }
 
+# Apply a ContainerCreateRequest named <name>. Its spec comes on stdin,
+# indented by two spaces.
+apply_container_create_request() { # <name>
+    local spec
+    spec=$(cat)
+    rdd ctl apply -f - <<EOF
+apiVersion: containers.rancherdesktop.io/v1alpha1
+kind: ContainerCreateRequest
+metadata:
+  name: $1
+  namespace: ${RDD_NAMESPACE}
+spec:
+${spec}
+EOF
+}
+
+# Print the status, reason and message of the Failed condition of the
+# ContainerCreateRequest <name>. Settled's reason is Errored for every
+# failure, so the Failed condition is the one that says what went wrong.
+container_create_failed_condition() { # <name>
+    rdd ctl get containercreaterequest "$1" --namespace="${RDD_NAMESPACE}" \
+        --output=jsonpath='{range .status.conditions[?(@.type=="Failed")]}{.status} {.reason}: {.message}{end}'
+}
+
+# Wait until the ContainerCreateRequest <name> succeeds, and set CONTAINER_ID
+# to the ID of the container it created. The suite's local_teardown removes
+# the container.
+wait_for_container_created() { # <name>
+    wait_for_resource_condition ContainerCreateRequest "$1" Settled status True
+    run -0 container_create_failed_condition "$1"
+    assert_output --regexp '^False Succeeded: '
+    assert_resource_status ContainerCreateRequest "$1" 'conditions[?(@.type=="Settled")].reason' ContainerCreated
+    run -0 get_resource_status ContainerCreateRequest "$1" name
+    assert_output
+    CONTAINER_ID=${output}
+}
+
+# Wait until the ContainerCreateRequest <name> fails with <reason>.
+wait_for_container_create_failed() { # <name> <reason>
+    wait_for_resource_condition ContainerCreateRequest "$1" Settled status True
+    run -0 container_create_failed_condition "$1"
+    assert_output --regexp "^True $2: "
+}
+
 setup_rdd_control_plane() {
     local controllers=${1:-"*"}
 
