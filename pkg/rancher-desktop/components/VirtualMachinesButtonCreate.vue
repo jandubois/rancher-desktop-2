@@ -26,7 +26,8 @@ const gigaScale = 2 ** 30;
 /**
  * The Virtual Machines page's header button. It opens the Create VM dialog
  * with what the form needs from the rdd store, and creates the VM that the
- * dialog returns. The page watches the resources that it reads.
+ * dialog returns. The Virtual Machines page watches the resources that this
+ * button reads.
  */
 export default defineComponent({
   name: 'virtual-machines-button-create',
