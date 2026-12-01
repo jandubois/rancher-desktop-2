@@ -5,7 +5,7 @@ import { ActionContext } from '@pkg/store/ts-helpers';
 import mockModules from '@pkg/utils/testUtils/mockModules';
 
 import type { state as StateFunc } from '../container-engine';
-import type { HttpLibrary } from '@rdd-client';
+import type { HttpLibrary, RequestContext } from '@rdd-client';
 
 type State = ReturnType<typeof StateFunc>;
 
@@ -192,6 +192,166 @@ describe('container-engine store', () => {
           constructor: ApiException, code: 500, body: '',
         }),
         source,
+      });
+    });
+  });
+  describe('actions.containerCreate', () => {
+    const requestPath = '/apis/containers.rancherdesktop.io/v1alpha1/namespaces/rancher-desktop/containercreaterequests';
+    const spec = { image: 'busybox', name: 'hair-space' };
+
+    /** A ContainerCreateRequest as rdd returns it, with the given conditions. */
+    function createRequest(conditions: object[] = []) {
+      return {
+        kind:     'ContainerCreateRequest',
+        metadata: { name: 'create-thin', namespace: 'rancher-desktop' },
+        spec,
+        status:   { name: '', conditions },
+      };
+    }
+
+    function condition(type: string, status: string, reason: string, message = '') {
+      return {
+        type, status, reason, message, lastTransitionTime: new Date().toISOString(),
+      };
+    }
+
+    /**
+     * Run the action against a real API client whose HTTP transport answers
+     * the create with `created`, and each later read with the next entry of
+     * `reads` (repeating the last one).
+     */
+    async function containerCreate(created: [number, object], reads: [number, object][] = []) {
+      const commit = jest.fn();
+      const requests: RequestContext[] = [];
+      const respond = ([status, body]: [number, object]) => {
+        const text = JSON.stringify(body);
+
+        return of(new ResponseContext(status, { 'content-type': 'application/json' }, {
+          text:   () => Promise.resolve(text),
+          binary: () => Promise.resolve(new Blob([text])),
+        }));
+      };
+      const httpApi: HttpLibrary = {
+        send: (request) => {
+          requests.push(request);
+          if (requests.length === 1) {
+            return respond(created);
+          }
+          return respond(reads[Math.min(requests.length - 2, reads.length - 1)]);
+        },
+      };
+      const apiConfig = createConfiguration({ baseServer: new ServerConfiguration('http://example.test', {}), httpApi });
+      const config = { makeApiClient: (Api: any) => new Api(apiConfig) };
+      const context = { commit, rootState: { 'rdd-connection': { config } } } as unknown as actionContextType;
+
+      await (realActions.containerCreate as any)(context, { spec });
+
+      return { commit, requests };
+    }
+
+    beforeEach(() => {
+      jest.useFakeTimers();
+    });
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    it('should create the request in the rancher-desktop namespace', async() => {
+      const { requests } = await containerCreate([201, createRequest()], [[200, createRequest()]]);
+
+      expect(requests).toHaveLength(1);
+      expect(requests[0].getHttpMethod()).toBe('POST');
+      expect(new URL(requests[0].getUrl()).pathname).toBe(requestPath);
+      expect(JSON.parse(requests[0].getBody() as string)).toEqual({
+        apiVersion: 'containers.rancherdesktop.io/v1alpha1',
+        kind:       'ContainerCreateRequest',
+        metadata:   { namespace: 'rancher-desktop', generateName: 'create-' },
+        spec,
+      });
+    });
+
+    it('should report a rejected request and not poll', async() => {
+      const { commit, requests } = await containerCreate(
+        [422, { kind: 'Status', status: 'Failure', reason: 'Invalid', code: 422 }]);
+
+      expect(commit).toHaveBeenCalledWith('SET_ERROR', {
+        error:  expect.objectContaining({ constructor: ApiException, code: 422 }),
+        source: 'containers',
+      });
+      await jest.advanceTimersByTimeAsync(5_000);
+      expect(requests).toHaveLength(1);
+    });
+
+    it('should poll until a successful create settles', async() => {
+      const { commit, requests } = await containerCreate([201, createRequest()], [
+        [200, createRequest([condition('Settled', 'False', 'Creating')])],
+        [200, createRequest([condition('Settled', 'True', 'Settled'), condition('Failed', 'False', 'Succeeded')])],
+      ]);
+
+      await jest.advanceTimersByTimeAsync(5_000);
+      expect(requests).toHaveLength(3);
+      expect(requests[1].getHttpMethod()).toBe('GET');
+      expect(new URL(requests[1].getUrl()).pathname).toBe(`${ requestPath }/create-thin`);
+      expect(commit).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['message', 'pull access denied', 'pull access denied'],
+      ['reason when the message is empty', '', 'ImagePullFailed'],
+    ])('should report a failed create with its %s', async(_, message, expected) => {
+      const { commit, requests } = await containerCreate([201, createRequest()], [
+        [200, createRequest([condition('Settled', 'True', 'Settled'), condition('Failed', 'True', 'ImagePullFailed', message)])],
+      ]);
+
+      await jest.advanceTimersByTimeAsync(5_000);
+      expect(requests).toHaveLength(2);
+      expect(commit).toHaveBeenCalledWith('SET_ERROR', { error: new Error(expected), source: 'containers' });
+    });
+
+    it('should stop polling silently when the request is gone', async() => {
+      const { commit, requests } = await containerCreate([201, createRequest()], [
+        [404, { kind: 'Status', status: 'Failure', reason: 'NotFound', code: 404 }],
+      ]);
+
+      await jest.advanceTimersByTimeAsync(5_000);
+      expect(requests).toHaveLength(2);
+      expect(commit).not.toHaveBeenCalled();
+    });
+
+    it('should keep polling through read errors', async() => {
+      const { commit, requests } = await containerCreate([201, createRequest()], [
+        [500, { kind: 'Status', status: 'Failure', code: 500 }],
+        [200, createRequest([condition('Settled', 'True', 'Settled'), condition('Failed', 'False', 'Succeeded')])],
+      ]);
+
+      await jest.advanceTimersByTimeAsync(5_000);
+      expect(requests).toHaveLength(3);
+      expect(commit).not.toHaveBeenCalled();
+    });
+
+    it('should stop polling after 30 minutes', async() => {
+      const { commit, requests } = await containerCreate([201, createRequest()], [
+        [200, createRequest([condition('Settled', 'False', 'Creating')])],
+      ]);
+
+      await jest.advanceTimersByTimeAsync(30 * 60 * 1_000);
+      const polls = requests.length;
+      expect(polls).toBeGreaterThan(1_000);
+      await jest.advanceTimersByTimeAsync(60 * 1_000);
+      expect(requests).toHaveLength(polls);
+      expect(commit).not.toHaveBeenCalled();
+    });
+
+    it('should report the last read error after 30 minutes of failed reads', async() => {
+      const { commit } = await containerCreate([201, createRequest()], [
+        [500, { kind: 'Status', status: 'Failure', code: 500 }],
+      ]);
+
+      await jest.advanceTimersByTimeAsync(31 * 60 * 1_000);
+      expect(commit).toHaveBeenCalledTimes(1);
+      expect(commit).toHaveBeenCalledWith('SET_ERROR', {
+        error:  expect.objectContaining({ constructor: ApiException, code: 500 }),
+        source: 'containers',
       });
     });
   });
