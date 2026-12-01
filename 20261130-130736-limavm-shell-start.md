@@ -21,6 +21,12 @@ The commit makes `rdd limavm shell` start a stopped VM and wait until ssh answer
 
 ---
 
+## Code Changed Since This Review
+
+The branch commit was amended after this review, from `f662b2427` to `3bf616beb`. Line numbers cited in `limavm_shell.go`, `load.bash`, `limavm-running.bats` and `cmd_lima.md` no longer match the branch; the links still point at the review SHA.
+
+---
+
 ## Critical Issues
 
 None.
@@ -205,6 +211,8 @@ index 8fdc7837c..71e589998 100644
  - `--timeout` (default `5m`): Maximum time for starting and waiting together. A value of `0` waits indefinitely. If the deadline expires, `rdd` exits with code 4.
 ```
 
+**Outcome:** Fixed in `3bf616beb`, beyond the patch. The shell starts the VM only when `spec.running` is false, then waits until the VM is ready for ssh, not for `Running`. Ready means that no restart is pending, `Running` is not `Unknown`, and on a Linux guest that `/run/lima-ssh-ready` exists and no reboot is scheduled. A bare ssh connection was not enough, because a Lima boot script can end the session the command runs in. A timeout still exits 4, and `--wait=false` runs the command right away. The patch's `app.bats` test is in, plus two restart tests in `limavm-running.bats` and a unit test.
+
 I2. **Guest-metrics capture now boots every stopped VM** — `rdd/bats/helpers/load.bash:115-119` [Claude Opus 5.5]
 
 ```bash
@@ -369,6 +377,8 @@ index 2a57a8a06..58ac2f0f8 100644
          --output=jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}' 2>/dev/null || true)
 ```
 
+**Outcome:** Fixed in `3bf616beb`, differently from the patch. The shell always starts a stopped VM, whatever `--wait` says, and `capture_guest_metrics` shells only into VMs whose `spec.running` is true, with `--wait=false`. The `--wait=false` test moved to `limavm-cli.bats`, where it checks that the shell starts the VM.
+
 ---
 
 ## Suggestions
@@ -385,6 +395,8 @@ S1. **A deadline during the start step's API calls exits 1, not 4** — `rdd/cmd
 
 Fix: return `cliexit.Classify(err)`.
 
+**Outcome:** Fixed in `3bf616beb` as suggested.
+
 S2. **The ssh wait is silent and retries errors that cannot clear** — `rdd/cmd/rdd/limavm_shell.go:123` [Claude Opus 5.5, Gemini 3.5 Flash]
 
 ```go
@@ -394,6 +406,8 @@ S2. **The ssh wait is silent and retries errors that cannot clear** — `rdd/cmd
 `limaVMShellAction` forces `logrus.InfoLevel` at line 55, after the root command has applied `--log-level`, so this new debug line never prints. Line 55 predates this commit. The loop also retries errors that a retry cannot fix, such as `instance has configuration errors` from `guestexec.Inspect`. So the user waits out the whole `--timeout`, five minutes by default, without any output, and then gets exit code 4. The final error does include the last attempt's error.
 
 Fix: log one Info line after the first failed probe, and keep the user's log level instead of forcing Info. Optionally, return at once on `Inspect` configuration errors.
+
+**Outcome:** Fixed in `3bf616beb`. The first failed probe logs an Info line with its reason, and later ones log at Debug. The forced Info level predates the branch and is tracked separately; configuration errors still retry until the timeout.
 
 S3. **`try` wrappers now hide regressions in the new wait** — `rdd/bats/tests/33-lima-controllers/limavm-running.bats:169-170` [Claude Opus 5.5]
 
@@ -405,6 +419,8 @@ S3. **`try` wrappers now hide regressions in the new wait** — `rdd/bats/tests/
 `rdd limavm shell` now probes ssh itself, so this retry works around a lag that the command already handles. It would also hide a broken probe loop, since the test passes on any later attempt. Without the wrapper, the test checks the wait right after `Running=True` on a freshly booted VM. The new tests don't cover that case. The same applies at lines 538-539.
 
 Fix: drop `try` and its comment at both sites.
+
+**Outcome:** Fixed in `3bf616beb`. Both `try` wrappers and their helper are gone.
 
 S4. **The probe error ends in `: ` when ssh prints nothing** — `rdd/cmd/rdd/limavm_shell.go:142-144` [Gemini 3.5 Flash]
 
@@ -418,6 +434,8 @@ When ssh exits without output, as when the deadline kills the probe, the error e
 
 Fix: add the separator only when the output is non-empty.
 
+**Outcome:** Fixed in `3bf616beb` as suggested. Two older sites with the same pattern, outside this branch, are tracked separately.
+
 ---
 
 ## Design Observations
@@ -425,6 +443,8 @@ Fix: add the separator only when the output is non-empty.
 ### Concerns
 
 - (future) `--wait` repeats setup work. At the merge-base, the command set up a client once (`getKubeClient`, which runs `ensureServiceRunning`), looked up the LimaVM, read Lima's store and ran ssh, and `--wait=false` still takes that path. With `--wait`, `limaVMWaitForSSH` does its own client setup and lookup first, so a call to an already-running VM costs a second setup and lookup and an extra ssh round trip. Starting a VM adds a third setup and lookup inside `limaVMSetRunningAction`. Every probe iteration also re-reads the instance from Lima's store. [Claude Opus 5.5, Gemini 3.5 Flash]
+
+**Outcome:** Declined. The repeated setup is local API calls made before an ssh connection, and it changes no behaviour.
 
 ### Strengths
 
@@ -441,11 +461,15 @@ Fix: add the separator only when the output is non-empty.
 - Not covered: the probe loop's own timeout at line 126. Reaching it needs a VM that Lima reports running while ssh stays unreachable, and the existing fixtures don't provide one.
 - Run for this report: build, vet, the `cmd/rdd` and `guestexec` unit tests, and lint at the review SHA, all passing. Both reproducers failed at the review SHA and passed with the patches. With both patches applied, `app.bats` (57 tests), `limavm-cli.bats` (16) and `limavm-running.bats` (47, two skipped) passed, and the new `app.bats` test failed without the Go change. Fork CI on `f662b2427`: UI E2E 46502657296 passed, and BATS 46502657067 passed all 15 jobs.
 
+**Outcome:** The required `app.bats` test is in, and S3's wrappers are gone. The I2 capture path and the probe loop's own timeout stay untested. The helper is opt-in for developers and no workflow enables it, and the timeout needs a fixture VM with ssh unreachable.
+
 ---
 
 ## Documentation Assessment
 
 `cmd_lima.md:63` said the command "does not work for the App's VM". It works on a running App VM and only refuses to start a stopped one [Gemini 3.5 Flash]. I1's patch rewrites the paragraph. The `Long` help text already says the command does not start the App's VM, and it stays correct.
+
+**Outcome:** Fixed in `3bf616beb`. The section now also states the readiness rules and what `--wait=false` does.
 
 ---
 
@@ -1201,3 +1225,25 @@ Single commit `f662b2427` ("Start the VM and wait for ssh in limavm shell"). The
 - I1 reproduced via `.scratch/app_vm_test.go` confirming that `LimaVM` with `Spec.Running: true` and `Running: False` is rejected as stopped when owned by `App`.
 - I2 reproduced via `.scratch/loglevel_test.go` confirming that unconditional `logrus.SetLevel(logrus.InfoLevel)` silences `logrus.Debugf` under `--debug`.
 - Temporary probe files in `.scratch/` removed after test execution.
+
+## Resolution
+
+| | |
+|---|---|
+| **Addressed** | 2026-11-30 |
+| **Commit** | `3bf616beb Start the VM and wait for ssh in limavm shell` |
+
+| # | Finding | Action | Reason |
+|---|---------|--------|--------|
+| 1 | Important #1: The App's VM is refused while it boots | Fixed | |
+| 2 | Important #2: Guest-metrics capture now boots every stopped VM | Fixed | |
+| 3 | Suggestion #1: A deadline during the start step's API calls exits 1, not 4 | Fixed | |
+| 4 | Suggestion #2: The ssh wait is silent and retries errors that cannot clear | Fixed | |
+| 5 | Suggestion #3: `try` wrappers now hide regressions in the new wait | Fixed | |
+| 6 | Suggestion #4: The probe error ends in `: ` when ssh prints nothing | Fixed | |
+| 7 | Testing Gap #1: Required test for the App's VM while it boots | Test written | |
+| 8 | Testing Gap #2: I2's test exists only in the reproducer | Skipped | The helper is opt-in for developers, and no workflow enables it |
+| 9 | Testing Gap #3: Optional test without the `try` wrappers | Fixed | |
+| 10 | Testing Gap #4: The probe loop's own timeout is not covered | Skipped | Needs a fixture VM with ssh unreachable; an overlay probe confirmed the exit-4 mapping |
+| 11 | Documentation Gap #1: `cmd_lima.md` said the command does not work for the App's VM | Documentation updated | |
+| 12 | Design Concern #1: `--wait` repeats setup work | Skipped | The repeated setup is local API calls made before an ssh connection, and it changes no behaviour |

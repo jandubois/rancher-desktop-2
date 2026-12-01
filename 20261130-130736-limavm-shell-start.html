@@ -242,6 +242,12 @@ details.fold .code-file-header { margin-top: 0; border-radius: 0; }
     <p>The commit makes <code>rdd limavm shell</code> start a stopped VM and wait until ssh answers, with <code>--wait</code> and <code>--timeout</code> flags. The approach is sound, and the no-op ssh probe avoids running the caller&#39;s command twice. Two defects need fixing before merge. The command refuses the App&#39;s VM while it boots and tells the user to run <code>rdd start</code>, which they already did (I1). And the opt-in guest-metrics teardown now boots every stopped VM it inspects (I2).</p>
     </div>
     <hr>
+    <h2 id="code-changed-since-this-review">Code Changed Since This Review <a href="#code-changed-since-this-review" class="pilcrow">&#182;</a></h2>
+
+    <div class="card card-neutral">
+    <p>The branch commit was amended after this review, from <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/f662b2427"><code>f662b2427</code></a> to <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/3bf616beb"><code>3bf616beb</code></a>. Line numbers cited in <code>limavm_shell.go</code>, <code>load.bash</code>, <code>limavm-running.bats</code> and <code>cmd_lima.md</code> no longer match the branch; the links still point at the review SHA.</p>
+    </div>
+    <hr>
     <h2 id="critical-issues" class="section-critical">Critical Issues <a href="#critical-issues" class="pilcrow">&#182;</a></h2>
 
     <div class="card card-critical">
@@ -445,6 +451,7 @@ index 8fdc7837c..71e589998 100644
  - `--wait` (default `true`): Start the instance if needed and wait for ssh before running `CMD`. With `--wait=false`, `rdd` fails if the instance is not already running.
  - `--timeout` (default `5m`): Maximum time for starting and waiting together. A value of `0` waits indefinitely. If the deadline expires, `rdd` exits with code 4.</code></pre>
       </details>
+    <p><strong>Outcome:</strong> Fixed in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/3bf616beb"><code>3bf616beb</code></a>, beyond the patch. The shell starts the VM only when <code>spec.running</code> is false, then waits until the VM is ready for ssh, not for <code>Running</code>. Ready means that no restart is pending, <code>Running</code> is not <code>Unknown</code>, and on a Linux guest that <code>/run/lima-ssh-ready</code> exists and no reboot is scheduled. A bare ssh connection was not enough, because a Lima boot script can end the session the command runs in. A timeout still exits 4, and <code>--wait=false</code> runs the command right away. The patch&#39;s <code>app.bats</code> test is in, plus two restart tests in <code>limavm-running.bats</code> and a unit test.</p>
     </div>
     <div class="card card-important" data-file="rdd/bats/helpers/load.bash">
       <div class="finding-title" id="I2">
@@ -614,6 +621,7 @@ index 2a57a8a06..58ac2f0f8 100644
      done &lt; &lt;(rdd ctl get limavms --all-namespaces \
          --output=jsonpath=&#39;{range .items[*]}{.metadata.name}{&quot;\n&quot;}{end}&#39; 2&gt;/dev/null || true)</code></pre>
       </details>
+    <p><strong>Outcome:</strong> Fixed in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/3bf616beb"><code>3bf616beb</code></a>, differently from the patch. The shell always starts a stopped VM, whatever <code>--wait</code> says, and <code>capture_guest_metrics</code> shells only into VMs whose <code>spec.running</code> is true, with <code>--wait=false</code>. The <code>--wait=false</code> test moved to <code>limavm-cli.bats</code>, where it checks that the shell starts the VM.</p>
     </div>
     <hr>
     <h2 id="suggestions" class="section-suggestion">Suggestions <a href="#suggestions" class="pilcrow">&#182;</a></h2>
@@ -638,6 +646,7 @@ index 2a57a8a06..58ac2f0f8 100644
 		if lastErr = limaVMProbeSSH(waitCtx, name); lastErr == nil {</code></pre>
     <p><code>limaVMSetRunningAction</code> now runs its lookup and patch under <code>waitCtx</code> and returns their errors unclassified. A deadline that expires during those calls exits 1, though <code>cmd_lima.md</code> promises 4. Only the lookup and the patch return unclassified errors, and both are short, so a realistic <code>--timeout</code> almost always expires in the watch or the probe loop, which classify their errors. Codex&#39;s extracted-function probe, re-run for this report, shows exit code 1 for that case.</p>
     <p>Fix: return <code>cliexit.Classify(err)</code>.</p>
+    <p><strong>Outcome:</strong> Fixed in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/3bf616beb"><code>3bf616beb</code></a> as suggested.</p>
     </div>
     <div class="card card-suggestion" data-file="rdd/cmd/rdd/limavm_shell.go">
       <div class="finding-title" id="S2">
@@ -669,6 +678,7 @@ func limaVMShellAction(cmd *cobra.Command, args []string) error {
 	}
 	workDir, err := cmd.Flags().GetString(&quot;workdir&quot;)</code></pre>
     <p>Fix: log one Info line after the first failed probe, and keep the user&#39;s log level instead of forcing Info. Optionally, return at once on <code>Inspect</code> configuration errors.</p>
+    <p><strong>Outcome:</strong> Fixed in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/3bf616beb"><code>3bf616beb</code></a>. The first failed probe logs an Info line with its reason, and later ones log at Debug. The forced Info level predates the branch and is tracked separately; configuration errors still retry until the timeout.</p>
     </div>
     <div class="card card-suggestion" data-file="rdd/bats/tests/33-lima-controllers/limavm-running.bats">
       <div class="finding-title" id="S3">
@@ -702,6 +712,7 @@ func limaVMShellAction(cmd *cobra.Command, args []string) error {
     rdd ctl patch limavm &quot;${VM_NAME}&quot; --namespace &quot;${NAMESPACE}&quot; \
         --type=merge --patch &#39;{&quot;spec&quot;:{&quot;running&quot;:false}}&#39;</code></pre>
     <p>Fix: drop <code>try</code> and its comment at both sites.</p>
+    <p><strong>Outcome:</strong> Fixed in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/3bf616beb"><code>3bf616beb</code></a>. Both <code>try</code> wrappers and their helper are gone.</p>
     </div>
     <div class="card card-suggestion" data-file="rdd/cmd/rdd/limavm_shell.go">
       <div class="finding-title" id="S4">
@@ -723,6 +734,7 @@ func limaVMShellAction(cmd *cobra.Command, args []string) error {
 // LIMA_HOME for the Lima library first.</code></pre>
     <p>When ssh exits without output, as when the deadline kills the probe, the error ends in <code>: </code>, and the final timeout message ends in <code>(last attempt: &lt;error&gt;: )</code>.</p>
     <p>Fix: add the separator only when the output is non-empty.</p>
+    <p><strong>Outcome:</strong> Fixed in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/3bf616beb"><code>3bf616beb</code></a> as suggested. Two older sites with the same pattern, outside this branch, are tracked separately.</p>
     </div>
     <hr>
     <h2 id="design-observations" class="section-design">Design Observations <a href="#design-observations" class="pilcrow">&#182;</a></h2>
@@ -732,6 +744,7 @@ func limaVMShellAction(cmd *cobra.Command, args []string) error {
     <ul>
       <li>(future) <code>--wait</code> repeats setup work. At the merge-base, the command set up a client once (<code>getKubeClient</code>, which runs <code>ensureServiceRunning</code>), looked up the LimaVM, read Lima&#39;s store and ran ssh, and <code>--wait=false</code> still takes that path. With <code>--wait</code>, <code>limaVMWaitForSSH</code> does its own client setup and lookup first, so a call to an already-running VM costs a second setup and lookup and an extra ssh round trip. Starting a VM adds a third setup and lookup inside <code>limaVMSetRunningAction</code>. Every probe iteration also re-reads the instance from Lima&#39;s store. <span class="pill pill-claude">Claude Opus 5.5</span> <span class="pill pill-gemini">Gemini 3.5 Flash</span></li>
     </ul>
+    <p><strong>Outcome:</strong> Declined. The repeated setup is local API calls made before an ssh connection, and it changes no behaviour.</p>
     <h3 id="strengths">Strengths <a href="#strengths" class="pilcrow">&#182;</a></h3>
     <ul>
       <li>The no-op probe avoids running the caller&#39;s command twice when ssh exits 255, and it leaves the caller&#39;s stdin unread. <span class="pill pill-claude">Claude Opus 5.5</span> <span class="pill pill-codex">Codex GPT 6 Astra</span> <span class="pill pill-gemini">Gemini 3.1 Pro</span> <span class="pill pill-gemini">Gemini 3.5 Flash</span></li>
@@ -749,12 +762,14 @@ func limaVMShellAction(cmd *cobra.Command, args []string) error {
       <li>Not covered: the probe loop&#39;s own timeout at line 126. Reaching it needs a VM that Lima reports running while ssh stays unreachable, and the existing fixtures don&#39;t provide one.</li>
       <li>Run for this report: build, vet, the <code>cmd/rdd</code> and <code>guestexec</code> unit tests, and lint at the review SHA, all passing. Both reproducers failed at the review SHA and passed with the patches. With both patches applied, <code>app.bats</code> (57 tests), <code>limavm-cli.bats</code> (16) and <code>limavm-running.bats</code> (47, two skipped) passed, and the new <code>app.bats</code> test failed without the Go change. Fork CI on <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/f662b2427"><code>f662b2427</code></a>: UI E2E 46502657296 passed, and BATS 46502657067 passed all 15 jobs.</li>
     </ul>
+    <p><strong>Outcome:</strong> The required <code>app.bats</code> test is in, and S3&#39;s wrappers are gone. The I2 capture path and the probe loop&#39;s own timeout stay untested. The helper is opt-in for developers and no workflow enables it, and the timeout needs a fixture VM with ssh unreachable.</p>
     </div>
     <hr>
     <h2 id="documentation-assessment">Documentation Assessment <a href="#documentation-assessment" class="pilcrow">&#182;</a></h2>
 
     <div class="card card-neutral">
     <p><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/f662b24274cd708d3f7f4db173e19d16b2a42309/rdd/docs/design/cmd_lima.md#L63"><code>cmd_lima.md:63</code></a> said the command &quot;does not work for the App&#39;s VM&quot;. It works on a running App VM and only refuses to start a stopped one <span class="pill pill-gemini">Gemini 3.5 Flash</span>. I1&#39;s patch rewrites the paragraph. The <code>Long</code> help text already says the command does not start the App&#39;s VM, and it stays correct.</p>
+    <p><strong>Outcome:</strong> Fixed in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/3bf616beb"><code>3bf616beb</code></a>. The section now also states the readiness rules and what <code>--wait=false</code> does.</p>
     </div>
     <hr>
     <h2 id="acknowledged-limitations">Acknowledged Limitations <a href="#acknowledged-limitations" class="pilcrow">&#182;</a></h2>
