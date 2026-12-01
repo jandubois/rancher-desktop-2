@@ -20,6 +20,7 @@ import (
 	"k8s.io/apimachinery/pkg/api/resource"
 
 	"github.com/rancher-sandbox/rancher-desktop-daemon/pkg/capi/v1alpha1"
+	"github.com/rancher-sandbox/rancher-desktop-daemon/pkg/util/vmsize"
 )
 
 // BootstrapMarker is the guest file that the guard script creates after the
@@ -79,7 +80,7 @@ func LimaTemplate(spec v1alpha1.LimaMachineSpec, installScript []byte) ([]byte, 
 		VMType: new(limatype.VZ),
 		CPUs:   &cpus,
 		// Lima parses sizes with go-units, which takes a plain byte count.
-		Memory: new(strconv.FormatInt(memory.Value(), 10)),
+		Memory: new(strconv.FormatInt(vmsize.MemoryBytes(memory), 10)),
 		Containerd: limatype.Containerd{
 			System: new(false),
 			User:   new(false),

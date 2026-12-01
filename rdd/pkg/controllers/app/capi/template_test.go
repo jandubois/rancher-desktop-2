@@ -53,6 +53,8 @@ func TestLimaTemplateSizing(t *testing.T) {
 		// Lima's own default disk is 100GiB.
 		{"defaults", v1alpha1.LimaMachineSpec{}, 2, "3221225472", "100GiB"},
 		{"spec", v1alpha1.LimaMachineSpec{CPUs: 1, Memory: new(resource.MustParse("1Gi")), Disk: &disk}, 1, "1073741824", "107374182400"},
+		// VZ refuses a memory size that is not a whole number of MiB.
+		{"memory rounded up to MiB", v1alpha1.LimaMachineSpec{Memory: new(resource.MustParse("4G"))}, 2, "4000317440", "100GiB"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
