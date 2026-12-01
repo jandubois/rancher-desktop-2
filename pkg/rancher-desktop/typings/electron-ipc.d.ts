@@ -112,16 +112,20 @@ export interface IpcMainEvents {
  * invoke on the main process, i.e. ipcRenderer.invoke() -> ipcMain.handle()
  */
 export interface IpcMainInvokeEvents {
-  'get-locked-fields':   () => import('@pkg/config/settings').LockedSettingsType;
-  'settings-write':      (arg: RecursivePartial<import('@pkg/config/settings').Settings>) => void;
+  'get-locked-fields':       () => import('@pkg/config/settings').LockedSettingsType;
+  'settings-write':          (arg: RecursivePartial<import('@pkg/config/settings').Settings>) => void;
   /** `modal` attaches the box to the window that asked. */
-  'show-message-box':    (options: Electron.MessageBoxOptions, modal?: boolean) => Electron.MessageBoxReturnValue;
-  'show-message-box-rd': (options: Electron.MessageBoxOptions, modal?: boolean) => any;
+  'show-message-box':        (options: Electron.MessageBoxOptions, modal?: boolean) => Electron.MessageBoxReturnValue;
+  'show-message-box-rd':     (options: Electron.MessageBoxOptions, modal?: boolean) => any;
   /** Ask for a new VM's settings; undefined when the user cancels. */
-  'vm-create-dialog':    (options: import('@pkg/utils/vmCreateDialog').VMCreateDialogOptions) => import('@pkg/utils/vmCreateDialog').VMCreateDialogResult | undefined;
+  'vm-create-dialog':        (options: import('@pkg/utils/vmCreateDialog').VMCreateDialogOptions) => import('@pkg/utils/vmCreateDialog').VMCreateDialogResult | undefined;
+  /** Ask for a new container's settings; undefined when the user cancels. */
+  'container-create-dialog': (options: import('@pkg/utils/containerCreateDialog').ContainerCreateDialogOptions) => import('@pkg/utils/containerCreateDialog').ContainerCreateDialogResult | undefined;
+  /** Ask the user to pick a folder, starting at `defaultPath`; undefined when the user cancels. */
+  'dialog/pick-directory':   (defaultPath?: string) => string | undefined;
   /** Fetch the raw RSS XML of the Rancher Desktop blog. */
-  'get-blog-feed':       () => string;
-  'get-paths':           () => import('@pkg/utils/paths').Paths;
+  'get-blog-feed':           () => string;
+  'get-paths':               () => import('@pkg/utils/paths').Paths;
 
   // #region appearance
   /** Whether to draw native controls now, with the current accent color. */

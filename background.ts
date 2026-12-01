@@ -16,6 +16,7 @@ import setupNetworking from '@pkg/main/networking';
 import { isFirstRunNeeded } from '@pkg/main/rdd-ctl';
 import { followAppStatus } from '@pkg/main/steveLifecycle';
 import initializeTransientPreferences from '@pkg/main/transientPreferences';
+import type { ContainerCreateDialogResult } from '@pkg/utils/containerCreateDialog';
 import Logging, { clearLoggingDirectory } from '@pkg/utils/logging';
 import { fetchMacOsVersion, getMacOsVersion } from '@pkg/utils/osVersion';
 import paths, { pathKeys, Paths } from '@pkg/utils/paths';
@@ -424,8 +425,13 @@ ipcMainProxy.handle('show-message-box-rd', (_event, options: Electron.MessageBox
   return runDialog<any>(dialog, options, { response: options.cancelId });
 });
 
-ipcMainProxy.handle('vm-create-dialog', async(_event, options) => {
-  const existing = window.getWindow('VMCreateDialog');
+/**
+ * Open a form dialog and return the values that it sends with `dialog/close`,
+ * or undefined when the user cancels.  If the dialog is already open, focus it
+ * and return undefined.
+ */
+async function openFormDialog<T>(name: string, title: string, options: unknown): Promise<T | undefined> {
+  const existing = window.getWindow(name);
 
   if (existing) {
     existing.focus();
@@ -441,15 +447,33 @@ ipcMainProxy.handle('vm-create-dialog', async(_event, options) => {
   // window's child windows, so the sheet would take the clicks meant for the
   // dialog.
   const dialog = window.openDialog(
-    'VMCreateDialog',
+    name,
     {
       modal:  false,
       parent: window.getWindow('main') ?? undefined,
       frame:  true,
-      title:  t('virtualMachines.create.title'),
+      title,
     });
 
-  return runDialog<VMCreateDialogResult | undefined>(dialog, options, undefined);
+  return runDialog<T | undefined>(dialog, options, undefined);
+}
+
+ipcMainProxy.handle('vm-create-dialog', (_event, options) => {
+  return openFormDialog<VMCreateDialogResult>('VMCreateDialog', t('virtualMachines.create.title'), options);
+});
+
+ipcMainProxy.handle('container-create-dialog', (_event, options) => {
+  return openFormDialog<ContainerCreateDialogResult>('ContainerCreateDialog', t('containers.create.title'), options);
+});
+
+ipcMainProxy.handle('dialog/pick-directory', async(event, defaultPath) => {
+  const parent = Electron.BrowserWindow.fromWebContents(event.sender);
+  const dialogOptions: Electron.OpenDialogOptions = { properties: ['openDirectory'], defaultPath };
+  const { canceled, filePaths } = parent
+    ? await Electron.dialog.showOpenDialog(parent, dialogOptions)
+    : await Electron.dialog.showOpenDialog(dialogOptions);
+
+  return canceled ? undefined : filePaths[0];
 });
 
 ipcMainProxy.handle('get-locked-fields', () => ({}));

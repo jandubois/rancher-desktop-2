@@ -1,8 +1,7 @@
 <script lang="ts">
-import os from 'os';
-
 import { defineComponent } from 'vue';
 
+import DialogActions from '@pkg/components/DialogActions.vue';
 import RdInput from '@pkg/components/RdInput.vue';
 import RdSelect from '@pkg/components/RdSelect.vue';
 import ShowAllSelect from '@pkg/components/ShowAllSelect.vue';
@@ -22,7 +21,7 @@ const NEW_NAMESPACE = ':new';
 export default defineComponent({
   name:       'vm-create-dialog',
   components: {
-    Checkbox, RdFieldset, RdInput, RdSelect, ShowAllSelect, SystemPreferences,
+    Checkbox, DialogActions, RdFieldset, RdInput, RdSelect, ShowAllSelect, SystemPreferences,
   },
   layout: 'dialog',
 
@@ -144,9 +143,6 @@ export default defineComponent({
     cancel() {
       ipcRenderer.send('dialog/close');
     },
-    isDarwin() {
-      return os.platform().startsWith('darwin');
-    },
   },
 });
 </script>
@@ -249,10 +245,7 @@ export default defineComponent({
       :label="t('virtualMachines.create.running')"
       @update:value="running = $event"
     />
-    <div
-      class="actions"
-      :class="{ 'actions-reverse': isDarwin() }"
-    >
+    <dialog-actions>
       <button
         data-testid="vm-create-create"
         class="btn role-primary"
@@ -268,7 +261,7 @@ export default defineComponent({
       >
         {{ t('generic.cancel') }}
       </button>
-    </div>
+    </dialog-actions>
   </div>
 </template>
 
@@ -300,18 +293,5 @@ export default defineComponent({
   .error {
     color: var(--error);
     padding-top: 0.25rem;
-  }
-
-  .actions {
-    display: flex;
-    flex-direction: row;
-    justify-content: flex-end;
-    gap: 0.25rem;
-    padding-top: 1rem;
-  }
-
-  .actions-reverse {
-    justify-content: flex-start;
-    flex-direction: row-reverse;
   }
 </style>
