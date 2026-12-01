@@ -17,6 +17,10 @@
   --primary-active-text        : var(--accent-text);
   --primary-banner-bg          : color-mix(in srgb, var(--accent) 15%, transparent);
   --primary-light-bg           : color-mix(in srgb, var(--accent) 5%, transparent);
+
+  // macOS doesn't change a text field or pop-up button when the pointer is
+  // over it.
+  --input-hover-bg             : var(--input-bg);
 }
 
 :where(:root.native-controls) {
@@ -49,4 +53,82 @@
   min-height: 22px;
   line-height: 22px;
   font: 12px/22px system-ui;
+}
+
+// Single-line fields take macOS text-field metrics.  Like the .btn-sm rule,
+// these rules stay outside the :where, because inside it they would lose to
+// rules elsewhere.  _form.scss comes later in app.scss and would win a tie,
+// and several components set the height, width or padding of their fields in
+// scoped styles.
+$native-single-line-fields: "INPUT:not([type]), INPUT[type='text'], INPUT[type='password'], INPUT[type='number'], INPUT[type='date'], INPUT[type='email'], INPUT[type='search']:not(.vs__search), INPUT[type='tel'], INPUT[type='url'], SELECT";
+
+// Rancher's LabeledInput draws the border on an outer box, and the input inside
+// it has none.  The box takes the field's metrics only when it doesn't show a
+// label.  A box with its label inside keeps its height.
+$native-boxed-fields: ".unlabeled-input, .labeled-input:has(> INPUT.no-label)";
+$native-field-boxes: ".labeled-input, .unlabeled-input, .labeled-select, .unlabeled-select";
+
+:root.native-controls {
+  :is(#{$native-single-line-fields}):not(:is(#{$native-field-boxes}) *),
+  :is(#{$native-boxed-fields}) {
+    // macOS draws a text field's border outside its frame, so a field with a
+    // 24px frame is 26px tall on screen.  A pop-up button draws within its
+    // frame, so a select is 24px tall.
+    height: 26px;
+    min-height: 0;
+    padding: 0 6px;
+    font: 13px system-ui;
+
+    &:is(SELECT) {
+      height: 24px;
+
+      // Keep room for the chevron from _form.scss.
+      padding-right: 2.25em;
+    }
+  }
+
+  // Number fields only hold short numbers, so they get a 60px frame.  Like the
+  // height, the width adds the border that macOS draws outside the frame.
+  INPUT[type='number']:not(:is(#{$native-field-boxes}) *) {
+    width: 62px;
+  }
+
+  :is(#{$native-boxed-fields}) {
+    display: flex;
+    align-items: center;
+
+    > INPUT.no-label {
+      height: 100%;
+      padding: 0;
+      font: inherit;
+    }
+  }
+
+  TEXTAREA:not(:is(#{$native-field-boxes}) *) {
+    font: 13px system-ui;
+  }
+
+  :is(#{$native-single-line-fields}, TEXTAREA):not(:is(#{$native-field-boxes}) *),
+  :is(#{$native-field-boxes}):not(.labeled-select, .unlabeled-select) {
+    border: 1px solid color-mix(in srgb, var(--body-text) 10%, transparent);
+    border-radius: 6px;
+
+    // The border above outranks the disabled and status colors in _form.scss,
+    // so set them again.
+    &.disabled, &[disabled], &.view {
+      border-color: var(--input-disabled-border);
+    }
+
+    &:not(.focused) {
+      &.success { border-color: var(--success); }
+      &.warning { border-color: var(--warning); }
+      &.error { border-color: var(--error); }
+    }
+
+    // A 3px accent ring outside the border replaces form-focus's 1px ring.
+    &:focus, &.focused {
+      outline: none;
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 50%, transparent);
+    }
+  }
 }
