@@ -27,6 +27,25 @@ describe('RdSlider', () => {
     input.dispatchEvent(new InputEvent('input'));
   }
 
+  it('gives a band a tooltip only when it has a tip', () => {
+    const wrapper = mount(RdSlider, {
+      props: {
+        value:       2,
+        min:         0,
+        max:         10,
+        marks:       [0, 10],
+        process:     () => [[50, 80, {}], [80, 100, {}]],
+        processTips: ['A tip'],
+      },
+      global: { plugins: [cleanTooltipDirective], directives: { tooltip: {} } },
+    });
+    const bands = wrapper.findAll('.vue-slider-process');
+
+    expect(bands).toHaveLength(2);
+    expect(bands[0].classes()).toContain('v-popper--has-tooltip');
+    expect(bands[1].classes()).not.toContain('v-popper--has-tooltip');
+  });
+
   it('shows the value again after a touch on the rail drops a typed value', () => {
     jest.useFakeTimers();
     const wrapper = mountSlider();
