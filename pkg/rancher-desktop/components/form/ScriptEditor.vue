@@ -2,6 +2,7 @@
 import { defaultKeymap, history, historyKeymap, indentLess, indentMore, toggleTabFocusMode } from '@codemirror/commands';
 import { HighlightStyle, StreamLanguage, getIndentUnit, indentUnit, syntaxHighlighting } from '@codemirror/language';
 import { shell } from '@codemirror/legacy-modes/mode/shell';
+import { yaml } from '@codemirror/legacy-modes/mode/yaml';
 import { Annotation, Compartment, EditorSelection, EditorState, Transaction, countColumn } from '@codemirror/state';
 import { EditorView, keymap, lineNumbers, type Command } from '@codemirror/view';
 import { tags } from '@lezer/highlight';
@@ -13,7 +14,9 @@ const props = withDefaults(defineProps<{
   modelValue: string;
   disabled?:  boolean;
   ariaLabel?: string;
-}>(), { disabled: false, ariaLabel: undefined });
+  /** The text's language; fixed for the editor's lifetime. */
+  language?:  'shell' | 'yaml';
+}>(), { disabled: false, ariaLabel: undefined, language: 'shell' });
 
 const emit = defineEmits<{
   'update:modelValue': [value: string];
@@ -60,10 +63,10 @@ const highlightStyle = HighlightStyle.define([
   { tag: [tags.number, tags.atom], color: 'var(--script-constant)' },
 ]);
 
-// Tab stops are every 4 columns, the indent size set in .editorconfig for
-// shell scripts. Tab characters already in a script line up with the same
-// stops.
-const tabWidth = 4;
+// Tab stops are every 4 columns for shell scripts and every 2 columns for
+// YAML, the indent sizes in .editorconfig for those files. Tab characters
+// already in the text line up with the same stops.
+const tabWidth = props.language === 'yaml' ? 2 : 4;
 
 /**
  * Inserts spaces from the cursor to the next tab stop. With text selected, it
@@ -118,7 +121,7 @@ onMounted(() => {
           ...defaultKeymap,
           ...historyKeymap,
         ]),
-        StreamLanguage.define(shell),
+        StreamLanguage.define(props.language === 'yaml' ? yaml : shell),
         syntaxHighlighting(highlightStyle),
         theme,
         editable.of(editableExtension(props.disabled)),
