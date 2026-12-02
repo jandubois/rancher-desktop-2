@@ -119,6 +119,12 @@ type LimaVMStatus struct {
 	// +optional
 	PortForwards []PortForward `json:"portForwards,omitempty"`
 
+	// shellSessionOpen is true while rdd has a shell session open in this
+	// instance, whether or not a client is attached to it. The LimaVM `shell`
+	// passthrough endpoint opens these sessions.
+	// +optional
+	ShellSessionOpen bool `json:"shellSessionOpen,omitempty"`
+
 	// cpus is the number of CPUs configured for the instance, after Lima
 	// fills in its defaults. Unset on WSL2, where Lima cannot set it per instance.
 	// +optional

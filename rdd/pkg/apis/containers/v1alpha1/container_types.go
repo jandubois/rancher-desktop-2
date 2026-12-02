@@ -244,6 +244,12 @@ type ContainerStatus struct {
 	//
 	// +optional
 	LastAction *ContainerLastAction `json:"lastAction,omitempty"`
+	// ShellSessionOpen is true while rdd has a shell session open in this
+	// container, whether or not a client is attached to it. The engine's
+	// `exec` passthrough endpoint opens these sessions.
+	//
+	// +optional
+	ShellSessionOpen bool `json:"shellSessionOpen,omitempty"`
 }
 
 // +kubebuilder:object:root=true
