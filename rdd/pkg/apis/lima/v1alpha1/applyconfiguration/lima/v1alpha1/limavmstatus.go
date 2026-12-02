@@ -45,6 +45,10 @@ type LimaVMStatusApplyConfiguration struct {
 	// portForwards lists the guest ports forwarded to the host, sorted by host
 	// port. It is empty while the instance is neither starting nor running.
 	PortForwards []PortForwardApplyConfiguration `json:"portForwards,omitempty"`
+	// shellSessionOpen is true while rdd has a shell session open in this
+	// instance, whether or not a client is attached to it. The LimaVM `shell`
+	// passthrough endpoint opens these sessions.
+	ShellSessionOpen *bool `json:"shellSessionOpen,omitempty"`
 	// cpus is the number of CPUs configured for the instance, after Lima
 	// fills in its defaults. Unset on WSL2, where Lima cannot set it per instance.
 	CPUs *int32 `json:"cpus,omitempty"`
@@ -118,6 +122,14 @@ func (b *LimaVMStatusApplyConfiguration) WithPortForwards(values ...*PortForward
 		}
 		b.PortForwards = append(b.PortForwards, *values[i])
 	}
+	return b
+}
+
+// WithShellSessionOpen sets the ShellSessionOpen field in the declarative configuration to the given value
+// and returns the receiver, so that objects can be built by chaining "With" function invocations.
+// If called multiple times, the ShellSessionOpen field is set to the value of the last call.
+func (b *LimaVMStatusApplyConfiguration) WithShellSessionOpen(value bool) *LimaVMStatusApplyConfiguration {
+	b.ShellSessionOpen = &value
 	return b
 }
 

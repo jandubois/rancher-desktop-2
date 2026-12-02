@@ -86,6 +86,9 @@ var schemaYAML = typed.YAMLObject(`types:
     - name: restartNeeded
       type:
         scalar: boolean
+    - name: shellSessionOpen
+      type:
+        scalar: boolean
     - name: templateConfigMap
       type:
         scalar: string
