@@ -9,14 +9,17 @@ import type { TransientPreferencesState } from '@pkg/types/transientPreferences'
 import type { Direction, RecursivePartial } from '@pkg/utils/typeUtils';
 
 /**
- * Whether windows draw native-looking form controls, with the system accent
- * color and the text color, black or white, that macOS draws on it (both
- * `#rrggbb`, or empty when `native` is false).
+ * Whether windows draw native-looking form controls, and in which colors.
+ * `accent` is the system accent color, and `accentText` is the text color,
+ * black or white, that macOS draws on it.  Both are `#rrggbb`.  `focusRing` is
+ * the keyboard focus ring color, `#rrggbbaa`.  The colors are empty when
+ * `native` is false.
  */
 export interface NativeControlsState {
   native:     boolean;
   accent:     string;
   accentText: string;
+  focusRing:  string;
 }
 
 /**
@@ -172,7 +175,8 @@ export interface IpcRendererEvents {
   // #region appearance
   /**
    * The native-controls state.  The main process sends it whenever a window
-   * reports the control style, and each window does that when it loads.
+   * reports the control style, and whenever light or dark mode changes.  Each
+   * window reports the control style when it loads.
    */
   'appearance/native-controls': (state: NativeControlsState) => void;
   // #endregion

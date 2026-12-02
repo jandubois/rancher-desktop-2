@@ -9,7 +9,9 @@ const { '@pkg/utils/ipcRenderer': { ipcRenderer } } = mockModules({
     ipcRenderer: {
       send:   jest.fn(),
       on:     jest.fn(),
-      invoke: jest.fn(() => Promise.resolve({ native: false, accent: '', accentText: '' })),
+      invoke: jest.fn(() => Promise.resolve({
+        native: false, accent: '', accentText: '', focusRing: '',
+      })),
     },
   },
 });
@@ -52,8 +54,12 @@ describe('appearance store', () => {
     const root = document.documentElement;
     const settle = () => new Promise(resolve => setTimeout(resolve));
     const invoke = ipcRenderer.invoke as jest.Mock<() => Promise<unknown>>;
-    const native = { native: true, accent: '#0a5fff', accentText: '#ffffff' };
-    const classic = { native: false, accent: '', accentText: '' };
+    const native = {
+      native: true, accent: '#0a5fff', accentText: '#ffffff', focusRing: '#0067f47f',
+    };
+    const classic = {
+      native: false, accent: '', accentText: '', focusRing: '',
+    };
 
     invoke.mockResolvedValue(native);
     createStore({ plugins: appearance.plugins as any });
@@ -81,14 +87,20 @@ describe('appearance store', () => {
   it('marks the document for native controls and clears the mark', () => {
     const root = document.createElement('html');
 
-    appearance.applyNativeControls(root, { native: true, accent: '#0a5fff', accentText: '#ffffff' });
+    appearance.applyNativeControls(root, {
+      native: true, accent: '#0a5fff', accentText: '#ffffff', focusRing: '#0067f47f',
+    });
     expect(root.classList.contains('native-controls')).toBe(true);
     expect(root.style.getPropertyValue('--accent')).toBe('#0a5fff');
     expect(root.style.getPropertyValue('--accent-text')).toBe('#ffffff');
+    expect(root.style.getPropertyValue('--focus-ring')).toBe('#0067f47f');
 
-    appearance.applyNativeControls(root, { native: false, accent: '', accentText: '' });
+    appearance.applyNativeControls(root, {
+      native: false, accent: '', accentText: '', focusRing: '',
+    });
     expect(root.classList.contains('native-controls')).toBe(false);
     expect(root.style.getPropertyValue('--accent')).toBe('');
     expect(root.style.getPropertyValue('--accent-text')).toBe('');
+    expect(root.style.getPropertyValue('--focus-ring')).toBe('');
   });
 });

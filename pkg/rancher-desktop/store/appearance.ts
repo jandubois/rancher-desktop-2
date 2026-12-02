@@ -11,16 +11,18 @@ export const mutations = {};
 /**
  * Mark the document for native-looking form controls, or clear the mark.
  * `_native-controls.scss` styles the controls from the `native-controls` class
- * and the `--accent` and `--accent-text` custom properties.
+ * and the `--accent`, `--accent-text` and `--focus-ring` custom properties.
  */
 export function applyNativeControls(root: HTMLElement, state: NativeControlsState) {
   root.classList.toggle('native-controls', state.native);
   if (state.native) {
     root.style.setProperty('--accent', state.accent);
     root.style.setProperty('--accent-text', state.accentText);
+    root.style.setProperty('--focus-ring', state.focusRing);
   } else {
     root.style.removeProperty('--accent');
     root.style.removeProperty('--accent-text');
+    root.style.removeProperty('--focus-ring');
   }
 }
 
