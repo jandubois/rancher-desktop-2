@@ -38,14 +38,13 @@
           v-if="serviceBeingEditedIs(row)"
           class="listen-port-div"
         >
-          <input
+          <rd-input
             v-focus
             type="number"
             :value="serviceBeingEdited.listenPort"
-            class="listen-port-input"
             @input="emitUpdatePort"
             @keyup.enter="emitUpdatePortForward"
-          >
+          />
         </div>
         <div v-else>
           <p class="listen-port-p">
@@ -102,6 +101,7 @@
 import { defineComponent } from 'vue';
 
 import Banner from '@pkg/components/Banner.vue';
+import RdInput from '@pkg/components/RdInput.vue';
 import SortableTable from '@pkg/components/SortableTable/index.vue';
 import Checkbox from '@pkg/components/form/Checkbox.vue';
 
@@ -110,12 +110,13 @@ import type { PropType } from 'vue';
 export default defineComponent({
   name:       'port-forwarding',
   components: {
-    SortableTable, Checkbox, Banner,
+    SortableTable, Checkbox, Banner, RdInput,
   },
   directives: {
     focus: {
+      // RdInput's root element is a container, so focus the field inside it.
       mounted(element) {
-        element.focus();
+        element.querySelector('input')?.focus();
       },
     },
   },
@@ -255,7 +256,13 @@ export default defineComponent({
     width: 6rem;
   }
 
-  .listen-port-input {
+  /* In native mode the field has a fixed width and a stepper beside it.
+     Together they are wider than 6rem, so remove the limit. */
+  :root.native-controls .listen-port-div {
+    width: auto;
+  }
+
+  .listen-port-div input {
     max-height: 30px;
     margin: 8px 0;
   }
