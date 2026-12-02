@@ -70,4 +70,11 @@ describe('TableViewControls', () => {
     expect(wrapper.find('[data-testid="table-views-query-problem"] img').exists()).toBe(false);
     expect(notice(wrapper)).toContain('&lt;img');
   });
+
+  it('labels the View button, which shows only its gear', () => {
+    const button = mountControls('').find('[data-testid="table-views-view-menu"]');
+
+    expect(button.attributes('aria-label')).toBe('Columns and grouping');
+    expect(button.text()).toBe('');
+  });
 });
