@@ -218,3 +218,27 @@ describe('SortableTable selection', () => {
     expect(selectedRowsOf(wrapper)).toEqual(rebuiltRows);
   });
 });
+
+describe('SortableTable bulk actions', () => {
+  it('runs the bulk handler once for the selection on an alternate-key click', async() => {
+    const bulk = jest.fn();
+    const single = jest.fn();
+    const rows = threeRows().map(item => ({
+      ...item,
+      availableActions: [{
+        label: 'Delete', action: 'deleteRow', bulkAction: 'deleteRows', enabled: true, bulkable: true,
+      }],
+      deleteRow:  single,
+      deleteRows: bulk,
+    }));
+    const wrapper = mountTable(rows);
+
+    await clickCell(wrapper, 0);
+    await clickCell(wrapper, 1, EXTENDS_SELECTION);
+    await wrapper.get('[data-testid="sortable-table-deleteRow"]').trigger('click', { ctrlKey: true, metaKey: true });
+
+    expect(bulk).toHaveBeenCalledTimes(1);
+    expect(bulk.mock.calls[0][0]).toEqual(rows.slice(0, 2));
+    expect(single).not.toHaveBeenCalled();
+  });
+});
