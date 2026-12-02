@@ -66,6 +66,7 @@ const columnNames = (wrapper: any) => wrapper.findComponent(SortableTable).vm.co
 describe('ViewTable', () => {
   beforeEach(() => {
     localStorage.clear();
+    sessionStorage.clear();
     jest.useFakeTimers();
   });
 
@@ -103,22 +104,108 @@ describe('ViewTable', () => {
     expect(wrapper.find('tr.no-results').exists()).toBe(false);
   });
 
-  it('brings hidden and reordered columns and the grouping back after a remount, without the query', async() => {
-    const first = mountTable();
+  it('brings the query, the sort, the page and the selection back after a remount', async() => {
+    const first = mountTable({ paging: true, rowsPerPage: 1 });
+    const table: any = first.findComponent(SortableTable).vm;
 
-    await changeView(first, {
-      columns: ['id', 'port', 'status'], columnOrder: ['id', 'port', 'status'], groupBy: 'status', query: 'nginx',
-    });
+    await changeView(first, { query: 'running' });
+    table.changeSort('image', true);
+    table.setPage(2);
+    await flushPromises();
+    table.update(table.pagedRows, []);
+    await flushPromises();
     first.unmount();
 
-    const second = mountTable();
+    const second = mountTable({ paging: true, rowsPerPage: 1 });
+    const restored: any = second.findComponent(SortableTable).vm;
+
+    await flushPromises();
+
+    expect(second.findComponent(TableViewControls).props('view').query).toBe('running');
+    expect(restored.sortBy).toBe('image');
+    expect(restored.descending).toBe(true);
+    expect(restored.page).toBe(2);
+    expect(restored.selectedRows.map((row: any) => row.id)).toStrictEqual(['web']);
+  });
+
+  it('brings the page and the selection back once rows arrive, less a row that is gone', async() => {
+    const rows = [...ROWS, { id: 'zoo', image: 'busybox', state: 'running', port: 1 }];
+    const first = mountTable({ rows, paging: true, rowsPerPage: 2 });
+    const table: any = first.findComponent(SortableTable).vm;
+
+    table.setPage(2);
+    await flushPromises();
+    table.update(table.pagedRows, []);
+    await flushPromises();
+    first.unmount();
+
+    const second = mountTable({ rows: [], paging: true, rowsPerPage: 2 });
+
+    await flushPromises();
+    await second.setProps({ rows: ROWS });
+    await flushPromises();
+
+    const restored: any = second.findComponent(SortableTable).vm;
+
+    expect(restored.page).toBe(2);
+    expect(restored.selectedRows.map((row: any) => row.id)).toStrictEqual(['web']);
+  });
+
+  it('starts fresh on every mount when rememberState is false', async() => {
+    const first = mountTable({ rememberState: false, paging: true, rowsPerPage: 1 });
+    const table: any = first.findComponent(SortableTable).vm;
+
+    await changeView(first, { query: 'running' });
+    table.changeSort('image', true);
+    table.setPage(2);
+    await flushPromises();
+    table.update(table.pagedRows, []);
+    await flushPromises();
+    first.unmount();
+    expect(sessionStorage.getItem('tableViews')).toBeNull();
+
+    const second = mountTable({ rememberState: false, paging: true, rowsPerPage: 1 });
+    const fresh: any = second.findComponent(SortableTable).vm;
+
+    await flushPromises();
+
+    expect(second.findComponent(TableViewControls).props('view').query).toBe('');
+    expect(fresh.sortBy).toBe('id');
+    expect(fresh.descending).toBe(false);
+    expect(fresh.page).toBe(1);
+    expect(fresh.selectedRows).toStrictEqual([]);
+  });
+
+  it('brings hidden and reordered columns and the grouping back after a restart, and nothing else', async() => {
+    const first = mountTable({ paging: true, rowsPerPage: 2 });
+    const table: any = first.findComponent(SortableTable).vm;
+
+    await changeView(first, {
+      columns: ['id', 'port', 'status'], columnOrder: ['id', 'port', 'status'], groupBy: 'status', query: 'running',
+    });
+    table.changeSort('id', true);
+    table.setPage(2);
+    await flushPromises();
+    table.update(table.pagedRows, []);
+    await flushPromises();
+    first.unmount();
+    sessionStorage.clear();
+
+    const second = mountTable({ paging: true, rowsPerPage: 2 });
+    const fresh: any = second.findComponent(SortableTable).vm;
+
+    await flushPromises();
 
     expect(second.findComponent(TableViewControls).props('view')).toMatchObject({
       columns: ['id', 'port', 'status'], columnOrder: ['id', 'port', 'status'], groupBy: 'status', query: '',
     });
     expect(columnNames(second)).toStrictEqual(['id', 'port', 'status']);
     expect(second.findAll('tr.group-row')).toHaveLength(2);
-    expect(second.findAll('tr.main-row')).toHaveLength(ROWS.length);
+    expect(second.findAll('tr.main-row')).toHaveLength(2);
+    expect(fresh.sortBy).toBe('id');
+    expect(fresh.descending).toBe(false);
+    expect(fresh.page).toBe(1);
+    expect(fresh.selectedRows).toStrictEqual([]);
   });
 
   it('returns to the default sort, ascending, when the sorted column is hidden', async() => {

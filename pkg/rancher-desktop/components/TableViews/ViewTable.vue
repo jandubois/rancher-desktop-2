@@ -7,7 +7,7 @@
 import debounce from 'lodash/debounce';
 import omit from 'lodash/omit';
 import {
-  computed, nextTick, onBeforeUnmount, ref, useSlots, watch,
+  computed, nextTick, onBeforeUnmount, onMounted, ref, useSlots, watch,
 } from 'vue';
 import { useStore } from 'vuex';
 
@@ -18,13 +18,17 @@ import { useI18n } from '@pkg/composables/useI18n';
 import type {
   TableViewColumn, TableViewField, TableViewRow, TableViewState,
 } from '@pkg/types/table-views';
+import { get } from '@pkg/utils/object';
 import {
   LABEL_FIELD_PREFIX, coreFieldIdsFor, dateText, fieldValue, fieldsFor, findField, headerFieldId, holdsDates,
   isIgnoredColumn, monthLabel, stringifyValue,
 } from '@pkg/utils/table-views/fields';
 import { applyQueryExpression } from '@pkg/utils/table-views/filter-rows';
 import { parseQuery, parseQueryExpression } from '@pkg/utils/table-views/query';
-import { readView, writeView } from '@pkg/utils/table-views/storage';
+import {
+  readSessionState, readView, writeSessionState, writeView,
+} from '@pkg/utils/table-views/storage';
+import type { SessionState } from '@pkg/utils/table-views/storage';
 import { NO_GROUPING } from '@pkg/utils/table-views/views';
 
 /** One of the table's own ways to group, offered beside its columns */
@@ -62,12 +66,19 @@ const props = withDefaults(defineProps<{
   defaultGroupBy?: string | null,
   /** When false, the table gets the query box alone */
   viewMenu?:       boolean,
+  /**
+   * When false, every mount starts with an empty query, the default sort, the first page and nothing selected.
+   * A table that shows one object's rows under a single `tableId`, such as an image's scan, passes false, so that
+   * one object's page and query don't carry over to the next
+   */
+  rememberState?:  boolean,
 }>(), {
   coreColumns:    undefined,
   defaultColumns: undefined,
   groupings:      () => [],
   defaultGroupBy: null,
   viewMenu:       true,
+  rememberState:  true,
 });
 
 const { t } = useI18n(useStore());
@@ -75,12 +86,14 @@ const slots = useSlots();
 
 const table = ref<any>(null);
 
+const remembered = props.rememberState ? readSessionState(props.tableId) : {};
+
 const view = ref<TableViewState>({
-  query: '', columns: null, columnOrder: null, labelColumns: [], groupBy: null, ...readView(props.tableId),
+  query: remembered.query ?? '', columns: null, columnOrder: null, labelColumns: [], groupBy: null, ...readView(props.tableId),
 });
 
 /** The query that the table acts on, which trails the one being typed */
-const settledQuery = ref('');
+const settledQuery = ref(view.value.query);
 
 const settleQuery = debounce((query: string) => {
   settledQuery.value = query;
@@ -327,6 +340,68 @@ watch(viewHeaders, async() => {
 });
 
 /**
+ * True once the remembered page and selection are back. Until then the table shows its starting page and selection,
+ * and saving those would overwrite the remembered ones
+ */
+let rowsRestored = false;
+
+const remember = (state: Partial<SessionState>) => {
+  if (props.rememberState) {
+    writeSessionState(props.tableId, state);
+  }
+};
+
+/**
+ * Puts back the remembered page and selection, once there are rows to put them on. It has to run after the sort
+ * is back, because sorting returns the table to the first page, and the table drops a selected row that isn't on
+ * the current page. It runs only once, on the first rows to arrive, so it expects a table to get all its rows at once.
+ * If the rows came in parts, the page would stop at the first part's last page, and the selection would lose the
+ * rows in later parts
+ */
+const restoreRows = () => {
+  const sortable = table.value;
+
+  if (rowsRestored || !sortable || !viewRows.value.length) {
+    return;
+  }
+
+  const { page, selection = [] } = remembered;
+
+  rowsRestored = true;
+  if (page) {
+    sortable.setPage(Math.min(page, sortable.totalPages));
+  }
+  sortable.update(sortable.pagedRows.filter((row: TableViewRow) => selection.includes(get(row, sortable.keyField))), []);
+};
+
+onMounted(() => {
+  const { sortBy, descending } = remembered;
+
+  if (sortBy && viewHeaders.value.some((header) => header.name === sortBy)) {
+    table.value.changeSort(sortBy, !!descending);
+  }
+  restoreRows();
+});
+
+watch(() => viewRows.value.length, restoreRows, { flush: 'post' });
+
+watch(() => view.value.query, (query) => remember({ query }));
+
+watch(() => [table.value?.sortBy, table.value?.descending], ([sortBy, descending]) => remember({ sortBy, descending }));
+
+watch(() => table.value?.page, (page) => {
+  if (rowsRestored) {
+    remember({ page });
+  }
+});
+
+const rememberSelection = (selected: TableViewRow[]) => {
+  if (rowsRestored) {
+    remember({ selection: selected.map((row) => get(row, table.value.keyField)) });
+  }
+};
+
+/**
  * The template draws a page's `header-right` after the controls. A page's `group-by` and `group-row`
  * slots draw its own groupings, so a column's grouping leaves them out.
  * It's a function because `useSlots()` isn't reactive, so a computed would miss a slot that a page's `v-if`
@@ -350,6 +425,7 @@ const passthroughSlots = () => {
     :group-sort="viewGroupSort"
     :queried="viewTerms.length > 0 && rows.length > 0"
     :table-views-layout="true"
+    @selection="rememberSelection"
   >
     <template #header-right>
       <TableViewControls

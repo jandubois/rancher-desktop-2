@@ -150,6 +150,12 @@ We took these by hand too:
 - `utils/table-views/storage.ts` keeps each table's view in `localStorage`
   under one key. Upstream's `views` and `defaultViewId` would fit beside `view`
   in that format, if we add saved views.
+- `storage.ts` also keeps each table's query, sort, page and selection in
+  `sessionStorage` while the main window is open, so a page that remounts
+  gets them back.
+- `ViewTable.vue` has a `rememberState` prop. A table that shows one object's
+  rows, such as an image's scan, sets it to false and starts fresh on every
+  mount.
 - `assets/styles/rancher-desktop.scss`: the rule behind the red outline also
   skips `RcButton.vue`'s `variant-` classes.
 - `ViewTable.spec.ts`, `TableViewControls.spec.ts` and `storage.spec.ts` don't
