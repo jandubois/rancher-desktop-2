@@ -7,7 +7,7 @@ import pick from 'lodash/pick';
 
 import type { TableViewState } from '@pkg/types/table-views';
 
-/** The one key, holding every table's entry: `{ <tableId>: { view: { ... } } }` */
+/** The one key in `localStorage`, holding every table's entry: `{ <tableId>: { view: { ... } } }` */
 const STORAGE_KEY = 'tableViews';
 
 /** The query stays out, because a filter restored after a restart would make rows look missing */
@@ -56,4 +56,46 @@ export function writeView(tableId: string, view: Partial<TableViewState>): void 
   const stored = { ...asObject(entry.view), ...pick(view, STORED_FIELDS) };
 
   localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...all, [tableId]: { ...entry, view: stored } }));
+}
+
+/** What a table keeps while the main window is open, stored as `{ <tableId>: { ... } }` in `sessionStorage` under `STORAGE_KEY` */
+export interface SessionState {
+  query:      string;
+  sortBy:     string;
+  descending: boolean;
+  page:       number;
+  /** The `keyField` values of the selected rows */
+  selection:  string[];
+}
+
+const IS_VALID_SESSION: Record<keyof SessionState, (value: unknown) => boolean> = {
+  query:      (value) => typeof value === 'string',
+  sortBy:     (value) => typeof value === 'string',
+  descending: (value) => typeof value === 'boolean',
+  page:       (value) => Number.isInteger(value) && (value as number) > 0,
+  selection:  isStringList,
+};
+
+const SESSION_FIELDS = Object.keys(IS_VALID_SESSION) as (keyof SessionState)[];
+
+function readAllSessions(): Record<string, any> {
+  try {
+    return asObject(JSON.parse(sessionStorage.getItem(STORAGE_KEY) ?? '{}'));
+  } catch {
+    return {};
+  }
+}
+
+/** What a table kept since the main window opened. A field that is missing or invalid, such as page 0, is left out */
+export function readSessionState(tableId: string): Partial<SessionState> {
+  const stored = asObject(readAllSessions()[tableId]);
+
+  return pick(stored, SESSION_FIELDS.filter((field) => field in stored && IS_VALID_SESSION[field](stored[field])));
+}
+
+/** Replaces the fields given and keeps the rest */
+export function writeSessionState(tableId: string, state: Partial<SessionState>): void {
+  const all = readAllSessions();
+
+  sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ ...all, [tableId]: { ...asObject(all[tableId]), ...state } }));
 }

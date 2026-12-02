@@ -31,6 +31,7 @@ export function sortableTableGlobal(mocks: Record<string, unknown> = {}) {
     mocks:   {
       $store: {
         getters:  {
+          'i18n/t':                                    t,
           'resource-fetch/isTooManyItemsToAutoUpdate': false,
           'resource-fetch/manualRefreshIsLoading':     false,
         },

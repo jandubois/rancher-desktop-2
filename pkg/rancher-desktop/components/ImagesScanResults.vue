@@ -125,6 +125,7 @@ export default {
 <template>
   <view-table
     table-id="imageScan"
+    :remember-state="false"
     :headers="headers"
     :rows="rows"
     key-field="id"

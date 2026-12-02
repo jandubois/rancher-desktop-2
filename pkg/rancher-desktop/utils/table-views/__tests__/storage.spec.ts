@@ -2,12 +2,17 @@
 // SPDX-FileCopyrightText: SUSE LLC
 // SPDX-FileCopyrightText: The Rancher Desktop Authors
 
-import { readView, writeView } from '@pkg/utils/table-views/storage';
+import {
+  readSessionState, readView, writeSessionState, writeView,
+} from '@pkg/utils/table-views/storage';
 
 const KEY = 'tableViews';
 
 describe('table views storage', () => {
-  beforeEach(() => localStorage.clear());
+  beforeEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+  });
 
   it.each([
     ['malformed JSON', '{not json'],
@@ -51,5 +56,18 @@ describe('table views storage', () => {
     writeView('containers', { query: 'nginx', groupBy: null });
 
     expect(localStorage.getItem(KEY)).not.toContain('nginx');
+  });
+
+  it('drops an invalid session field and keeps the others', () => {
+    sessionStorage.setItem(KEY, '{"containers":{"query":"nginx","page":0,"descending":"yes","selection":["web",3]}}');
+
+    expect(readSessionState('containers')).toStrictEqual({ query: 'nginx' });
+  });
+
+  it('keeps the session fields not given', () => {
+    writeSessionState('containers', { query: 'nginx', page: 2 });
+    writeSessionState('containers', { page: 3 });
+
+    expect(readSessionState('containers')).toStrictEqual({ query: 'nginx', page: 3 });
   });
 });

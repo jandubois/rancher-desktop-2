@@ -51,6 +51,7 @@
     >
       <view-table
         table-id="volumeFiles"
+        :remember-state="false"
         :headers="headers"
         :paging="false"
         :row-actions="false"
