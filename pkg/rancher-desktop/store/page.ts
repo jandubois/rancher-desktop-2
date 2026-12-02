@@ -9,6 +9,8 @@ interface PageState {
   description:    string;
   descriptionKey: string;
   action:         string;
+  /** The name of a component to show in the title row, between the back button and the title. */
+  leading:        string;
   icon:           string;
 }
 
@@ -19,6 +21,7 @@ export const state: () => PageState = () => ({
   description:    '',
   descriptionKey: '',
   action:         '',
+  leading:        '',
   icon:           '',
 });
 
@@ -41,6 +44,9 @@ export const mutations = {
   SET_ACTION(state, action) {
     state.action = action;
   },
+  SET_LEADING(state, leading) {
+    state.leading = leading;
+  },
   SET_ICON(state, icon) {
     state.icon = icon;
   },
@@ -53,6 +59,7 @@ interface SetHeaderArgs {
   description?:    string;
   descriptionKey?: string;
   action?:         string;
+  leading?:        string;
   icon?:           string;
 }
 
@@ -75,11 +82,15 @@ export const actions = {
       commit('SET_DESCRIPTION_KEY', '');
     }
     commit('SET_ACTION', args.action ?? '');
+    commit('SET_LEADING', args.leading ?? '');
     commit('SET_ICON', args.icon ?? '');
   },
   setAction({ commit }, args: { action: string }) {
     const { action } = args;
 
     commit('SET_ACTION', action);
+  },
+  setLeading({ commit }, args: { leading: string }) {
+    commit('SET_LEADING', args.leading);
   },
 } satisfies ActionTree<PageState, any, typeof mutations>;

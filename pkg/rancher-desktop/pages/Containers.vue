@@ -148,9 +148,13 @@ import ContainerStatusBadge from '@pkg/components/ContainerStatusBadge.vue';
 import ShellSessionButton from '@pkg/components/ShellSessionButton.vue';
 import ViewTable from '@pkg/components/TableViews/ViewTable.vue';
 import { mapTypedActions, mapTypedGetters, mapTypedMutations, mapTypedState } from '@pkg/entry/store';
+import {
+  containerGroupLabel, containerProjectGroup, isListedContainer,
+} from '@pkg/utils/containerList';
 import { showDeleteConfirmation } from '@pkg/utils/deleteConfirmation';
 import { hasField } from '@pkg/utils/iterator';
 import { isSelectionClick } from '@pkg/utils/platform';
+import { switcherQuery } from '@pkg/utils/resourceSwitcher';
 import { defined } from '@pkg/utils/typeUtils';
 import { IoRancherdesktopContainersV1alpha1Container as Container } from '@rdd-client';
 
@@ -177,13 +181,6 @@ type RowItem = Container & {
   viewInfo:          (this: Container) => void;
   portList:          (readonly [number, number])[];
 };
-
-/**
- * The projectGroup of containers outside any compose project or Kubernetes pod.
- * It doubles as the grouping and sort key, so it stays untranslated;
- * groupLabel() shows a translated label in its place.
- */
-const STANDALONE_CONTAINERS_GROUP = 'Standalone Containers';
 
 export default defineComponent({
   name:       'Containers',
@@ -244,10 +241,7 @@ export default defineComponent({
       return (this.containers ?? [])
         .filter(hasField('metadata'))
         .filter(hasField('status'))
-        .filter(container => {
-          // Filter out containers from the 'kube-system' namespace
-          return this.supportsNamespaces || container.status.labels?.['io.kubernetes.pod.namespace'] !== 'kube-system';
-        })
+        .filter(container => isListedContainer(container, this.supportsNamespaces))
         .sort((a, b) => {
           // Sort by status, showing running first.
           if ((a.status.status === StatusRunning || b.status.status === StatusRunning) && a.status.status !== b.status.status) {
@@ -268,18 +262,7 @@ export default defineComponent({
               const image = this.images?.find(image => image.status?.id === container.status?.image);
               return image?.status?.repoTag ?? container.status?.image;
             })(),
-            projectGroup:     (() => {
-              const labels = container.status.labels ?? {};
-              const k8sPodName = labels['io.kubernetes.pod.name'];
-              const k8sNamespace = labels['io.kubernetes.pod.namespace'];
-              const composeProject = labels['com.docker.compose.project'];
-              if (k8sPodName && k8sNamespace) {
-                return `${ k8sNamespace }/${ k8sPodName }`;
-              } else if (composeProject) {
-                return composeProject;
-              }
-              return STANDALONE_CONTAINERS_GROUP;
-            })(),
+            projectGroup:     containerProjectGroup(container),
             availableActions: this.getContainerActions(container),
             startContainer:   () => this.containerRequestAction({ container, state: 'start' }),
             stopContainer:    () => this.containerRequestAction({ container, state: 'stop' }),
@@ -435,10 +418,21 @@ export default defineComponent({
       this.openUrl(hostPort);
     },
     viewInfo(container: Container) {
-      this.$router.push(`/containers/info/${ container.metadata!.name }`);
+      this.openDetails(container);
     },
     openShell(container: Container) {
-      this.$router.push({ path: `/containers/info/${ container.metadata!.name }`, hash: '#tab-shell' });
+      this.openDetails(container, '#tab-shell');
+    },
+    /**
+     * Open the container's details page. When rows are selected in the table,
+     * the page opens with its switcher list showing those containers and this one.
+     */
+    openDetails(container: Container, hash?: string) {
+      const name = container.metadata!.name!;
+      const selected: Container[] = (this.$refs.sortableTableRef as any)?.selectedRows ?? [];
+      const query = switcherQuery(selected.map(row => row.metadata!.name!), name);
+
+      this.$router.push({ path: `/containers/info/${ name }`, query, hash });
     },
     isRunning(container: Container) {
       return container.status?.status === 'running';
@@ -512,9 +506,7 @@ export default defineComponent({
      * @returns The text shown in the group's header row.
      */
     groupLabel(group: string): string {
-      // Compose project and pod names are user data; only the standalone group
-      // has a fixed English key that needs a translated label.
-      return group === STANDALONE_CONTAINERS_GROUP ? this.t('containers.manage.table.group.standalone') : group;
+      return containerGroupLabel(group, key => this.t(key));
     },
 
     clearError() {

@@ -170,7 +170,13 @@ describe('Containers methods', () => {
 
   describe('group labels', () => {
     // Wrap the English text so a translated label is told apart from a raw group key.
-    const marked = { t: (key: string) => `[${ t(key) }]` };
+    // Like the app's global t(), this one reads `this`.
+    const marked = {
+      wrap: (text: string) => `[${ text }]`,
+      t(key: string) {
+        return this.wrap(t(key));
+      },
+    };
 
     it('translates the standalone group', () => {
       expect(methods.groupLabel.call(marked, 'Standalone Containers')).toBe('[Standalone Containers]');
@@ -292,7 +298,35 @@ describe('Containers methods', () => {
         const push = jest.fn();
 
         await (await shellButtons(push)).attached.trigger('click');
-        expect(push).toHaveBeenCalledWith({ path: '/containers/info/attached-id', hash: '#tab-shell' });
+        expect(push).toHaveBeenCalledWith({ path: '/containers/info/attached-id', query: {}, hash: '#tab-shell' });
+      });
+    });
+
+    describe('opening a container', () => {
+      /** Mount the page, select the named rows, and click the name of `opened`. */
+      async function openWithSelection(selected: string[], opened: string) {
+        const push = jest.fn();
+        const wrapper = await mountPage(['web', 'db', 'cache'].map(name => container(name)), { $router: { push } });
+        const table = wrapper.findComponent(SortableTable);
+
+        table.vm.selectedRows = (table.props('rows') as Container[])
+          .filter(row => selected.includes(row.status!.name));
+        await wrapper.findAll('.container-name-link').find(link => link.text() === opened)!.trigger('click');
+
+        return push;
+      }
+
+      it('opens the switcher on the selected containers and the opened one', async() => {
+        expect(await openWithSelection(['web', 'db'], 'cache')).toHaveBeenCalledWith({
+          path:  '/containers/info/cache-id',
+          query: { selected: ['db-id', 'web-id', 'cache-id'], switcher: 'open' },
+          hash:  undefined,
+        });
+      });
+
+      it('leaves the query empty without a selection', async() => {
+        expect(await openWithSelection([], 'cache'))
+          .toHaveBeenCalledWith({ path: '/containers/info/cache-id', query: {}, hash: undefined });
       });
     });
 
