@@ -21,6 +21,10 @@ export class IoRancherdesktopAppV1alpha1AppSpecVirtualMachine {
     */
     'cpus'?: number;
     /**
+    * disk is the size of the VM\'s disk, as a Kubernetes resource quantity (e.g. \"150Gi\"). It must be at least 100Gi, Lima\'s default. The disk can only grow, so the admission controller rejects a size below the current one. When unset, the admission controller fills in 100Gi. WSL2 ignores it. Changing it restarts the VM.
+    */
+    'disk'?: any;
+    /**
     * memory is the amount of RAM to allocate to the VM, as a Kubernetes resource quantity (e.g. \"4Gi\", \"2048Mi\"). Must be at least 2Gi and no greater than the total memory on the host. When unset, the admission controller fills in the default amount.
     */
     'memory'?: any;
@@ -46,6 +50,12 @@ export class IoRancherdesktopAppV1alpha1AppSpecVirtualMachine {
             "name": "cpus",
             "baseName": "cpus",
             "type": "number",
+            "format": ""
+        },
+        {
+            "name": "disk",
+            "baseName": "disk",
+            "type": "any",
             "format": ""
         },
         {
