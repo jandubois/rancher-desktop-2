@@ -98,6 +98,8 @@ status:
     rdd ctl get limavm rd --namespace rancher-desktop --output jsonpath='{range .status.portForwards[*]}{.protocol} {.hostIP}:{.hostPort} -> {.guestIP}:{.guestPort}{"\n"}{end}'
     ```
 
+- **status.shellSessionOpen**: `true` while rdd has a shell session open in the instance, whether or not a client is attached; absent otherwise. The [shell endpoint](#shell) opens these sessions.
+
 - **status.cpus**, **status.memory**, **status.disk**: The CPU count, memory size and main disk size configured for the instance, after Lima fills in its defaults. The disk size is the configured size, not the space that the disk uses on the host. The reconciler reads them from the instance's `lima.yaml` once the instance exists, and again after each template change. So for a running instance, they show the new values before the restart applies them. On WSL2, where Lima cannot set them per instance, all three stay unset.
 
 - **status.conditions**: Standard Kubernetes conditions tracking the LimaVM state.

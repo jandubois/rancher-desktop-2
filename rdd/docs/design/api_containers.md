@@ -258,6 +258,9 @@ status:
 - **status.lastAction.observedAt**: The timestamp when the action was initially
   observed.
 - **status.lastAction.completedAt**: The timestamp when the action was completed.
+- **status.shellSessionOpen**: `true` while rdd has a shell session open in
+  the container, whether or not a client is attached; absent otherwise. The
+  [exec endpoint](#exec-shell-in-container) opens these sessions.
 - **status.conditions**: Status conditions; to be documented.
 
 ### Container state
