@@ -1,6 +1,11 @@
 <script>
 import RdSlider from '@pkg/components/form/RdSlider.vue';
 
+// How long typing must pause before a typed value's error shows, so that
+// typing a number such as 12 doesn't flash the below-minimum error at its
+// first digit.
+const ERROR_DELAY_MS = 800;
+
 export default {
   components: { RdSlider },
   props:      {
@@ -48,7 +53,25 @@ export default {
       default: false,
     },
   },
+  data() {
+    // Each slider's out-of-range typed value, kept instead of its error message
+    // so that the message follows the current limits and locale
+    return { rejected: { memory: null, cpu: null } };
+  },
+  created() {
+    // Per slider, the timer that shows a rejected value's error after a pause
+    this.errorTimers = {};
+  },
+  beforeUnmount() {
+    Object.values(this.errorTimers).forEach(clearTimeout);
+  },
   computed: {
+    memoryMessage() {
+      return this.errorText('memory') || (this.hasWarning('memory', this.safeMemory) ? this.t('systemPreferences.warning.memory') : '');
+    },
+    cpuMessage() {
+      return this.errorText('cpu') || (this.hasWarning('cpu', this.safeCPUs) ? this.t('systemPreferences.warning.cpu') : '');
+    },
     memoryMarks() {
       return this.makeMarks(this.safeMinMemory, this.availMemoryInGB);
     },
@@ -114,24 +137,36 @@ export default {
       ];
     },
     updatedVal(value, key = 'memory') {
-      const unit = key === 'memory' ? 'GB' : 'CPUs';
-      let warningMessage = '';
-
+      this.clearError(key);
       if (this.hasError(key, value)) {
-        const comparison = (key === 'memory' && value > this.availMemoryInGB) || (key === 'cpu' && value > this.availNumCPUs) ? 'Less' : 'More';
-        const threshold = this.threshold(key, comparison);
-
-        this.$emit('error', key, `${ comparison } than ${ threshold } ${ unit } needs to be allocated to the virtual machine.`);
+        this.errorTimers[key] = setTimeout(() => {
+          this.rejected[key] = value;
+        }, ERROR_DELAY_MS);
 
         return;
       }
 
-      if (this.hasWarning(key, value)) {
-        warningMessage = `Allocating ${ value } ${ unit } to the virtual machine may cause your host machine to be sluggish.`;
+      this.$emit(`update:${ key }`, Number(value));
+    },
+    clearError(key) {
+      clearTimeout(this.errorTimers[key]);
+      this.rejected[key] = null;
+    },
+    errorText(key) {
+      const value = this.rejected[key];
+
+      return value !== null && this.hasError(key, value) ? this.errorMessage(key, value) : '';
+    },
+    errorMessage(key, val) {
+      if (key === 'memory') {
+        return val > this.availMemoryInGB
+          ? this.t('systemPreferences.error.memory.aboveHost', { max: this.availMemoryInGB })
+          : this.t('systemPreferences.error.memory.belowMinimum', { min: this.safeMinMemory });
       }
 
-      this.$emit('warning', key, warningMessage);
-      this.$emit(`update:${ key }`, Number(value));
+      return val > this.availNumCPUs
+        ? this.t('systemPreferences.error.cpu.aboveHost', { max: this.availNumCPUs })
+        : this.t('systemPreferences.error.cpu.belowMinimum', { min: this.safeMinCPUs });
     },
     hasError(key, val) {
       return (
@@ -144,13 +179,6 @@ export default {
         (key === 'memory' && val > this.availMemoryInGB - this.safeReservedMemoryInGB) ||
         (key === 'cpu' && val > this.availNumCPUs - this.reservedNumCPUs)
       );
-    },
-    threshold(key, val) {
-      if (val === 'Less') {
-        return key === 'memory' ? this.availMemoryInGB : this.availNumCPUs;
-      } else {
-        return key === 'memory' ? this.safeMinMemory : this.safeMinCPUs;
-      }
     },
     makeMarks(min, max, mult = 8, steps = 8) {
       const marks = [...Array(Math.floor(max / mult))]
@@ -187,7 +215,16 @@ export default {
       :process="processMemory"
       :is-locked="isLockedMemory"
       @change="updatedVal($event, 'memory')"
+      @blur="clearError('memory')"
+      @edit="clearError('memory')"
     />
+    <div
+      class="slider-message"
+      :class="errorText('memory') ? 'slider-error' : 'slider-warning'"
+      aria-live="polite"
+    >
+      {{ memoryMessage }}
+    </div>
 
     <rd-slider
       id="numCPUWrapper"
@@ -202,7 +239,16 @@ export default {
       :process="processCPUs"
       :is-locked="isLockedCpu"
       @change="updatedVal($event, 'cpu')"
+      @blur="clearError('cpu')"
+      @edit="clearError('cpu')"
     />
+    <div
+      class="slider-message"
+      :class="errorText('cpu') ? 'slider-error' : 'slider-warning'"
+      aria-live="polite"
+    >
+      {{ cpuMessage }}
+    </div>
   </div>
 </template>
 
@@ -211,5 +257,43 @@ export default {
   display: flex;
   flex-direction: column;
   padding-right: 1rem;
+}
+
+/*
+ * Keep one line of height even when empty, so the content below doesn't
+ * move when a message appears.
+ */
+.slider-message {
+  min-height: 1lh;
+  margin-top: 0;
+  margin-bottom: 0.5rem;
+  font-size: 0.85rem;
+}
+
+/*
+ * Native inputs are shorter, so the slider row is shorter, but the tick
+ * labels still hang the same distance below the rail.  Without the extra
+ * margin the message would overlap them.
+ */
+:root.native-controls .slider-message {
+  margin-top: 0.5rem;
+}
+
+/*
+ * In the light theme --warning is too pale to read as text on white, so the
+ * warning text uses a darker shade of it there.
+ */
+.slider-warning {
+  color: color-mix(in srgb, var(--warning), black 40%);
+}
+
+@media screen and (prefers-color-scheme: dark) {
+  .slider-warning {
+    color: var(--warning);
+  }
+}
+
+.slider-error {
+  color: var(--error);
 }
 </style>

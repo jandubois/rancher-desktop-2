@@ -12,6 +12,8 @@ export default defineComponent({
   },
   emits: {
     change: (value: number) => Number.isInteger(value),
+    blur:   null,
+    edit:   null,
   },
   props: {
     label: {
@@ -79,6 +81,14 @@ export default defineComponent({
     blur(event: FocusEvent) {
       const target = event.target as HTMLInputElement;
       target.value = this.value.toString();
+      this.$emit('blur');
+    },
+    // Every edit of the text box emits `edit`, so the parent can drop a
+    // message about the value the box held before, even when the box now
+    // holds no whole number and so emits no `change`.
+    edited(event: Event) {
+      this.$emit('edit');
+      this.updatedVal(parseInt((event.target as HTMLInputElement).value, 10));
     },
   },
 });
@@ -102,7 +112,7 @@ export default defineComponent({
         :step="interval"
         :disabled="disabled"
         :is-locked="isLocked"
-        @input="updatedVal(parseInt($event.target.value, 10))"
+        @input="edited($event)"
         @blur="blur($event)"
       >
         <template #after>
