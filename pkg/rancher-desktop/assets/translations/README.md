@@ -72,6 +72,11 @@ ceiling on translation quality.
   blog" because the layout supplies the missing noun. Chinese, Japanese, and
   Korean headings have no such affordance, so a fragment forces every translator
   to invent a head noun, and invention is where locales diverge.
+- **Format fractions with `number`.** `intl-messageformat` prints a bare
+  argument such as `{size}` with JavaScript's `String()`, which neither rounds
+  nor follows the locale. So a computed size can show as `0.30000000000000004`,
+  and German and French readers see a `.` where they expect a `,`. Write
+  `{size, number}`, or `{size, number, ::.#}` to show at most one decimal place.
 
 Changing an en-us value after locales exist invalidates their `@source`
 snapshots and forces a drift pass across every locale, so phrasing is far

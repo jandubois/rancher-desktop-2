@@ -106,42 +106,69 @@ export default {
         return this.numberCPUs;
       }
     },
+    memoryBands() {
+      const { running, stopped } = this.otherVirtualMachines;
+
+      return this.processBands(this.safeMinMemory, this.availMemoryInGB, this.reservedMemoryInGB, running.memoryInGB, stopped.memoryInGB, {
+        reserved: this.t('systemPreferences.band.reserved.memory', { size: this.reservedMemoryInGB }),
+        running:  this.t('systemPreferences.band.running.memory', { size: running.memoryInGB }),
+        stopped:  this.t('systemPreferences.band.stopped.memory', { size: stopped.memoryInGB }),
+      });
+    },
+    CPUBands() {
+      const { running, stopped } = this.otherVirtualMachines;
+
+      return this.processBands(this.safeMinCPUs, this.availNumCPUs, this.reservedNumCPUs, running.cpus, stopped.cpus, {
+        reserved: this.t('systemPreferences.band.reserved.cpu', { size: this.reservedNumCPUs }),
+        running:  this.t('systemPreferences.band.running.cpu', { size: running.cpus }),
+        stopped:  this.t('systemPreferences.band.stopped.cpu', { size: stopped.cpus }),
+      });
+    },
+    memoryTips() {
+      return this.memoryBands.map(({ tip }) => tip);
+    },
+    CPUTips() {
+      return this.CPUBands.map(({ tip }) => tip);
+    },
   },
   methods: {
     processMemory() {
-      const { running, stopped } = this.otherVirtualMachines;
-
-      return this.processBands(this.safeMinMemory, this.availMemoryInGB, this.reservedMemoryInGB, running.memoryInGB, stopped.memoryInGB);
+      return this.memoryBands.map(({ start, end, style }) => [start, end, style]);
     },
     processCPUs() {
-      const { running, stopped } = this.otherVirtualMachines;
-
-      return this.processBands(this.safeMinCPUs, this.availNumCPUs, this.reservedNumCPUs, running.cpus, stopped.cpus);
+      return this.CPUBands.map(({ start, end, style }) => [start, end, style]);
     },
     /**
      * The slider's process bands, in percent of the range from min to max:
      * the host reserve at the right end, then the other running VMs, then
      * the other stopped VMs, each clamped at min. Empty bands are left out.
+     * Each band includes its hover tip from `tips`, so when a band is left
+     * out, its tip is left out too.
      */
-    processBands(min, max, reserved, running, stopped) {
+    processBands(min, max, reserved, running, stopped, tips = {}) {
       const percent = x => (x - min) * 100 / (max - min);
       const reserveStart = Math.max(min, max - reserved);
       const runningStart = Math.max(min, reserveStart - running);
       const stoppedStart = Math.max(min, runningStart - stopped);
 
       const bands = [
-        [stoppedStart, runningStart, { backgroundColor: 'var(--stopped-vms-color)' }],
-        [runningStart, reserveStart, { backgroundColor: 'var(--running-vms-color)' }],
-        [reserveStart, max, {}],
+        [stoppedStart, runningStart, { backgroundColor: 'var(--stopped-vms-color)' }, tips.stopped],
+        [runningStart, reserveStart, { backgroundColor: 'var(--running-vms-color)' }, tips.running],
+        [reserveStart, max, {}, tips.reserved],
       ].filter(([start, end]) => end > start);
 
       // vue-slider rounds both ends of every band, which leaves a notch where
       // two bands meet, so square the ends that touch a neighbour.
-      return bands.map(([start, end, style], i) => [percent(start), percent(end), {
-        ...style,
-        ...(i > 0 && { borderTopLeftRadius: 0, borderBottomLeftRadius: 0 }),
-        ...(i < bands.length - 1 && { borderTopRightRadius: 0, borderBottomRightRadius: 0 }),
-      }]);
+      return bands.map(([start, end, style, tip], i) => ({
+        start: percent(start),
+        end:   percent(end),
+        style: {
+          ...style,
+          ...(i > 0 && { borderTopLeftRadius: 0, borderBottomLeftRadius: 0 }),
+          ...(i < bands.length - 1 && { borderTopRightRadius: 0, borderBottomRightRadius: 0 }),
+        },
+        tip,
+      }));
     },
     updatedVal(value, key = 'memory') {
       this.clearError(key);
@@ -217,6 +244,7 @@ export default {
       :marks="memoryMarks"
       :disabled="disableMemory"
       :process="processMemory"
+      :process-tips="memoryTips"
       :is-locked="isLockedMemory"
       @change="updatedVal($event, 'memory')"
       @blur="clearError('memory')"
@@ -241,6 +269,7 @@ export default {
       :marks="CPUMarks"
       :disabled="disableCPUs"
       :process="processCPUs"
+      :process-tips="CPUTips"
       :is-locked="isLockedCpu"
       @change="updatedVal($event, 'cpu')"
       @blur="clearError('cpu')"

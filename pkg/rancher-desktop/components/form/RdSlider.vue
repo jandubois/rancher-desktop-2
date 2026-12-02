@@ -55,6 +55,11 @@ export default defineComponent({
       type:     Function,
       required: true,
     },
+    // The hover tips of the bands from `process`, in the same order
+    processTips: {
+      type:    Array,
+      default: () => [],
+    },
     isLocked: {
       type:    Boolean,
       default: false,
@@ -218,7 +223,15 @@ export default defineComponent({
         @change="railChanged($event)"
         @mousedown="dropTyped()"
         @touchstart.passive="railTouched()"
-      />
+      >
+        <template #process="{ index, style }">
+          <div
+            v-clean-tooltip="processTips[index]"
+            class="vue-slider-process"
+            :style="style"
+          />
+        </template>
+      </vue-slider>
     </div>
   </rd-fieldset>
 </template>
@@ -267,6 +280,16 @@ export default defineComponent({
 
 .vue-slider :deep(.vue-slider-process) {
   background-color: var(--error);
+}
+
+// The band is as tall as the rail, 4px or 6px in native mode, which is too
+// thin to hover over easily.  So the tip also shows when the pointer is in
+// a transparent area 6px above or below the band.  A click in that area
+// still reaches vue-slider and moves the knob, as a click on the rail does.
+.vue-slider :deep(.vue-slider-process)::before {
+  content: '';
+  position: absolute;
+  inset: -6px 0;
 }
 
 // A macOS slider has a 6px rail filled with the accent up to the knob.  The

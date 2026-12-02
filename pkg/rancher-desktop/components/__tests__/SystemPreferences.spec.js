@@ -4,12 +4,22 @@ import deepmerge from 'deepmerge';
 
 import SystemPreferences from '../SystemPreferences.vue';
 
+// Records the bound tooltip on the element, so tests can read it.
+const cleanTooltip = {
+  mounted(el, { value }) {
+    el.dataset.tooltip = value ?? '';
+  },
+  updated(el, { value }) {
+    el.dataset.tooltip = value ?? '';
+  },
+};
+
 function createWrappedPage(props) {
   return mount(SystemPreferences, {
     props,
     global: {
       directives: {
-        'clean-tooltip': {},
+        'clean-tooltip': cleanTooltip,
         tooltip:         {},
       },
       mocks: {
@@ -172,6 +182,10 @@ describe('SystemPreferences.vue', () => {
     return wrapper.findComponent({ ref }).findAll('.vue-slider-process').map(({ element: { style } }) => [style.left, style.width, style.backgroundColor]);
   }
 
+  function processTips(wrapper, ref) {
+    return wrapper.findComponent({ ref }).findAll('.vue-slider-process').map(({ element }) => element.dataset.tooltip);
+  }
+
   it('marks the other VMs left of the host reserve', () => {
     const wrapper = createWrappedPage({
       ...baseProps,
@@ -190,6 +204,39 @@ describe('SystemPreferences.vue', () => {
       ['40%', '40%', 'var(--stopped-vms-color)'],
       ['80%', '20%', ''],
     ]);
+  });
+
+  it('gives each band its tip, in band order', () => {
+    const wrapper = createWrappedPage({
+      ...baseProps,
+      otherVirtualMachines: { running: { cpus: 0, memoryInGB: 1.5 }, stopped: { cpus: 2, memoryInGB: 3 } },
+    });
+
+    // The stopped memory band is clamped to 1.5 GB wide; its tip says 3 GB.
+    expect(processTips(wrapper, 'memory')).toEqual([
+      'systemPreferences.band.stopped.memory {"size":3}',
+      'systemPreferences.band.running.memory {"size":1.5}',
+      'systemPreferences.band.reserved.memory {"size":3}',
+    ]);
+    expect(processTips(wrapper, 'cpu')).toEqual([
+      'systemPreferences.band.stopped.cpu {"size":2}',
+      'systemPreferences.band.reserved.cpu {"size":1}',
+    ]);
+  });
+
+  it('drops the tip of a dropped band, and gives a clamped band its real total', () => {
+    const wrapper = createWrappedPage({
+      ...baseProps,
+      availNumCPUs:         1,
+      otherVirtualMachines: { running: { cpus: 4, memoryInGB: 10 }, stopped: { cpus: 1, memoryInGB: 2 } },
+    });
+
+    // The running band is clamped to 3 GB wide, and the stopped band is dropped.
+    expect(processTips(wrapper, 'memory')).toEqual([
+      'systemPreferences.band.running.memory {"size":10}',
+      'systemPreferences.band.reserved.memory {"size":3}',
+    ]);
+    expect(processTips(wrapper, 'cpu')).toEqual([]);
   });
 
   it('clamps the running VMs at the minimum, and doesn\'t draw bands when the minimum equals the total', () => {
