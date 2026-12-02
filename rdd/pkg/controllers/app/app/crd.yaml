@@ -168,6 +168,18 @@ spec:
                       Must be no greater than the number of CPUs on the host.
                       When unset (0), the admission controller fills in the default count.
                     type: integer
+                  disk:
+                    anyOf:
+                    - type: integer
+                    - type: string
+                    description: |-
+                      disk is the size of the VM's disk, as a Kubernetes resource quantity
+                      (e.g. "150Gi"). It must be at least 100Gi, Lima's default. The disk can
+                      only grow, so the admission controller rejects a size below the current
+                      one. When unset, the admission controller fills in 100Gi. WSL2 ignores
+                      it. Changing it restarts the VM.
+                    pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                    x-kubernetes-int-or-string: true
                   memory:
                     anyOf:
                     - type: integer
