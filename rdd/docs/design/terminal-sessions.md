@@ -107,7 +107,7 @@ GUI:
 
 - `TerminalSession.vue` is a terminal component that takes a passthrough endpoint and a target path. It opens the WebSocket, speaks the framing, sends a resize message whenever xterm's fit addon changes the size, splits large input, and shows how the shell ended.
 - A composable shared with `ContainerLogs.vue` sets up xterm.js's theme, font, fit addon and resize observer.
-- The container info page's Shell tab runs the terminal component on `exec` while the container runs.
+- The container info page's Shell tab runs the terminal component on `exec` while the container runs. Switching to another container in the page's container list keeps the Shell tab open. But the tab reattaches only when the new container already has a shell open, and otherwise shows a button that opens one. So clicking through the list doesn't start a shell in every container.
 - The Virtual Machines page has a Shell action in the row menu of each running VM, the App's VM included. The action opens a page for the VM, with its name and status in the header and the terminal component on `shell`.
 - `ShellSessionButton.vue` is the shell icon in a narrow column beside the row menu on the Containers and Virtual Machines pages. A click opens the container's Shell tab or the VM's shell page. The icon is disabled while the container or VM isn't running, and a dot on it shows that `status.shellSessionOpen` is true.
 

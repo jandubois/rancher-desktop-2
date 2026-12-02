@@ -10,176 +10,205 @@
     >
       {{ errorMessage }}
     </banner>
-    <rd-tabbed
-      :key="containerId"
-      :flat="true"
-    >
-      <!--
-        Tab components are used only to register headers and emit @active events; their slots
-        are intentionally empty. Content is rendered in .tab-content below so we can mix
-        v-if (destroy/recreate on switch) with v-show (preserve the shell terminal's DOM and
-        pty process across tab switches).
-      -->
-      <!--
-      <tab
-        :label="t('containerInfo.info')"
-        name="tab-info"
-        :weight="3"
-        @active="activeTab = 'tab-info'"
+    <div class="container-info-body">
+      <resource-switcher
+        v-if="switcherOpen"
+        :active-id="containerId"
+        :heading="t('containerInfo.switcher.heading', { count: switcherItems.length })"
+        :items="switcherItems"
+        @select="switchContainer"
       />
-      -->
-      <!-- TODO: hide this tab entirely when not on the Moby engine -->
-      <!--
-      <tab
-        :label="t('containerInfo.stats')"
-        name="tab-stats"
-        :weight="2"
-        @active="activeTab = 'tab-stats'"
-      />
-      -->
-      <tab
-        :label="t('containerInfo.logs')"
-        name="tab-logs"
-        :weight="1"
-        @active="activeTab = 'tab-logs'"
-      />
-      <tab
-        :label="t('containerInfo.shell')"
-        name="tab-shell"
-        :weight="0"
-        @active="activeTab = 'tab-shell'"
-      />
-      <template #tab-row-extras>
-        <li
-          v-if="activeTab === 'tab-logs'"
-          class="search-widget"
-          data-testid="search-widget"
-        >
-          <input
-            ref="searchInput"
-            v-model="searchTerm"
-            :aria-label="t('containerInfo.search.ariaLabel')"
-            class="search-input"
-            data-testid="search-input"
-            :placeholder="t('containerInfo.search.placeholder')"
-            type="search"
-            @input="onSearchInput"
-            @keydown="handleSearchKeydown"
-          >
-          <button
-            :disabled="!searchTerm"
-            :aria-label="t('containerInfo.search.previousMatch')"
-            class="search-btn btn role-tertiary"
-            data-testid="search-prev-btn"
-            :title="t('containerInfo.search.previousMatch')"
-            @click="searchPrevious"
-          >
-            <i
-              aria-hidden="true"
-              class="icon icon-chevron-up"
-            />
-          </button>
-          <button
-            :disabled="!searchTerm"
-            :aria-label="t('containerInfo.search.nextMatch')"
-            class="search-btn btn role-tertiary"
-            data-testid="search-next-btn"
-            :title="t('containerInfo.search.nextMatch')"
-            @click="searchNext"
-          >
-            <i
-              aria-hidden="true"
-              class="icon icon-chevron-down"
-            />
-          </button>
-          <button
-            :disabled="!searchTerm"
-            :aria-label="t('containerInfo.search.clearSearch')"
-            class="search-btn btn role-tertiary"
-            data-testid="search-clear-btn"
-            :title="t('containerInfo.search.clearSearch')"
-            @click="clearSearch"
-          >
-            <i
-              aria-hidden="true"
-              class="icon icon-x"
-            />
-          </button>
-        </li>
-      </template>
-      <div class="tab-content">
+      <rd-tabbed
+        :key="containerId"
+        :flat="true"
+      >
         <!--
-        TODO: Re-enabling this feature is filed as
-        https://github.com/rancher-sandbox/rancher-desktop-app/issues/38
-        <container-inspect
-          v-if="containerId && activeTab === 'tab-info'"
-          :container-id="containerId"
-          :namespace="namespace"
-        />
+          Tab components are used only to register headers and emit @active events; their slots
+          are intentionally empty. Content is rendered in .tab-content below so we can mix
+          v-if (destroy/recreate on switch) with v-show (preserve the shell terminal's DOM and
+          pty process across tab switches).
         -->
         <!--
-        <container-stats
-          v-if="containerId && activeTab === 'tab-stats'"
-          :container-id="containerId"
-          :is-container-running="isRunning"
-          :namespace="namespace"
+        <tab
+          :label="t('containerInfo.info')"
+          name="tab-info"
+          :weight="3"
+          @active="activeTab = 'tab-info'"
         />
         -->
-        <container-logs
-          v-if="containerId && activeTab === 'tab-logs'"
-          ref="containerLogs"
-          :container-id="containerId"
-          :is-running="isRunning"
-        />
-        <banner
-          v-if="activeTab === 'tab-shell' && currentContainer && !isRunning"
-          data-testid="shell-not-running"
-        >
-          <span class="shell-notice-message">{{ t('containerInfo.shellNotice.notRunning', { name: containerName }) }}</span>
-          <button
-            class="btn btn-sm role-secondary shell-notice-action"
-            data-testid="shell-start"
-            :disabled="isStarting"
-            @click="startContainer"
-          >
-            {{ startButtonLabel }}
-          </button>
-        </banner>
+        <!-- TODO: hide this tab entirely when not on the Moby engine -->
         <!--
-          Mount the terminal only for the container whose Shell tab was opened
-          last, and only while that container runs. Mounting it attaches to the
-          container's shell session or starts a new shell.
-        -->
-        <terminal-session
-          v-if="isRunning && shellTarget && shellActivatedFor === shellTarget"
-          v-show="activeTab === 'tab-shell'"
-          ref="containerShell"
-          :key="shellTarget"
-          class="container-shell-component"
-          endpoint="exec"
-          :target="shellTarget"
-          :target-running="isRunning"
+        <tab
+          :label="t('containerInfo.stats')"
+          name="tab-stats"
+          :weight="2"
+          @active="activeTab = 'tab-stats'"
         />
-      </div>
-    </rd-tabbed>
+        -->
+        <tab
+          :label="t('containerInfo.logs')"
+          name="tab-logs"
+          :weight="1"
+          @active="activeTab = 'tab-logs'"
+        />
+        <tab
+          :label="t('containerInfo.shell')"
+          name="tab-shell"
+          :weight="0"
+          @active="activeTab = 'tab-shell'"
+        />
+        <template #tab-row-extras>
+          <li
+            v-if="activeTab === 'tab-logs'"
+            class="search-widget"
+            data-testid="search-widget"
+          >
+            <input
+              ref="searchInput"
+              v-model="searchTerm"
+              :aria-label="t('containerInfo.search.ariaLabel')"
+              class="search-input"
+              data-testid="search-input"
+              :placeholder="t('containerInfo.search.placeholder')"
+              type="search"
+              @input="onSearchInput"
+              @keydown="handleSearchKeydown"
+            >
+            <button
+              :disabled="!searchTerm"
+              :aria-label="t('containerInfo.search.previousMatch')"
+              class="search-btn btn role-tertiary"
+              data-testid="search-prev-btn"
+              :title="t('containerInfo.search.previousMatch')"
+              @click="searchPrevious"
+            >
+              <i
+                aria-hidden="true"
+                class="icon icon-chevron-up"
+              />
+            </button>
+            <button
+              :disabled="!searchTerm"
+              :aria-label="t('containerInfo.search.nextMatch')"
+              class="search-btn btn role-tertiary"
+              data-testid="search-next-btn"
+              :title="t('containerInfo.search.nextMatch')"
+              @click="searchNext"
+            >
+              <i
+                aria-hidden="true"
+                class="icon icon-chevron-down"
+              />
+            </button>
+            <button
+              :disabled="!searchTerm"
+              :aria-label="t('containerInfo.search.clearSearch')"
+              class="search-btn btn role-tertiary"
+              data-testid="search-clear-btn"
+              :title="t('containerInfo.search.clearSearch')"
+              @click="clearSearch"
+            >
+              <i
+                aria-hidden="true"
+                class="icon icon-x"
+              />
+            </button>
+          </li>
+        </template>
+        <div class="tab-content">
+          <!--
+          TODO: Re-enabling this feature is filed as
+          https://github.com/rancher-sandbox/rancher-desktop-app/issues/38
+          <container-inspect
+            v-if="containerId && activeTab === 'tab-info'"
+            :container-id="containerId"
+            :namespace="namespace"
+          />
+          -->
+          <!--
+          <container-stats
+            v-if="containerId && activeTab === 'tab-stats'"
+            :container-id="containerId"
+            :is-container-running="isRunning"
+            :namespace="namespace"
+          />
+          -->
+          <container-logs
+            v-if="containerId && activeTab === 'tab-logs'"
+            ref="containerLogs"
+            :container-id="containerId"
+            :is-running="isRunning"
+          />
+          <banner
+            v-if="activeTab === 'tab-shell' && currentContainer && !isRunning"
+            data-testid="shell-not-running"
+          >
+            <span class="shell-notice-message">{{ t('containerInfo.shellNotice.notRunning', { name: containerName }) }}</span>
+            <button
+              class="btn btn-sm role-secondary shell-notice-action"
+              data-testid="shell-start"
+              :disabled="isStarting"
+              @click="startContainer"
+            >
+              {{ startButtonLabel }}
+            </button>
+          </banner>
+          <banner
+            v-if="activeTab === 'tab-shell' && isRunning && shellTarget && shellActivatedFor !== shellTarget"
+            data-testid="shell-no-session"
+          >
+            <span class="shell-notice-message">{{ t('containerInfo.shellNotice.noSession', { name: containerName }) }}</span>
+            <button
+              class="btn btn-sm role-secondary shell-notice-action"
+              data-testid="shell-open"
+              @click="openShell"
+            >
+              {{ t('containerInfo.shellNotice.open') }}
+            </button>
+          </banner>
+          <!--
+            Mounting the terminal attaches to the container's shell session or
+            starts a new shell, and rdd keeps that shell after the terminal
+            detaches. So the terminal mounts only for shellActivatedFor, and only
+            while that container runs.
+          -->
+          <terminal-session
+            v-if="isRunning && shellTarget && shellActivatedFor === shellTarget"
+            v-show="activeTab === 'tab-shell'"
+            ref="containerShell"
+            :key="shellTarget"
+            class="container-shell-component"
+            endpoint="exec"
+            :target="shellTarget"
+            :target-running="isRunning"
+          />
+        </div>
+      </rd-tabbed>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, shallowRef, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { useStore } from 'vuex';
 
 import Banner from '@pkg/components/Banner.vue';
 import ContainerInspect from '@pkg/components/ContainerInspect.vue';
 import ContainerLogs from '@pkg/components/ContainerLogs.vue';
 import ContainerStats from '@pkg/components/ContainerStats.vue';
+import ResourceSwitcher from '@pkg/components/ResourceSwitcher.vue';
 import RdTabbed from '@pkg/components/Tabbed/RdTabbed.vue';
 import Tab from '@pkg/components/Tabbed/Tab.vue';
 import TerminalSession from '@pkg/components/TerminalSession.vue';
+import { containerGroupLabel, containerProjectGroup, isListedContainer } from '@pkg/utils/containerList';
+import { isSwitcherOpen, selectedIds, type ResourceSwitcherItem } from '@pkg/utils/resourceSwitcher';
+
+import type { IoRancherdesktopContainersV1alpha1Container as Container } from '@rdd-client';
 
 // Router and Store
 const route = useRoute();
+const router = useRouter();
 const store = useStore();
 const t = (key: string, args?: Record<string, unknown>) => store.getters['i18n/t'](key, args);
 
@@ -191,8 +220,9 @@ const searchInput = ref<HTMLInputElement | null>(null);
 // Reactive data
 const searchTerm = ref('');
 const activeTab = ref<'tab-info' | 'tab-stats' | 'tab-logs' | 'tab-shell'>('tab-info');
-// The shell target of the container whose Shell tab was opened last. The
-// terminal mounts only for it.
+// The terminal mounts only for this shell target. It is set when the user
+// opens the Shell tab, clicks Start or "Open a shell" on it, or switches to a
+// container that already has a shell session.
 const shellActivatedFor = ref('');
 // The pending start or unpause request: the shell target of its container,
 // the action, and that container's last action when the request went out.
@@ -273,6 +303,27 @@ const startButtonLabel = computed(() => {
   return t('containerInfo.shellNotice.start');
 });
 
+const switcherOpen = computed(() => isSwitcherOpen(route.query));
+
+// Every container listed on the Containers page, or only the selected ones
+// when the route query has a selection. The current container is always listed.
+const switcherItems = computed<ResourceSwitcherItem[]>(() => {
+  const selected = selectedIds(route.query);
+  const containers: Container[] = store.state['container-engine'].containers ?? [];
+
+  return containers
+    .filter(container => container.metadata?.name && container.status)
+    .filter(container => isListedContainer(container, supportsNamespaces.value))
+    .filter(container => !selected || container.metadata!.name === containerId.value || selected.includes(container.metadata!.name!))
+    .map(container => ({
+      id:               container.metadata!.name!,
+      label:            container.status!.name,
+      running:          container.status!.status === 'running',
+      shellSessionOpen: !!container.status!.shellSessionOpen,
+      group:            containerGroupLabel(containerProjectGroup(container), t),
+    }));
+});
+
 const errorMessage = computed(() => {
   if (['containers', 'namespaces'].includes(error.value?.source || '')) {
     return String(error.value?.error?.message ?? error.value?.error ?? error.value);
@@ -287,16 +338,39 @@ watch(containerName, (name) => {
     titleKey:    name ? '' : 'containerInfo.fallbackTitle',
     description: '',
     action:      'ContainerStatusBadge',
+    leading:     'ResourceSwitcherToggle',
   });
 }, { immediate: true });
 
-// Switching containers while the Shell tab is open changes the target but not
-// activeTab, so watch both.
-watch([activeTab, shellTarget], ([tab, target]) => {
-  if (tab === 'tab-shell' && target) {
-    shellActivatedFor.value = target;
-    nextTick(() => containerShell.value?.focus());
+const openShell = () => {
+  shellActivatedFor.value = shellTarget.value;
+  nextTick(() => containerShell.value?.focus());
+};
+
+// Opening the Shell tab, by a click or by loading the page with #tab-shell,
+// opens a shell. A container switch remounts rd-tabbed, and its Shell tab then
+// sets activeTab to 'tab-shell' again. The value doesn't change, so this
+// watcher doesn't run on a switch.
+watch(activeTab, (tab) => {
+  if (tab === 'tab-shell' && shellTarget.value) {
+    openShell();
   }
+});
+
+// Clicking through containers in the switcher must not leave a shell in each
+// of them. So a switch opens the terminal only when rdd already holds a shell
+// session for the new container. When the container list first loads, the
+// target goes from empty to set. That isn't a switch, and the user opened the
+// Shell tab for this container, so it gets a shell.
+watch(shellTarget, (target, previous) => {
+  if (activeTab.value === 'tab-shell' && target && (!previous || currentContainer.value?.status?.shellSessionOpen)) {
+    openShell();
+  }
+});
+
+// Each container has its own logs, so a search term does not carry over.
+watch(containerId, () => {
+  searchTerm.value = '';
 });
 
 // Methods as functions
@@ -350,12 +424,23 @@ const startContainer = async() => {
   const request = { target: shellTarget.value, state, lastAction: lastAction.value } as const;
   const errorBefore = error.value;
 
+  // A start from the Shell tab asks for a shell, so the terminal opens once
+  // the container runs.
+  shellActivatedFor.value = shellTarget.value;
   pendingStart.value = request;
   await store.dispatch('container-engine/containerRequestAction', { container: currentContainer.value, state });
   // The store action reports a failed request through the page error and resolves.
   if (error.value !== errorBefore && pendingStart.value === request) {
     pendingStart.value = undefined;
   }
+};
+
+// Replace the route instead of pushing one, so the title's back button still
+// returns to the Containers page.
+const switchContainer = (id: string) => {
+  router.replace({
+    name: route.name, params: { ...route.params, id }, query: route.query, hash: route.hash,
+  });
 };
 
 const clearError = () => {
@@ -374,6 +459,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   store.dispatch('page/setAction', { action: '' });
+  store.dispatch('page/setLeading', { leading: '' });
   store.dispatch('container-engine/unwatchResources', ['containers']).catch(err =>
     console.error(err));
 
@@ -471,6 +557,12 @@ onBeforeUnmount(() => {
   flex-direction: column;
   min-height: 0;
   overflow: hidden;
+}
+
+.container-info-body {
+  flex: 1;
+  display: flex;
+  min-height: 0;
 }
 
 // Stretch the Tabbed wrappers to fill the page; without this the terminal's

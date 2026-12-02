@@ -4,12 +4,18 @@ import { mapState } from 'vuex';
 
 const componentCache: Record<string, any> = {};
 
+async function loadComponent(componentName: string) {
+  componentCache[componentName] ||= (await import(`@pkg/components/${ componentName }.vue`)).default;
+  return markRaw(componentCache[componentName]);
+}
+
 export default defineComponent({
   name: 'the-title',
   data() {
     return {
       isChild:          false,
       dynamicComponent: null,
+      leadingComponent: null,
     };
   },
   computed: {
@@ -22,6 +28,7 @@ export default defineComponent({
         'description',
         'descriptionKey',
         'action',
+        'leading',
         'icon',
       ]),
     displayTitle(): string {
@@ -41,9 +48,14 @@ export default defineComponent({
     action: {
       async handler(componentName) {
         if (componentName) {
-          componentCache[componentName] ||= (await import(`@pkg/components/${ componentName }.vue`)).default;
-          this.dynamicComponent = markRaw(componentCache[componentName]);
+          this.dynamicComponent = await loadComponent(componentName);
         }
+      },
+      immediate: true,
+    },
+    leading: {
+      async handler(componentName) {
+        this.leadingComponent = componentName ? await loadComponent(componentName) : null;
       },
       immediate: true,
     },
@@ -72,6 +84,13 @@ export default defineComponent({
             class="icon icon-chevron-left"
           />
         </button>
+        <div
+          v-if="leading && leadingComponent"
+          key="leading"
+          class="leading fade-group-item"
+        >
+          <component :is="leadingComponent" />
+        </div>
         <h1
           key="mainTitle"
           data-test="mainTitle"
@@ -193,5 +212,11 @@ export default defineComponent({
   .actions {
     margin-left: auto;
     align-self: flex-start;
+  }
+
+  .leading {
+    display: flex;
+    align-items: center;
+    margin-right: 0.5rem;
   }
 </style>

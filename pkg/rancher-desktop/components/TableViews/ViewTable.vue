@@ -86,6 +86,11 @@ const slots = useSlots();
 
 const table = ref<any>(null);
 
+defineExpose({
+  /** The rows selected in the table. */
+  selectedRows: computed<any[]>(() => table.value?.selectedRows ?? []),
+});
+
 const remembered = props.rememberState ? readSessionState(props.tableId) : {};
 
 const view = ref<TableViewState>({
