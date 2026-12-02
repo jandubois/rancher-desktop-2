@@ -80,6 +80,11 @@ type ContainerStatusApplyConfiguration struct {
 	// action completes until overwritten by the next action.
 	//
 	LastAction *ContainerLastActionApplyConfiguration `json:"lastAction,omitempty"`
+	// ShellSessionOpen is true while rdd has a shell session open in this
+	// container, whether or not a client is attached to it. The engine's
+	// `exec` passthrough endpoint opens these sessions.
+	//
+	ShellSessionOpen *bool `json:"shellSessionOpen,omitempty"`
 }
 
 // ContainerStatusApplyConfiguration constructs a declarative configuration of the ContainerStatus type for use with
@@ -239,5 +244,13 @@ func (b *ContainerStatusApplyConfiguration) WithConditions(values ...*metav1.Con
 // If called multiple times, the LastAction field is set to the value of the last call.
 func (b *ContainerStatusApplyConfiguration) WithLastAction(value *ContainerLastActionApplyConfiguration) *ContainerStatusApplyConfiguration {
 	b.LastAction = value
+	return b
+}
+
+// WithShellSessionOpen sets the ShellSessionOpen field in the declarative configuration to the given value
+// and returns the receiver, so that objects can be built by chaining "With" function invocations.
+// If called multiple times, the ShellSessionOpen field is set to the value of the last call.
+func (b *ContainerStatusApplyConfiguration) WithShellSessionOpen(value bool) *ContainerStatusApplyConfiguration {
+	b.ShellSessionOpen = &value
 	return b
 }
