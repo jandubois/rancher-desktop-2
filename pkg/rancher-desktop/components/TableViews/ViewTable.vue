@@ -89,6 +89,8 @@ const table = ref<any>(null);
 defineExpose({
   /** The rows selected in the table. */
   selectedRows: computed<any[]>(() => table.value?.selectedRows ?? []),
+  /** The rows on the table's current page, top to bottom, rows of collapsed groups included. */
+  shownRows:    computed<any[]>(() => (table.value?.groupedRows ?? []).flatMap((group: { rows: any[] }) => group.rows)),
 });
 
 const remembered = props.rememberState ? readSessionState(props.tableId) : {};

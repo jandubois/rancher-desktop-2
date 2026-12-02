@@ -2,10 +2,13 @@ import { jest } from '@jest/globals';
 import { flushPromises, mount } from '@vue/test-utils';
 import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
+import { createStore } from 'vuex';
 
+import * as actionMenu from '@pkg/store/action-menu';
 import { fieldsFor } from '@pkg/utils/table-views/fields';
 import { applyQueryExpression } from '@pkg/utils/table-views/filter-rows';
 import { parseQueryExpression } from '@pkg/utils/table-views/query';
+import { writeView } from '@pkg/utils/table-views/storage';
 import mockModules from '@pkg/utils/testUtils/mockModules';
 import { sortableTableGlobal } from '@pkg/utils/testUtils/sortableTable';
 import { switchableT, t } from '@pkg/utils/testUtils/translations';
@@ -303,21 +306,78 @@ describe('Containers methods', () => {
     });
 
     describe('opening a container', () => {
+      afterEach(() => {
+        localStorage.clear();
+      });
+
+      /** Mount the page and select the named rows as if the user clicked them in the order given. */
+      async function mountWithSelection(selected: string[], items = ['web', 'db', 'cache'].map(name => container(name))) {
+        const push = jest.fn();
+        const wrapper = await mountPage(items, { $router: { push } });
+        const table = wrapper.findComponent(SortableTable);
+        const rows = table.props('rows') as Container[];
+        const picked = selected.map(name => rows.find(row => row.status!.name === name));
+
+        expect(picked).not.toContain(undefined);
+        table.vm.selectedRows = picked;
+        await flushPromises();
+
+        return { wrapper, push };
+      }
+
       /** Mount the page, select the named rows, and click the name of `opened`. */
       async function openWithSelection(selected: string[], opened: string) {
-        const push = jest.fn();
-        const wrapper = await mountPage(['web', 'db', 'cache'].map(name => container(name)), { $router: { push } });
-        const table = wrapper.findComponent(SortableTable);
+        const { wrapper, push } = await mountWithSelection(selected);
 
-        table.vm.selectedRows = (table.props('rows') as Container[])
-          .filter(row => selected.includes(row.status!.name));
         await wrapper.findAll('.container-name-link').find(link => link.text() === opened)!.trigger('click');
 
         return push;
       }
 
+      it.each([
+        ['the selected container', ['cache'], 'cache'],
+        ['the selected container nearest the top of the table', ['web', 'db'], 'db'],
+      ])('opens %s from the Info button', async(_, selected, opened) => {
+        const { wrapper, push } = await mountWithSelection(selected);
+
+        await wrapper.get('[data-testid="sortable-table-viewInfo"]').trigger('click');
+        expect(push.mock.calls).toEqual([[{
+          path:  `/containers/info/${ opened }-id`,
+          query: { selected: selected.map(name => `${ name }-id`), switcher: 'open' },
+          hash:  undefined,
+        }]]);
+      });
+
+      it('opens the selected container drawn nearest the top when grouping by a label', async() => {
+        // Ungrouped, the table draws cache, db, web; grouped by tier, it draws cache, web, db.
+        writeView('containers', { groupBy: 'label:tier' });
+        const { wrapper, push } = await mountWithSelection(['db', 'web'], [
+          container('web', { tier: 'back' }),
+          container('db', { tier: 'front' }),
+          container('cache', { tier: 'back' }),
+        ]);
+
+        await wrapper.get('[data-testid="sortable-table-viewInfo"]').trigger('click');
+        expect(push).toHaveBeenCalledWith(expect.objectContaining({ path: '/containers/info/web-id' }));
+      });
+
+      it('opens the topmost selected container from Info in the right-click menu', async() => {
+        const { wrapper, push } = await mountWithSelection(['web', 'db']);
+        const commit = wrapper.findComponent(SortableTable).vm.$store.commit as ReturnType<typeof jest.fn>;
+
+        await wrapper.findAll('tr.main-row').find(row => row.text().includes('web'))!.trigger('contextmenu');
+        await flushPromises();
+        const [, menu] = commit.mock.calls.find(([type]) => type === 'action-menu/show') as [string, any];
+        const info = menu.resources[0].availableActions.find((action: { action: string }) => action.action === 'viewInfo');
+        const store = createStore({ modules: { 'action-menu': { namespaced: true, ...actionMenu } } });
+
+        store.commit('action-menu/show', menu);
+        await store.dispatch('action-menu/execute', { action: info, opts: {} });
+        expect(push.mock.calls).toEqual([[expect.objectContaining({ path: '/containers/info/db-id' })]]);
+      });
+
       it('opens the switcher on the selected containers and the opened one', async() => {
-        expect(await openWithSelection(['web', 'db'], 'cache')).toHaveBeenCalledWith({
+        expect(await openWithSelection(['db', 'web'], 'cache')).toHaveBeenCalledWith({
           path:  '/containers/info/cache-id',
           query: { selected: ['db-id', 'web-id', 'cache-id'], switcher: 'open' },
           hash:  undefined,
