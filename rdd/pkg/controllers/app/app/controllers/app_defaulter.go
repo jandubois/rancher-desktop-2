@@ -35,6 +35,11 @@ const (
 	mountTypeEnv = "RDD_MOUNT_TYPE"
 )
 
+// defaultVMDisk is the disk size that the admission controller writes when
+// spec.virtualMachine.disk is unset. It is Lima's default, which sized the
+// disk of every App VM created before the field existed.
+var defaultVMDisk = resource.MustParse("100Gi")
+
 // AppDefaulter resolves channel aliases in App resources via a mutating
 // admission webhook. It runs before the validating webhook, so an alias such
 // as "stable" or "latest" becomes a concrete version that AppValidator accepts.
@@ -53,10 +58,10 @@ func NewAppDefaulter(versions k3sversionscontrollers.K3sVersions, hostInfo HostI
 var _ ctrlwebhookadmission.Defaulter[*v1alpha1.App] = &AppDefaulter{}
 
 // Default resolves a channel alias in spec.kubernetes.version to a concrete
-// version, fills in the default VM cpu count and memory, and fills an unset VM
-// type from RDD_VM_TYPE. All run before the validating webhook, so an alias such
-// as "stable" becomes a concrete version and cpus/memory become concrete values
-// that AppValidator can accept or reject.
+// version, fills in the default VM cpu count, memory and disk size, and fills
+// an unset VM type from RDD_VM_TYPE. All run before the validating webhook, so
+// an alias such as "stable" becomes a concrete version and cpus/memory become
+// concrete values that AppValidator can accept or reject.
 func (d *AppDefaulter) Default(_ context.Context, app *v1alpha1.App) error {
 	d.defaultKubernetesVersion(&app.Spec.Kubernetes)
 	return d.defaultVirtualMachine(&app.Spec.VirtualMachine)
@@ -79,7 +84,7 @@ func (d *AppDefaulter) defaultKubernetesVersion(k8s *v1alpha1.KubernetesSpec) {
 	}
 }
 
-// defaultVirtualMachine writes concrete cpu and memory values into an unset
+// defaultVirtualMachine writes concrete cpu, memory and disk values into an unset
 // spec.virtualMachine. Keeping this in the admission controller lets the CLI and
 // the reconciler treat cpus/memory as plain values instead of special-casing the
 // zero value. It also fills an unset VM type from RDD_VM_TYPE and an unset
@@ -90,6 +95,10 @@ func (d *AppDefaulter) defaultVirtualMachine(vm *v1alpha1.VirtualMachineSpec) er
 	}
 	if vm.MountType == "" {
 		vm.MountType = os.Getenv(mountTypeEnv)
+	}
+	if vm.Disk == nil {
+		disk := defaultVMDisk.DeepCopy()
+		vm.Disk = &disk
 	}
 	if err := defaultVMCPUCount(vm, d.hostInfo); err != nil {
 		return err

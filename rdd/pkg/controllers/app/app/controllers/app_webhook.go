@@ -63,6 +63,13 @@ func (v *AppValidator) ValidateUpdate(_ context.Context, oldObj, newObj *v1alpha
 		return warnings, err
 	}
 	oldVM, newVM := oldObj.Spec.VirtualMachine, newObj.Spec.VirtualMachine
+	// Lima cannot shrink a disk. An old spec without a disk size had Lima's
+	// default, which the minimum in validateVirtualMachine already enforces.
+	if newDisk, oldDisk := newVM.Disk, oldVM.Disk; newDisk != nil && oldDisk != nil {
+		if newDisk.Cmp(*oldDisk) < 0 {
+			return nil, fmt.Errorf("spec.virtualMachine.disk %v is smaller than the current %v; the disk can only grow", newDisk, oldDisk)
+		}
+	}
 	// Check the VM type only when it changes. A type that stops being available
 	// after it was chosen, say because the user uninstalled QEMU, must not
 	// block other updates, such as starting or stopping the App.
@@ -124,6 +131,11 @@ func (v *AppValidator) validateVirtualMachine(vm v1alpha1.VirtualMachineSpec) er
 			maxQ := resource.NewQuantity(v.hostInfo.Memory, resource.BinarySI)
 			return fmt.Errorf("spec.virtualMachine.memory %v exceeds the host memory of %v", vm.Memory, maxQ)
 		}
+	}
+
+	// Every App VM starts with Lima's default disk, and the disk can only grow.
+	if vm.Disk != nil && vm.Disk.Value() < defaultVMDisk.Value() {
+		return fmt.Errorf("spec.virtualMachine.disk %v is less than the minimum of %v", vm.Disk, resource.NewQuantity(defaultVMDisk.Value(), resource.BinarySI))
 	}
 
 	return nil

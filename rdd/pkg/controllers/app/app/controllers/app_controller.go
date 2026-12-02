@@ -177,14 +177,18 @@ func applySpecToTemplate(baseTemplate string, spec v1alpha1.AppSpec, kubernetesP
 	if vm.MountType != "" {
 		lines = append(lines, fmt.Sprintf("mountType: %s", vm.MountType))
 	}
-	// cpus and memory are appended here rather than baked into the template so
-	// the spec drives them directly. Lima falls back to its own default when a
-	// key is absent, which covers the unset case (cpus 0, memory nil).
+	// cpus, memory and disk are appended here rather than baked into the
+	// template so the spec drives them directly. Lima falls back to its own
+	// default when a key is absent, which covers the unset case (cpus 0,
+	// memory or disk nil).
 	if cpus := spec.VirtualMachine.CPUs; cpus > 0 {
 		lines = append(lines, fmt.Sprintf("cpus: %d", cpus))
 	}
 	if mem := spec.VirtualMachine.Memory; mem != nil {
 		lines = append(lines, fmt.Sprintf("memory: %q", strconv.FormatInt(vmsize.MemoryBytes(*mem), 10)))
+	}
+	if disk := spec.VirtualMachine.Disk; disk != nil {
+		lines = append(lines, fmt.Sprintf("disk: %q", strconv.FormatInt(disk.Value(), 10)))
 	}
 
 	lines = append(lines,

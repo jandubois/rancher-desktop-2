@@ -45,6 +45,7 @@ local_setup_file() {
     run -0 rdd set --help
     assert_output --partial "virtualMachine.cpus"
     assert_output --partial "virtualMachine.memory"
+    assert_output --partial "virtualMachine.disk"
     assert_output --partial "virtualMachine.vmType"
 }
 
@@ -60,6 +61,34 @@ local_setup_file() {
 
     run -0 get_app_field '.spec.virtualMachine.memory'
     assert_output "4Gi"
+}
+
+@test "the admission controller fills in the default disk size" {
+    run -0 get_app_field '.spec.virtualMachine.disk'
+    assert_output "100Gi"
+}
+
+@test "rdd set virtualMachine.disk stores a larger size" {
+    rdd set --wait=false virtualMachine.disk=150Gi
+
+    run -0 get_app_field '.spec.virtualMachine.disk'
+    assert_output "150Gi"
+}
+
+@test "webhook rejects a smaller disk" {
+    run -1 rdd ctl patch app "${APP_NAME}" \
+        --type='merge' --dry-run=server \
+        -p='{"spec":{"virtualMachine":{"disk":"120Gi"}}}'
+    assert_output --partial "denied the request"
+    assert_output --partial "the disk can only grow"
+}
+
+@test "webhook rejects a disk below the 100 GiB minimum" {
+    run -1 rdd ctl patch app "${APP_NAME}" \
+        --type='merge' --dry-run=server \
+        -p='{"spec":{"virtualMachine":{"disk":"50Gi"}}}'
+    assert_output --partial "denied the request"
+    assert_output --partial "less than the minimum"
 }
 
 @test "rdd set preserves other fields when setting virtualMachine properties" {
