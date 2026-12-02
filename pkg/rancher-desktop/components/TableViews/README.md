@@ -81,8 +81,8 @@ An upstream `<name>.test.ts` is `__tests__/<name>.spec.ts` next to our copy.
   `--dropdown-hover-text` on a highlighted row, because `--muted` is
   unreadable on our `--dropdown-hover-bg`.
 - **View button:** `TableViewControls.vue` draws it as a tool button. It shows
-  only the gear, in the grey that macOS gives a borderless symbol button, on a
-  faint fill without a border. Upstream's bordered button with the word "View"
+  only the gear, in the `tool-button` look from `base/_mixins.scss`, on a faint
+  fill without a border. Upstream's bordered button with the word "View"
   stands out more than a tool button should. Its tooltip and its name for
   screen readers are both "Columns and grouping", because Windows, GNOME and
   KDE use an icon button's name as its tooltip.

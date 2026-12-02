@@ -408,7 +408,7 @@ watch(groupPanel, (panel) => {
         <rc-dropdown-trigger
           v-clean-tooltip="t('tableViews.view.buttonLabel')"
           variant="ghost"
-          class="view-control-btn"
+          class="view-control-btn role-tool"
           :aria-label="t('tableViews.view.buttonLabel')"
           data-testid="table-views-view-menu"
         >
@@ -600,22 +600,15 @@ watch(groupPanel, (panel) => {
     }
   }
 
-  // A tool button. The glyph has the colour that macOS gives a borderless symbol button, which is
-  // its secondary label colour, the text colour at about half strength. The button keeps a faint
-  // fill at rest, because it sits beside the filter box and acts on the table. macOS fills a button
-  // that acts on the view beside it, and GNOME fills a button outside a toolbar
+  // Unlike other tool buttons, this one keeps a faint fill at rest, because it is next to the
+  // filter box and acts on the table. macOS fills a button that acts on the content beside it, and
+  // GNOME fills a button outside a toolbar
   .view-control-btn {
     --rc-button-padding: 0;
     width: 32px;
     height: 32px;
-    color: color-mix(in srgb, var(--body-text) 55%, transparent);
     background: color-mix(in srgb, var(--body-text) 6%, transparent);
-
-    &:hover,
-    &[aria-expanded='true'] {
-      color: var(--body-text);
-      background: color-mix(in srgb, var(--body-text) 12%, transparent);
-    }
+    @include tool-button;
 
     .icon {
       @include toolbar-icon(16px, 16px);
