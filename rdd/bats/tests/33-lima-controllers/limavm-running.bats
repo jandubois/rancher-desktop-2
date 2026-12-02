@@ -466,8 +466,10 @@ assert_restart_annotation_absent() {
 # We use Lima's env: field because it writes to /etc/environment on every boot,
 # so we can verify the new template took effect inside the guest.
 
-# Append an env variable to the original template.
+# Append an env variable to the original template. The disk line grows the
+# disk from Lima's 100GiB default on the same restart.
 MODIFIED_TEMPLATE="${RUNNING_TEMPLATE}
+disk: \"120GiB\"
 env:
   TEMPLATE_CHANGE_MARKER: applied"
 
@@ -525,6 +527,16 @@ assert_guest_env_var() {
     assert_guest_env_var "${VM_NAME}" "TEMPLATE_CHANGE_MARKER" "applied"
 }
 
+@test "guest root filesystem grew past Lima's 100GiB default" {
+    if is_windows; then
+        skip "Lima doesn't create a disk file for a WSL2 instance"
+    fi
+    # Use --separate-stderr to avoid Lima driver warnings leaking into output.
+    run --separate-stderr -0 rdd lima shell "${VM_NAME}" df --block-size=1G --output=size /
+    size=${lines[-1]// /}
+    assert [ "${size}" -gt 100 ]
+}
+
 @test "stop VM for stopped-template-change test" {
     rdd ctl patch limavm "${VM_NAME}" --namespace "${NAMESPACE}" \
         --type=merge --patch '{"spec":{"running":false}}'
@@ -557,6 +569,48 @@ env:
     assert_instance_template_contains "${VM_NAME}" "updated-while-stopped"
     rdd ctl wait-condition "limavm/${VM_NAME}" Running=False --namespace "${NAMESPACE}" \
         --reason=Stopped --timeout=30s
+}
+
+# The disk is 120GiB now, and Lima cannot shrink it.
+SHRINK_TEMPLATE="${RUNNING_TEMPLATE}
+disk: \"110GiB\""
+
+@test "patch template ConfigMap to shrink the disk while instance is stopped" {
+    if is_windows; then
+        skip "Lima doesn't create a disk file for a WSL2 instance"
+    fi
+    rdd ctl patch configmap "${TEMPLATE_NAME}" --namespace "${NAMESPACE}" --type='merge' \
+        --patch "$(jq -n --arg t "${SHRINK_TEMPLATE}" '{"data":{"template":$t}}')"
+
+    run -0 rdd ctl get configmap "${TEMPLATE_NAME}" --namespace "${NAMESPACE}" \
+        --output jsonpath='{.metadata.resourceVersion}'
+    # shellcheck disable=SC2030
+    SHRINK_TEMPLATE_RV="${output}"
+    save_var SHRINK_TEMPLATE_RV
+}
+
+assert_running_message() {
+    local expected=$1
+    run -0 rdd ctl get limavm "${VM_NAME}" --namespace "${NAMESPACE}" \
+        --output jsonpath='{.status.conditions[?(@.type=="Running")].message}'
+    assert_output --partial "${expected}"
+}
+
+@test "a template that shrinks the disk fails the start" {
+    if is_windows; then
+        skip "Lima doesn't create a disk file for a WSL2 instance"
+    fi
+    load_var SHRINK_TEMPLATE_RV
+    # shellcheck disable=SC2031
+    rdd ctl wait --for=jsonpath='{.status.observedTemplateResourceVersion}'="${SHRINK_TEMPLATE_RV}" \
+        "limavm/${VM_NAME}" --namespace "${NAMESPACE}" --timeout=30s
+    rdd ctl patch limavm "${VM_NAME}" --namespace "${NAMESPACE}" \
+        --type=merge --patch '{"spec":{"running":true}}'
+    rdd ctl wait-condition "limavm/${VM_NAME}" Running=False --namespace "${NAMESPACE}" \
+        --reason=StartFailed --timeout=120s
+    # Each retry of the failed start sets the Starting condition again before
+    # it fails, so poll for the failure's message.
+    try --max 10 --delay 1 -- assert_running_message "cannot shrink the disk"
 }
 
 @test "cleanup LimaVM running test" {
