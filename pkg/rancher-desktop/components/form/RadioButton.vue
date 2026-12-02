@@ -295,4 +295,36 @@ $fontColor: var(--input-label);
   }
 }
 
+// A macOS radio button is a 16px disc with no border.  It has a faint fill
+// when unchecked, and an accent fill with a white dot when checked.  The 4px
+// margin keeps its centre on the same line as the 14px classic one.
+:root.native-controls .radio-container {
+  .radio-custom {
+    height: 16px;
+    width: 16px;
+    min-height: 16px;
+    min-width: 16px;
+    margin-top: 4px;
+    border: 0;
+    background-color: color-mix(in srgb, var(--body-text) 10%, transparent);
+    transition: none;
+
+    &[aria-checked="true"] {
+      border: 0;
+      background: radial-gradient(circle, #FFFFFF 2.5px, var(--primary) 3px);
+    }
+
+    &:focus-visible {
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 50%, transparent);
+    }
+  }
+
+  // macOS draws a disabled radio button as a fainter fill, not a translucent
+  // one.
+  input:disabled ~ .radio-custom:not([aria-checked="true"]) {
+    background-color: color-mix(in srgb, var(--body-text) 5%, transparent);
+    opacity: 1;
+  }
+}
+
 </style>
