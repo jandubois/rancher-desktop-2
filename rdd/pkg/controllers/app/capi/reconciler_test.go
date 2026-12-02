@@ -158,10 +158,10 @@ users:
 	oldLabels := map[string]string{guestClusterUIDLabel: "old-cluster", machineUIDLabel: "old-machine"}
 	ownedFinalizer := []string{base.OwnedFinalizerFor("LimaMachine")}
 	stale := []client.Object{
-		&limav1alpha1.LimaVM{Namespace: appv1alpha1.AppNamespace, Name: "stale", Labels: oldLabels, Finalizers: ownedFinalizer},
-		&corev1.ConfigMap{Namespace: appv1alpha1.AppNamespace, Name: "stale-source", Labels: oldLabels, Finalizers: ownedFinalizer},
+		&limav1alpha1.LimaVM{Namespace: nodeVMNamespace, Name: "stale", Labels: oldLabels, Finalizers: ownedFinalizer},
+		&corev1.ConfigMap{Namespace: nodeVMNamespace, Name: "stale-source", Labels: oldLabels, Finalizers: ownedFinalizer},
 	}
-	current := &limav1alpha1.LimaVM{Namespace: appv1alpha1.AppNamespace, Name: "current", Labels: map[string]string{
+	current := &limav1alpha1.LimaVM{Namespace: nodeVMNamespace, Name: "current", Labels: map[string]string{
 		guestClusterUIDLabel: string(kubeSystem.UID), machineUIDLabel: "current-machine",
 	}}
 	for _, obj := range append(stale, current) {
@@ -238,7 +238,7 @@ func TestReconcileLimaMachines(t *testing.T) {
 	assert.NilError(t, corev1.AddToScheme(scheme))
 	assert.NilError(t, limav1alpha1.AddToScheme(scheme))
 	app := newApp(metav1.ConditionTrue, metav1.ConditionTrue)
-	taken := &limav1alpha1.LimaVM{Name: "taken", Namespace: appv1alpha1.AppNamespace}
+	taken := &limav1alpha1.LimaVM{Name: "taken", Namespace: nodeVMNamespace}
 	c := fake.NewClientBuilder().WithScheme(scheme).WithObjects(app, taken).WithStatusSubresource(app).Build()
 	// A short LIMA_HOME keeps the socket path limit out of the way.
 	r := &Reconciler{Client: c, apiReader: c, K3sConfigPath: k3sConfigPath, LimaHome: "/l"}
@@ -410,7 +410,7 @@ func TestReconcileLimaMachines(t *testing.T) {
 	assert.NilError(t, c.List(ctx, &configMaps))
 	assert.Equal(t, len(configMaps.Items), 1, "only happy has an input ConfigMap")
 	input := &configMaps.Items[0]
-	assert.Equal(t, input.Namespace, appv1alpha1.AppNamespace)
+	assert.Equal(t, input.Namespace, nodeVMNamespace)
 	assert.Equal(t, input.Name, "happy-source")
 	assert.DeepEqual(t, input.Labels, wantLabels)
 	assertOwnedByApp(input)
@@ -419,12 +419,17 @@ func TestReconcileLimaMachines(t *testing.T) {
 	assert.NilError(t, err)
 
 	vm := &limav1alpha1.LimaVM{}
-	assert.NilError(t, c.Get(ctx, client.ObjectKey{Namespace: appv1alpha1.AppNamespace, Name: "happy"}, vm))
+	assert.NilError(t, c.Get(ctx, client.ObjectKey{Namespace: nodeVMNamespace, Name: "happy"}, vm))
 	assert.DeepEqual(t, vm.Labels, wantLabels)
 	assert.DeepEqual(t, vm.Finalizers, []string{base.OwnedFinalizerFor("LimaMachine")})
 	assertOwnedByApp(vm)
-	assert.Equal(t, vm.Spec.TemplateRef, limav1alpha1.TemplateReference{Name: "happy-source", Namespace: appv1alpha1.AppNamespace})
+	assert.Equal(t, vm.Spec.TemplateRef, limav1alpha1.TemplateReference{Name: "happy-source", Namespace: nodeVMNamespace})
 	assert.Assert(t, vm.Spec.Running)
+	// Creating the first node VM also created nodeVMNamespace, with the App as its controller.
+	var ns corev1.Namespace
+	assert.NilError(t, c.Get(ctx, client.ObjectKey{Name: nodeVMNamespace}, &ns))
+	assert.NilError(t, c.Get(ctx, client.ObjectKey{Name: appName}, app))
+	assert.Assert(t, metav1.IsControlledBy(&ns, app), "owner references: %v", ns.OwnerReferences)
 
 	// Once the LimaVM exists, the next pass deletes the input ConfigMap and
 	// stops reading the bootstrap data, so deleting the Secret leaves Ready
@@ -451,7 +456,7 @@ func TestReconcileLimaMachines(t *testing.T) {
 		_, err = r.Reconcile(ctx, req)
 		assert.NilError(t, err)
 		ready := assertReady("happy", failure.reason)
-		assert.Assert(t, strings.Contains(ready.Message, "--namespace "+appv1alpha1.AppNamespace+" happy "), ready.Message)
+		assert.Assert(t, strings.Contains(ready.Message, "--namespace "+nodeVMNamespace+" happy "), ready.Message)
 	}
 
 	// Once the LimaVM runs, the probe decides Ready. A probe that finds the
@@ -594,9 +599,9 @@ func TestReconcileLimaMachines(t *testing.T) {
 	staleLabels[guestClusterUIDLabel] = "old-cluster"
 	ownedFinalizer := []string{base.OwnedFinalizerFor("LimaMachine")}
 	garbage := []client.Object{
-		&limav1alpha1.LimaVM{Namespace: appv1alpha1.AppNamespace, Name: "gone", Labels: goneLabels, Finalizers: ownedFinalizer},
-		&limav1alpha1.LimaVM{Namespace: appv1alpha1.AppNamespace, Name: "stale", Labels: staleLabels, Finalizers: ownedFinalizer},
-		&corev1.ConfigMap{Namespace: appv1alpha1.AppNamespace, Name: "gone-source", Labels: goneLabels},
+		&limav1alpha1.LimaVM{Namespace: nodeVMNamespace, Name: "gone", Labels: goneLabels, Finalizers: ownedFinalizer},
+		&limav1alpha1.LimaVM{Namespace: nodeVMNamespace, Name: "stale", Labels: staleLabels, Finalizers: ownedFinalizer},
+		&corev1.ConfigMap{Namespace: nodeVMNamespace, Name: "gone-source", Labels: goneLabels},
 	}
 	for _, obj := range garbage {
 		assert.NilError(t, c.Create(ctx, obj))
@@ -634,7 +639,7 @@ func TestReconcileLimaMachines(t *testing.T) {
 	// The cache still holds a LimaVM of another guest cluster that is gone,
 	// and a node VM of the current guest cluster now has its name. That node
 	// VM stays.
-	reused := &limav1alpha1.LimaVM{Namespace: appv1alpha1.AppNamespace, Name: "reused", UID: "current-uid", Labels: wantLabels, Finalizers: ownedFinalizer}
+	reused := &limav1alpha1.LimaVM{Namespace: nodeVMNamespace, Name: "reused", UID: "current-uid", Labels: wantLabels, Finalizers: ownedFinalizer}
 	assert.NilError(t, c.Create(ctx, reused))
 	gone := reused.DeepCopy()
 	gone.UID = "old-uid"
@@ -655,7 +660,7 @@ func TestReconcileLimaMachines(t *testing.T) {
 	assert.NilError(t, c.Get(ctx, client.ObjectKeyFromObject(vm), vm))
 	vm.Finalizers = append(vm.Finalizers, base.CleanupFinalizerName)
 	assert.NilError(t, c.Update(ctx, vm))
-	lingering := &corev1.ConfigMap{Namespace: appv1alpha1.AppNamespace, Name: "happy-source", Labels: wantLabels}
+	lingering := &corev1.ConfigMap{Namespace: nodeVMNamespace, Name: "happy-source", Labels: wantLabels}
 	assert.NilError(t, c.Create(ctx, lingering))
 	assert.NilError(t, guest.Delete(ctx, &happy))
 	result, err = r.Reconcile(ctx, req)
@@ -715,7 +720,10 @@ func TestReconcileLimaMachinesFailedVM(t *testing.T) {
 	assert.NilError(t, corev1.AddToScheme(scheme))
 	assert.NilError(t, limav1alpha1.AddToScheme(scheme))
 	conflict := &limav1alpha1.LimaVM{Namespace: "default", Name: "a-conflict"}
-	apiServer := fake.NewClientBuilder().WithScheme(scheme).WithObjects(newApp(metav1.ConditionTrue, metav1.ConditionTrue), conflict).Build()
+	// nodeVMNamespace already exists without an owner, and the provider must
+	// not give it one.
+	nodeVMs := &corev1.Namespace{Name: nodeVMNamespace}
+	apiServer := fake.NewClientBuilder().WithScheme(scheme).WithObjects(newApp(metav1.ConditionTrue, metav1.ConditionTrue), conflict, nodeVMs).Build()
 	// apiServer is the API reader, and c the cached client in front of it.
 	// That cache keeps returning a-broken's input ConfigMap after the
 	// ConfigMap is deleted.
@@ -794,18 +802,20 @@ func TestReconcileLimaMachinesFailedVM(t *testing.T) {
 
 	_, err = r.Reconcile(ctx, req)
 	assert.ErrorContains(t, err, "a-broken")
-	assert.NilError(t, c.Get(ctx, client.ObjectKey{Namespace: appv1alpha1.AppNamespace, Name: "b-happy"}, &limav1alpha1.LimaVM{}),
+	assert.NilError(t, c.Get(ctx, client.ObjectKey{Namespace: nodeVMNamespace, Name: "b-happy"}, &limav1alpha1.LimaVM{}),
 		"b-happy's node VM")
+	assert.NilError(t, c.Get(ctx, client.ObjectKeyFromObject(nodeVMs), nodeVMs))
+	assert.Check(t, len(nodeVMs.OwnerReferences) == 0, "owner references: %v", nodeVMs.OwnerReferences)
 	var limaMachine capiv1alpha1.LimaMachine
 	assert.NilError(t, guest.Get(ctx, client.ObjectKey{Namespace: "default", Name: "a-conflict"}, &limaMachine))
 	ready := apimeta.FindStatusCondition(limaMachine.Status.Conditions, capiv1alpha1.ReadyCondition)
 	assert.Assert(t, ready != nil)
 	assert.Equal(t, ready.Reason, capiv1alpha1.NameConflictReason)
 	assert.Assert(t, strings.Contains(ready.Message, "default/a-conflict"), ready.Message)
-	err = c.Get(ctx, client.ObjectKey{Namespace: appv1alpha1.AppNamespace, Name: "a-conflict"}, &limav1alpha1.LimaVM{})
+	err = c.Get(ctx, client.ObjectKey{Namespace: nodeVMNamespace, Name: "a-conflict"}, &limav1alpha1.LimaVM{})
 	assert.Assert(t, apierrors.IsNotFound(err), "a-conflict's node VM: %v", err)
 	for _, name := range []string{"a-conflict", "a-broken"} {
-		err = apiServer.Get(ctx, client.ObjectKey{Namespace: appv1alpha1.AppNamespace, Name: name + inputConfigMapSuffix}, &corev1.ConfigMap{})
+		err = apiServer.Get(ctx, client.ObjectKey{Namespace: nodeVMNamespace, Name: name + inputConfigMapSuffix}, &corev1.ConfigMap{})
 		assert.Assert(t, apierrors.IsNotFound(err), "%s's input ConfigMap: %v", name, err)
 	}
 
@@ -814,7 +824,7 @@ func TestReconcileLimaMachinesFailedVM(t *testing.T) {
 	broken = false
 	_, err = r.Reconcile(ctx, req)
 	assert.NilError(t, err)
-	assert.NilError(t, apiServer.Get(ctx, client.ObjectKey{Namespace: appv1alpha1.AppNamespace, Name: "a-broken" + inputConfigMapSuffix}, &corev1.ConfigMap{}),
+	assert.NilError(t, apiServer.Get(ctx, client.ObjectKey{Namespace: nodeVMNamespace, Name: "a-broken" + inputConfigMapSuffix}, &corev1.ConfigMap{}),
 		"a-broken's input ConfigMap")
 
 	// A deleted LimaMachine whose node VM rdd fails to remove doesn't hold
@@ -824,7 +834,7 @@ func TestReconcileLimaMachinesFailedVM(t *testing.T) {
 	createLimaMachine("c-late")
 	_, err = r.Reconcile(ctx, req)
 	assert.ErrorContains(t, err, "stuck")
-	assert.NilError(t, c.Get(ctx, client.ObjectKey{Namespace: appv1alpha1.AppNamespace, Name: "c-late"}, &limav1alpha1.LimaVM{}),
+	assert.NilError(t, c.Get(ctx, client.ObjectKey{Namespace: nodeVMNamespace, Name: "c-late"}, &limav1alpha1.LimaVM{}),
 		"c-late's node VM")
 
 	// When rdd fails to remove a node VM of another guest cluster and one of
@@ -836,13 +846,13 @@ func TestReconcileLimaMachinesFailedVM(t *testing.T) {
 	goneLabels := map[string]string{guestClusterUIDLabel: string(kubeSystem.UID), machineUIDLabel: "gone-machine"}
 	ownedFinalizer := []string{base.OwnedFinalizerFor("LimaMachine")}
 	garbage := []client.Object{
-		&limav1alpha1.LimaVM{Namespace: appv1alpha1.AppNamespace, Name: "b-old", Labels: oldLabels, Finalizers: ownedFinalizer},
-		&corev1.ConfigMap{Namespace: appv1alpha1.AppNamespace, Name: "b-old-source", Labels: oldLabels},
-		&limav1alpha1.LimaVM{Namespace: appv1alpha1.AppNamespace, Name: "b-gone", Labels: goneLabels, Finalizers: ownedFinalizer},
+		&limav1alpha1.LimaVM{Namespace: nodeVMNamespace, Name: "b-old", Labels: oldLabels, Finalizers: ownedFinalizer},
+		&corev1.ConfigMap{Namespace: nodeVMNamespace, Name: "b-old-source", Labels: oldLabels},
+		&limav1alpha1.LimaVM{Namespace: nodeVMNamespace, Name: "b-gone", Labels: goneLabels, Finalizers: ownedFinalizer},
 	}
 	stuckGarbage := []client.Object{
-		&limav1alpha1.LimaVM{Namespace: appv1alpha1.AppNamespace, Name: "a-old", Labels: oldLabels, Finalizers: ownedFinalizer},
-		&limav1alpha1.LimaVM{Namespace: appv1alpha1.AppNamespace, Name: "a-gone", Labels: goneLabels, Finalizers: ownedFinalizer},
+		&limav1alpha1.LimaVM{Namespace: nodeVMNamespace, Name: "a-old", Labels: oldLabels, Finalizers: ownedFinalizer},
+		&limav1alpha1.LimaVM{Namespace: nodeVMNamespace, Name: "a-gone", Labels: goneLabels, Finalizers: ownedFinalizer},
 	}
 	for _, obj := range append(garbage, stuckGarbage...) {
 		assert.NilError(t, c.Create(ctx, obj))
@@ -857,7 +867,7 @@ func TestReconcileLimaMachinesFailedVM(t *testing.T) {
 		err := apiServer.Get(ctx, client.ObjectKeyFromObject(obj), obj)
 		assert.Assert(t, apierrors.IsNotFound(err), "garbage %s was not removed: %v", obj.GetName(), err)
 	}
-	assert.NilError(t, c.Get(ctx, client.ObjectKey{Namespace: appv1alpha1.AppNamespace, Name: "d-new"}, &limav1alpha1.LimaVM{}),
+	assert.NilError(t, c.Get(ctx, client.ObjectKey{Namespace: nodeVMNamespace, Name: "d-new"}, &limav1alpha1.LimaVM{}),
 		"d-new's node VM")
 }
 

@@ -48,10 +48,15 @@ const (
 	// inputConfigMapSuffix gives the input ConfigMap of the LimaVM "<name>"
 	// the name "<name>-source". The LimaVM controller stores its validated
 	// copy of each template as "<vm>-template". So if the input ConfigMap had
-	// the LimaVM's own name, a LimaMachine named "rd-template" would collide
-	// with the App's copy, "rd-template", and fail with NameConflict.
+	// the LimaVM's own name, a LimaMachine named "web-template" would collide
+	// with "web-template", the copy for a node VM named "web", and fail with
+	// NameConflict.
 	inputConfigMapSuffix = "-source"
 )
+
+// nodeVMNamespace is the namespace in rdd's control plane that holds every
+// node VM and its input ConfigMap.
+const nodeVMNamespace = "capi"
 
 // machineGVK is Cluster API's Machine. The provider reads Machines as
 // unstructured objects so that it doesn't depend on Cluster API's Go module.
@@ -168,8 +173,8 @@ func (r *Reconciler) provisionLimaMachine(ctx context.Context, app *appv1alpha1.
 		return capiv1alpha1.InvalidNameReason, err.Error(), nil
 	}
 
-	vmKey := client.ObjectKey{Namespace: appv1alpha1.AppNamespace, Name: machine.Name}
-	inputKey := client.ObjectKey{Namespace: appv1alpha1.AppNamespace, Name: machine.Name + inputConfigMapSuffix}
+	vmKey := client.ObjectKey{Namespace: nodeVMNamespace, Name: machine.Name}
+	inputKey := client.ObjectKey{Namespace: nodeVMNamespace, Name: machine.Name + inputConfigMapSuffix}
 	var vm limav1alpha1.LimaVM
 	vmExists, err := r.getOwned(ctx, r.Client, vmKey, &vm, machine.UID)
 	if err != nil {
@@ -314,6 +319,10 @@ func (r *Reconciler) createNodeVM(ctx context.Context, app *appv1alpha1.App, clu
 	script, err := InstallScript(data)
 	if err != nil {
 		return capiv1alpha1.UnsupportedBootstrapDataReason, err.Error(), nil
+	}
+
+	if err := base.EnsureNamespace(ctx, r.apiReader, r.Client, nodeVMNamespace, app, r.Scheme()); err != nil {
+		return "", "", &controlPlaneError{err}
 	}
 
 	// The cache can still hold an input ConfigMap that an earlier pass
@@ -499,7 +508,7 @@ func nodeVMsRunning(app *appv1alpha1.App) bool {
 // match nodeVMsRunning. It leaves node VMs that are being deleted alone.
 func (r *Reconciler) syncNodeVMsRunning(ctx context.Context, app *appv1alpha1.App) error {
 	var vms limav1alpha1.LimaVMList
-	if err := r.List(ctx, &vms, client.InNamespace(appv1alpha1.AppNamespace), client.HasLabels{machineUIDLabel}); err != nil {
+	if err := r.List(ctx, &vms, client.InNamespace(nodeVMNamespace), client.HasLabels{machineUIDLabel}); err != nil {
 		return &controlPlaneError{fmt.Errorf("list node LimaVMs: %w", err)}
 	}
 	running := nodeVMsRunning(app)
@@ -532,7 +541,7 @@ func (r *Reconciler) deleteNodeVM(ctx context.Context, machine *capiv1alpha1.Lim
 		return false, nil
 	}
 	var input corev1.ConfigMap
-	inputKey := client.ObjectKey{Namespace: appv1alpha1.AppNamespace, Name: machine.Name + inputConfigMapSuffix}
+	inputKey := client.ObjectKey{Namespace: nodeVMNamespace, Name: machine.Name + inputConfigMapSuffix}
 	inputExists, err := r.getOwned(ctx, r.Client, inputKey, &input, machine.UID)
 	if err != nil {
 		return false, err
@@ -544,7 +553,7 @@ func (r *Reconciler) deleteNodeVM(ctx context.Context, machine *capiv1alpha1.Lim
 	}
 
 	var vm limav1alpha1.LimaVM
-	vmKey := client.ObjectKey{Namespace: appv1alpha1.AppNamespace, Name: machine.Name}
+	vmKey := client.ObjectKey{Namespace: nodeVMNamespace, Name: machine.Name}
 	vmExists, err := r.getOwned(ctx, r.Client, vmKey, &vm, machine.UID)
 	if err != nil {
 		return false, err
@@ -623,7 +632,7 @@ func (r *Reconciler) removeNodeObjects(ctx context.Context, garbage func(labels 
 	var vms limav1alpha1.LimaVMList
 	var configMaps corev1.ConfigMapList
 	for _, list := range []client.ObjectList{&vms, &configMaps} {
-		if err := r.List(ctx, list, client.InNamespace(appv1alpha1.AppNamespace), client.HasLabels{machineUIDLabel}); err != nil {
+		if err := r.List(ctx, list, client.InNamespace(nodeVMNamespace), client.HasLabels{machineUIDLabel}); err != nil {
 			return nil, &controlPlaneError{fmt.Errorf("list node objects: %w", err)}
 		}
 	}
