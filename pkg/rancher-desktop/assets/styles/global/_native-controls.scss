@@ -174,3 +174,30 @@ $native-field-boxes: ".labeled-input, .unlabeled-input, .labeled-select, .unlabe
 :root.native-controls INPUT[type='number']:has(+ .rd-stepper) {
   margin-right: 0;
 }
+
+// A macOS menu gives the same highlight to the item under the pointer, the item
+// whose submenu is open, and the item chosen with the arrow keys.  Everything
+// in a highlighted item takes the black or white that macOS draws on the
+// accent.  RcDropdown's own styles give the first two the highlight background
+// but leave their text color alone, and they mark keyboard focus with an
+// outline instead.  So native mode gives all three the background and the
+// text color.
+//
+// But a macOS menu highlights one item at a time, while here the pointer and
+// the arrow keys each pick an item.  So the item chosen with the arrow keys is
+// highlighted only while the pointer is outside the menu and its submenu.
+// RcDropdown draws the submenu in a popper of its own, next to the menu's, so
+// a test on the menu would count the pointer in the submenu as outside.  The
+// test is on .popperContainer instead, which holds both poppers.
+:root.native-controls [dropdown-menu-item]:focus-visible {
+  outline: none;
+}
+
+:root.native-controls [dropdown-menu-item]:not([disabled]):is(:hover, .expanded),
+:root.native-controls .popperContainer:not(:hover) [dropdown-menu-item]:not([disabled]):focus-visible {
+  background-color: var(--dropdown-hover-bg);
+
+  &, * {
+    color: var(--dropdown-hover-text);
+  }
+}
