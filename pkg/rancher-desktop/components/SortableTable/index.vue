@@ -840,7 +840,8 @@ export default {
     labelFor(col) {
       if ( col.labelKey ) {
         return this.t(col.labelKey);
-      } else if ( col.label ) {
+      } else if ( col.label !== undefined ) {
+        // An empty label leaves the header blank.
         return col.label;
       }
 
