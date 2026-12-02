@@ -8,6 +8,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -15,8 +16,12 @@ import (
 	"strings"
 	"time"
 
+	"github.com/docker/go-units"
 	"github.com/go-logr/logr"
+	"github.com/lima-vm/go-qcow2reader"
+	"github.com/lima-vm/go-qcow2reader/image/vhdx"
 	"github.com/lima-vm/lima/v2/pkg/cacheutil"
+	"github.com/lima-vm/lima/v2/pkg/imgutil/proxyimgutil"
 	limainstance "github.com/lima-vm/lima/v2/pkg/instance"
 	"github.com/lima-vm/lima/v2/pkg/limatype"
 	"github.com/lima-vm/lima/v2/pkg/limatype/filenames"
@@ -410,6 +415,14 @@ func (r *LimaVMReconciler) startInstance(ctx context.Context, limaVM *v1alpha1.L
 		}
 	}
 
+	if err := growDisk(ctx, inst); err != nil {
+		logger.Error(err, "Failed to grow the disk")
+		if updateErr := r.updateCondition(ctx, limaVM, ConditionRunning, metav1.ConditionFalse, ReasonStartFailed, err.Error()); updateErr != nil {
+			logger.Error(updateErr, "Failed to update status after start failure")
+		}
+		return ctrl.Result{}, err
+	}
+
 	// Build hostagent command arguments
 	haPIDPath := filepath.Join(inst.Dir, filenames.HostAgentPID)
 	haSockPath := filepath.Join(inst.Dir, filenames.HostAgentSock)
@@ -522,6 +535,61 @@ func (r *LimaVMReconciler) startInstance(ctx context.Context, limaVM *v1alpha1.L
 
 	logger.Info("Hostagent started, watcher active", "instance", limaVM.Name, "pid", haCmd.Process.Pid)
 	return ctrl.Result{}, nil
+}
+
+// diskSectorSize is the sector size Lima's native disk resize rounds up to.
+const diskSectorSize = 512
+
+// growDisk grows the instance's disk to the size in its lima.yaml. Lima
+// cannot shrink a disk, so a smaller size is an error.
+//
+// Lima resizes the disk in instance.Prepare, but rdd calls Prepare only
+// when it creates the instance, and startInstance launches the hostagent
+// without calling Prepare. So this function is the only place where a
+// larger size in a changed template reaches the disk. It follows Lima's
+// unexported prepareDisk.
+func growDisk(ctx context.Context, inst *limatype.Instance) error {
+	disk := filepath.Join(inst.Dir, filenames.Disk)
+	if _, err := os.Stat(disk); err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			// Lima's WSL2 driver doesn't create a disk file, so a WSL2 instance returns here.
+			return nil
+		}
+		return err
+	}
+
+	f, err := os.Open(disk)
+	if err != nil {
+		return err
+	}
+	img, err := qcow2reader.Open(f)
+	if err != nil {
+		_ = f.Close()
+		return err
+	}
+	size := img.Size()
+	isVHDX := img.Type() == vhdx.Type
+	if err := f.Close(); err != nil {
+		return err
+	}
+	if isVHDX {
+		// go-qcow2reader cannot read the size of a vhdx image, and Lima skips it too.
+		return nil
+	}
+
+	// Lima's native resize rounds the size up to whole 512-byte sectors, and
+	// qemu-img doesn't. Rounding first makes both produce the same size, so the
+	// next start doesn't read the extra bytes as a shrink.
+	wantSize := (inst.Disk + diskSectorSize - 1) / diskSectorSize * diskSectorSize
+	switch {
+	case wantSize == size:
+		return nil
+	case wantSize < size:
+		return fmt.Errorf("cannot shrink the disk from %s to %s", units.BytesSize(float64(size)), units.BytesSize(float64(wantSize)))
+	}
+	log.FromContext(ctx).Info("Growing the disk", "instance", inst.Name,
+		"from", units.BytesSize(float64(size)), "to", units.BytesSize(float64(wantSize)))
+	return proxyimgutil.NewDiskUtil(ctx).ResizeDisk(ctx, disk, wantSize)
 }
 
 // waitForPIDFile waits for the hostagent PID file to be created.
