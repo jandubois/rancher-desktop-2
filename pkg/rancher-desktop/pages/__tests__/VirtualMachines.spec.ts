@@ -81,14 +81,51 @@ describe('VirtualMachines', () => {
     const table = mountTable(limaVMs);
     const rows = table.findAll('tr.group-row, tr.main-row').map(row => row.findAll('td').map(td => td.text()));
 
-    // A main row starts with its checkbox cell and ends with its action menu cell.
+    // A main row starts with its checkbox cell and ends with its shell and action menu cells.
     expect(rows).toEqual([
       ['a'],
-      ['', 'wsl', 'Stopped', '—', '—', '—', ''],
+      ['', 'wsl', 'Stopped', '—', '—', '—', '', ''],
       ['b'],
-      ['', 'broken', 'Failed', '2', '1.5 GiB', '—', ''],
-      ['', 'zeta', 'Running', '4', '6 GiB', '100 GiB', ''],
+      ['', 'broken', 'Failed', '2', '1.5 GiB', '—', '', ''],
+      ['', 'zeta', 'Running', '4', '6 GiB', '100 GiB', '', ''],
     ]);
+  });
+
+  describe('shell column', () => {
+    const running = [created, condition('Running', 'True', 'Started')];
+    const vms = [
+      limaVM('a', 'idle', true, running),
+      limaVM('a', 'attached', true, running, { status: { shellSessionOpen: true } }),
+      limaVM('a', 'stopped', false, [created, condition('Running', 'False', 'Stopped')]),
+    ];
+
+    /** Mount the page and return each VM's shell button by name. */
+    function shellButtons(push = jest.fn()) {
+      const rows = mountTable(vms, { $router: { push } }).findAll('tr.main-row');
+
+      return Object.fromEntries(rows.map(row => [row.findAll('td')[1].text(), row.get('[data-testid="shell-session-button"]')]));
+    }
+
+    it('shows the dot only on a VM with an open shell session', () => {
+      const buttons = shellButtons();
+
+      expect(buttons.attached.find('[data-testid="shell-session-dot"]').exists()).toBe(true);
+      expect(buttons.idle.find('[data-testid="shell-session-dot"]').exists()).toBe(false);
+    });
+
+    it('disables the button on a VM that is not running', () => {
+      const buttons = shellButtons();
+
+      expect(buttons.stopped.attributes()).toHaveProperty('disabled');
+      expect(buttons.idle.attributes()).not.toHaveProperty('disabled');
+    });
+
+    it('opens the VM\'s shell page', async() => {
+      const push = jest.fn();
+
+      await shellButtons(push).attached.trigger('click');
+      expect(push).toHaveBeenCalledWith({ name: 'virtual-machine-shell', params: { namespace: 'a', name: 'attached' } });
+    });
   });
 
   it('offers the namespace grouping to Group By', () => {

@@ -211,10 +211,10 @@ describe('Containers methods', () => {
       delete engine.supportsNamespaces;
     });
 
-    async function mountPage(items: Container[]) {
+    async function mountPage(items: Container[], mocks: Record<string, unknown> = {}) {
       engine.containers = items;
       engine.supportsNamespaces = true;
-      const wrapper = mount(Containers, { global: sortableTableGlobal() });
+      const wrapper = mount(Containers, { global: sortableTableGlobal(mocks) });
 
       await flushPromises();
 
@@ -254,6 +254,46 @@ describe('Containers methods', () => {
       const fields = wrapper.findComponent(TableViewControls).props('groupFields') as { id: string }[];
 
       expect(fields.map(field => field.id)).toEqual(['group:projectGroup', 'state', 'name', 'image', 'ports', 'started']);
+    });
+
+    describe('shell column', () => {
+      /** Mount the page and return each container's shell button by name. */
+      async function shellButtons(push = jest.fn()) {
+        const idle = container('idle');
+        const attached = container('attached');
+        const stopped = container('stopped');
+
+        idle.status!.status = ContainerStatus.Running;
+        attached.status!.status = ContainerStatus.Running;
+        attached.status!.shellSessionOpen = true;
+        const wrapper = await mountPage([idle, attached, stopped], { $router: { push } });
+
+        return Object.fromEntries(wrapper.findAll('tr.main-row').map(row => [
+          row.get('.container-name-link').text(),
+          row.get('[data-testid="shell-session-button"]'),
+        ]));
+      }
+
+      it('shows the dot only on a container with an open shell session', async() => {
+        const buttons = await shellButtons();
+
+        expect(buttons.attached.find('[data-testid="shell-session-dot"]').exists()).toBe(true);
+        expect(buttons.idle.find('[data-testid="shell-session-dot"]').exists()).toBe(false);
+      });
+
+      it('disables the button on a container that is not running', async() => {
+        const buttons = await shellButtons();
+
+        expect(buttons.stopped.attributes()).toHaveProperty('disabled');
+        expect(buttons.idle.attributes()).not.toHaveProperty('disabled');
+      });
+
+      it('opens the Shell tab of the container\'s info page', async() => {
+        const push = jest.fn();
+
+        await (await shellButtons(push)).attached.trigger('click');
+        expect(push).toHaveBeenCalledWith({ path: '/containers/info/attached-id', hash: '#tab-shell' });
+      });
     });
 
     it('places the port dropdown from the table element', async() => {
