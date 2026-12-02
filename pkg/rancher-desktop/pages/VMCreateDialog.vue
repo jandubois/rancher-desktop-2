@@ -11,7 +11,7 @@ import Checkbox from '@pkg/components/form/Checkbox.vue';
 import RdFieldset from '@pkg/components/form/RdFieldset.vue';
 import { ipcRenderer } from '@pkg/utils/ipcRenderer';
 import {
-  VMCreateDialogOptions, VMCreateDialogResult, validateDiskSize, validateNewNamespace, validateVMName,
+  VMCreateDialogOptions, VMCreateDialogResult, defaultVMName, validateDiskSize, validateNewNamespace, validateVMName,
 } from '@pkg/utils/vmCreateDialog';
 
 type Field = 'newNamespace' | 'name' | 'disk';
@@ -57,10 +57,17 @@ export default defineComponent({
     createNamespace(): boolean {
       return this.namespace === NEW_NAMESPACE;
     },
+    defaultName(): string {
+      return defaultVMName(this.template, this.existing);
+    },
+    /** The name to check and send on Create.  `name` holds only what the user typed. */
+    vmName(): string {
+      return this.name || this.defaultName;
+    },
     errors(): Record<Field, string | undefined> {
       return {
         newNamespace: this.createNamespace ? validateNewNamespace(this.newNamespace, this.namespaces) : undefined,
-        name:         validateVMName(this.name, this.existing),
+        name:         validateVMName(this.vmName, this.existing),
         disk:         this.supportsSizes ? validateDiskSize(this.disk) : undefined,
       };
     },
@@ -115,7 +122,7 @@ export default defineComponent({
         return '';
       }
 
-      return this.t(`virtualMachines.create.error.${ error }`, { name: this.name, namespace: this.newNamespace });
+      return this.t(`virtualMachines.create.error.${ error }`, { name: this.vmName, namespace: this.newNamespace });
     },
     create() {
       if (!this.isValid) {
@@ -124,7 +131,7 @@ export default defineComponent({
       const result: VMCreateDialogResult = {
         namespace:       this.createNamespace ? this.newNamespace : this.namespace,
         createNamespace: this.createNamespace,
-        name:            this.name,
+        name:            this.vmName,
         template:        this.template,
         running:         this.running,
       };
@@ -183,9 +190,18 @@ export default defineComponent({
         </div>
       </template>
     </rd-fieldset>
+    <rd-fieldset :legend-text="t('virtualMachines.create.template')">
+      <show-all-select
+        v-model="template"
+        data-testid="vm-create-template"
+        :curated="templates.curated"
+        :all="templates.all"
+      />
+    </rd-fieldset>
     <rd-fieldset :legend-text="t('virtualMachines.create.name')">
       <rd-input
         data-testid="vm-create-name"
+        :placeholder="defaultName"
         :value="name"
         @input="update('name', $event.target.value)"
       />
@@ -195,14 +211,6 @@ export default defineComponent({
       >
         {{ errorText('name') }}
       </div>
-    </rd-fieldset>
-    <rd-fieldset :legend-text="t('virtualMachines.create.template')">
-      <show-all-select
-        v-model="template"
-        data-testid="vm-create-template"
-        :curated="templates.curated"
-        :all="templates.all"
-      />
     </rd-fieldset>
     <template v-if="supportsSizes">
       <system-preferences
