@@ -113,6 +113,24 @@ func trackCommandRuns(command *cobra.Command) {
 	}
 }
 
+// rejectUnknownSubcommands makes every command group below command fail on an
+// unknown subcommand. A group is a command with subcommands and no Run. Cobra
+// rejects an unknown subcommand only at the root. Below the root, cobra prints
+// the help of a command without a Run before it checks Args, and exits 0. The
+// RunE lets cobra check NoArgs, and it still prints the help for the group
+// alone.
+func rejectUnknownSubcommands(command *cobra.Command) {
+	for _, child := range command.Commands() {
+		if child.HasSubCommands() && !child.Runnable() {
+			child.Args = cobra.NoArgs
+			child.RunE = func(cmd *cobra.Command, _ []string) error {
+				return cmd.Help()
+			}
+		}
+		rejectUnknownSubcommands(child)
+	}
+}
+
 // printUsage prints the usage of the command in os.Args, or the root's usage
 // for an unknown top-level command.
 func printUsage(root *cobra.Command) {
@@ -196,6 +214,12 @@ func main() {
 		newStopCommand(),
 		newVersionCommand(),
 	)
+	// Cobra adds its help and completion commands only once Execute runs,
+	// so add them now for rejectUnknownSubcommands and trackCommandRuns to
+	// reach them.
+	cmd.InitDefaultHelpCmd()
+	cmd.InitDefaultCompletionCmd()
+	rejectUnknownSubcommands(cmd)
 	trackCommandRuns(cmd)
 	if err := cli.RunNoErrOutput(cmd); err != nil {
 		if !commandRan {
