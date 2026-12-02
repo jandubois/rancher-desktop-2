@@ -1698,6 +1698,13 @@ export default {
         background-color: var(--accent-btn);
         box-shadow: none;
       }
+
+      // The icon font draws its glyphs up from the text baseline, so the icon
+      // sits above the middle of the row's text. Lowering it by 15% centers
+      // it, as the theme's .icon-lg does.
+      .icon {
+        vertical-align: -15%;
+      }
     }
 
     // Aligns with COLUMN_BREAKPOINTS
