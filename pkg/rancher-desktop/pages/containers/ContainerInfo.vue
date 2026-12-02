@@ -47,7 +47,6 @@
         :label="t('containerInfo.shell')"
         name="tab-shell"
         :weight="0"
-        :disabled="!isRunning"
         @active="activeTab = 'tab-shell'"
       />
       <template #tab-row-extras>
@@ -132,8 +131,27 @@
           :container-id="containerId"
           :is-running="isRunning"
         />
+        <banner
+          v-if="activeTab === 'tab-shell' && currentContainer && !isRunning"
+          data-testid="shell-not-running"
+        >
+          <span class="shell-notice-message">{{ t('containerInfo.shellNotice.notRunning', { name: containerName }) }}</span>
+          <button
+            class="btn btn-sm role-secondary shell-notice-action"
+            data-testid="shell-start"
+            :disabled="isStarting"
+            @click="startContainer"
+          >
+            {{ startButtonLabel }}
+          </button>
+        </banner>
+        <!--
+          Mount the terminal only for the container whose Shell tab was opened
+          last, and only while that container runs. Mounting it attaches to the
+          container's shell session or starts a new shell.
+        -->
         <terminal-session
-          v-if="shellEverActivated && shellTarget"
+          v-if="isRunning && shellTarget && shellActivatedFor === shellTarget"
           v-show="activeTab === 'tab-shell'"
           ref="containerShell"
           :key="shellTarget"
@@ -148,7 +166,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue';
+import { ref, shallowRef, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue';
 import { useRoute } from 'vue-router';
 import { useStore } from 'vuex';
 
@@ -173,7 +191,14 @@ const searchInput = ref<HTMLInputElement | null>(null);
 // Reactive data
 const searchTerm = ref('');
 const activeTab = ref<'tab-info' | 'tab-stats' | 'tab-logs' | 'tab-shell'>('tab-info');
-const shellEverActivated = ref(false);
+// The shell target of the container whose Shell tab was opened last. The
+// terminal mounts only for it.
+const shellActivatedFor = ref('');
+// The pending start or unpause request: the shell target of its container,
+// the action, and that container's last action when the request went out.
+const pendingStart = shallowRef<{ target: string; state: 'start' | 'unpause'; lastAction: string }>();
+// The pending request, once its container has had the action annotation.
+const pendingStartAnnotated = shallowRef<typeof pendingStart.value>();
 
 // Vuex integration
 const supportsNamespaces = computed(() => store.getters['container-engine/supportsNamespaces']);
@@ -198,6 +223,56 @@ const isRunning = computed(() => {
 // The exec endpoint finds the container by the name of its Container mirror.
 const shellTarget = computed(() => currentContainer.value?.metadata?.name ?? '');
 
+const isPaused = computed(() => currentContainer.value?.status?.status === 'paused');
+
+const lastAction = computed(() => {
+  const action = currentContainer.value?.status?.lastAction;
+
+  return action ? `${ action.action } ${ String(action.completedAt) }` : '';
+});
+
+// rdd writes status.lastAction only when an action completes. So a new last
+// action means the request is done, even when it failed or left the container
+// stopped. But completedAt has one-second precision, so a start or unpause
+// that completes in the same second as an earlier one leaves lastAction
+// unchanged. The watcher below ends the request in that case.
+const isStarting = computed(() => {
+  const request = pendingStart.value;
+
+  return !!request && request.target === shellTarget.value && request.lastAction === lastAction.value && !isRunning.value;
+});
+
+// rdd removes the action annotation once it has written status.lastAction, so
+// the annotation going away also ends the request. The annotation is missing
+// until rdd's watch delivers it, so its absence counts only after it was seen.
+const pendingStartAnnotation = computed(() => {
+  const target = pendingStart.value?.target;
+  const container = target ? store.getters['container-engine/containerById'](target) : undefined;
+
+  return container?.metadata?.annotations?.['containers.rancherdesktop.io/action'];
+});
+
+watch(pendingStartAnnotation, (annotation) => {
+  if (annotation) {
+    pendingStartAnnotated.value = pendingStart.value;
+  } else if (pendingStart.value && pendingStartAnnotated.value === pendingStart.value) {
+    pendingStart.value = undefined;
+  }
+});
+
+const startButtonLabel = computed(() => {
+  if (isStarting.value) {
+    if (pendingStart.value?.state === 'unpause') {
+      return t('containerInfo.shellNotice.unpausing');
+    }
+    return t('containerInfo.shellNotice.starting');
+  }
+  if (isPaused.value) {
+    return t('containerInfo.shellNotice.unpause');
+  }
+  return t('containerInfo.shellNotice.start');
+});
+
 const errorMessage = computed(() => {
   if (['containers', 'namespaces'].includes(error.value?.source || '')) {
     return String(error.value?.error?.message ?? error.value?.error ?? error.value);
@@ -215,9 +290,11 @@ watch(containerName, (name) => {
   });
 }, { immediate: true });
 
-watch(activeTab, (tab) => {
-  if (tab === 'tab-shell') {
-    shellEverActivated.value = true;
+// Switching containers while the Shell tab is open changes the target but not
+// activeTab, so watch both.
+watch([activeTab, shellTarget], ([tab, target]) => {
+  if (tab === 'tab-shell' && target) {
+    shellActivatedFor.value = target;
     nextTick(() => containerShell.value?.focus());
   }
 });
@@ -265,6 +342,19 @@ const handleGlobalKeydown = (event: KeyboardEvent) => {
       searchInput.value?.focus();
       searchInput.value?.select();
     }
+  }
+};
+
+const startContainer = async() => {
+  const state = isPaused.value ? 'unpause' : 'start';
+  const request = { target: shellTarget.value, state, lastAction: lastAction.value } as const;
+  const errorBefore = error.value;
+
+  pendingStart.value = request;
+  await store.dispatch('container-engine/containerRequestAction', { container: currentContainer.value, state });
+  // The store action reports a failed request through the page error and resolves.
+  if (error.value !== errorBefore && pendingStart.value === request) {
+    pendingStart.value = undefined;
   }
 };
 
@@ -365,6 +455,14 @@ onBeforeUnmount(() => {
   .icon {
     font-size: 12px;
   }
+}
+
+.shell-notice-message {
+  align-self: center;
+}
+
+.shell-notice-action {
+  margin-left: auto;
 }
 
 .tab-content {
