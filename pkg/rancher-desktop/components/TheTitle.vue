@@ -75,8 +75,10 @@ export default defineComponent({
         <button
           v-if="isChild"
           key="back-btn"
+          v-tooltip="t('titleBar.back')"
+          :aria-label="t('titleBar.back')"
           data-test="back-btn"
-          class="btn role-link btn-sm btn-back fade-group-item"
+          class="btn role-tool btn-sm btn-back fade-group-item"
           type="button"
           @click="routeBack"
         >
@@ -157,7 +159,8 @@ export default defineComponent({
 
     // The icon font draws the chevron 0.1625em above the font's baseline, so
     // the chevron moves down that far to rest on the title's baseline.
-    // Native mode gives .btn-sm a 12px font, so the chevron sets its own size.
+    // At the button's own text size, the chevron would look small beside the
+    // title, so it sets its own size.
     .icon {
       position: relative;
       top: 0.1625em;
@@ -165,10 +168,22 @@ export default defineComponent({
     }
   }
 
-  .btn-back:focus {
-    outline: none;
-    box-shadow: none;
-    background: var(--input-focus-bg);
+  // A button keeps focus after a click, and the global focus background
+  // would then hide the hover fill.  So mouse focus doesn't get a
+  // background, the tool-button fills come after that reset at the same
+  // specificity and win, and only keyboard focus gets the focus background.
+  .btn-back {
+    &:focus {
+      outline: none;
+      box-shadow: none;
+      background: transparent;
+    }
+
+    @include tool-button;
+
+    &:focus-visible {
+      background: var(--input-focus-bg);
+    }
   }
 
   .fade-group-item {
