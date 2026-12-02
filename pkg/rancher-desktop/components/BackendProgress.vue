@@ -15,6 +15,22 @@
       class="progress-bar"
       :indeterminate="true"
     />
+    <svg
+      class="spinner"
+      aria-hidden="true"
+      viewBox="0 0 16 16"
+    >
+      <line
+        v-for="spoke in 8"
+        :key="spoke"
+        x1="8"
+        y1="4.5"
+        x2="8"
+        y2="1"
+        :transform="`rotate(${-45 * (spoke - 1)} 8 8)`"
+        :stroke-opacity="0.55 - 0.45 * (spoke - 1) / 7"
+      />
+    </svg>
   </div>
 </template>
 
@@ -85,6 +101,42 @@ const description = computed(() => {
 
     .progress-bar {
       max-width: 12rem;
+    }
+  }
+
+  // Native mode shows a macOS spinner in place of the bar.  macOS draws the
+  // spinner in grey, whatever the accent color.  The first spoke is the
+  // darkest, and the others fade counterclockwise behind it, so the darkest
+  // spoke leads as the spinner turns clockwise.
+  .spinner {
+    display: none;
+    flex: none;
+    width: 16px;
+    height: 16px;
+    color: var(--body-text);
+    stroke: currentColor;
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    animation: spinner-turn 0.8s steps(8) infinite;
+
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
+    }
+  }
+
+  :root.native-controls {
+    .progress-bar {
+      display: none;
+    }
+
+    .spinner {
+      display: block;
+    }
+  }
+
+  @keyframes spinner-turn {
+    to {
+      transform: rotate(360deg);
     }
   }
 </style>
