@@ -5,6 +5,10 @@ import VueSlider from 'vue-3-slider-component';
 import RdInput from '@pkg/components/RdInput.vue';
 import RdFieldset from '@pkg/components/form/RdFieldset.vue';
 
+// How long typing must pause before a typed value is passed on, so that
+// typing a number such as 32 doesn't pass on its first digit, 3.
+const TYPING_PAUSE_MS = 800;
+
 export default defineComponent({
   name:       'rd-slider',
   components: {
@@ -56,6 +60,14 @@ export default defineComponent({
       default: false,
     },
   },
+  data() {
+    // The timer that passes on a typed value once typing pauses, and the text
+    // it passes on
+    return {
+      typedTimer: undefined as ReturnType<typeof setTimeout> | undefined,
+      typedText:  '',
+    };
+  },
   computed: {
     /**
      * Where the knob is along the rail, as a percentage.  vue-slider places
@@ -70,6 +82,21 @@ export default defineComponent({
       return (this.value - this.min) / (this.max - this.min) * 100;
     },
   },
+  watch: {
+    // A new value from outside, such as from another client or the host's
+    // limit, replaces a typed value still waiting, as a move of the rail does.
+    // RdSlider drops the typed value before it passes on a change of its own,
+    // so when that change comes back as a new value, there is nothing left to
+    // drop.
+    value() {
+      this.dropTyped();
+    },
+  },
+  beforeUnmount() {
+    // A shortcut that switches to another page unmounts the slider without
+    // blurring the box first, so pass on the typed value here.
+    this.commitTyped();
+  },
   methods: {
     updatedVal(value: number) {
       // When `value` is from the text box, it may not parse as a number (i.e.
@@ -80,15 +107,62 @@ export default defineComponent({
     },
     blur(event: FocusEvent) {
       const target = event.target as HTMLInputElement;
+      this.commitTyped();
       target.value = this.value.toString();
       this.$emit('blur');
     },
-    // Every edit of the text box emits `edit`, so the parent can drop a
-    // message about the value the box held before, even when the box now
-    // holds no whole number and so emits no `change`.
+    // Every edit of the text box emits `edit` at once, so the parent can drop
+    // its message about the value the box held before.  `change` would come
+    // too late for that.  For a typed value it comes only after typing
+    // pauses, and when the box holds no whole number it doesn't come at all.
     edited(event: Event) {
+      const target = event.target as HTMLInputElement;
+
       this.$emit('edit');
-      this.updatedVal(parseInt((event.target as HTMLInputElement).value, 10));
+      this.dropTyped();
+      // Typing, deleting and pasting send an InputEvent; a step from an arrow
+      // key or the stepper sends a plain Event, and is passed on at once.
+      if (event instanceof InputEvent) {
+        this.typedText = target.value;
+        this.typedTimer = setTimeout(() => this.commitTyped(), TYPING_PAUSE_MS);
+      } else {
+        this.updatedVal(parseInt(target.value, 10));
+      }
+    },
+    // Passes on a typed value still waiting for typing to pause.
+    commitTyped() {
+      if (this.typedTimer !== undefined) {
+        const text = this.typedText;
+
+        this.dropTyped();
+        this.updatedVal(parseInt(text, 10));
+      }
+    },
+    dropTyped() {
+      clearTimeout(this.typedTimer);
+      this.typedTimer = undefined;
+      this.typedText = '';
+    },
+    // A move of the rail replaces a typed value still waiting.  A press on the
+    // rail drops it too, through the template's mousedown and touchstart
+    // listeners, because a press at the knob doesn't move the knob, and so
+    // vue-slider doesn't emit `change`.  The press still takes focus from the
+    // box, and without those listeners the box's blur would pass the typed
+    // value on.
+    railChanged(value: number) {
+      this.dropTyped();
+      this.updatedVal(value);
+    },
+    // A touch that turns into a swipe or a scroll doesn't take focus from the
+    // box, so the box would keep showing the dropped text.  Blur the box, as a
+    // mouse press does, so that it shows the value again.
+    railTouched() {
+      this.dropTyped();
+      const input = (this.$refs.input as InstanceType<typeof RdInput>).inputElement;
+
+      if (input && input === document.activeElement) {
+        input.blur();
+      }
     },
   },
 });
@@ -104,6 +178,7 @@ export default defineComponent({
       :style="{ '--rd-slider-fill': `${fillPercent}%` }"
     >
       <rd-input
+        ref="input"
         type="number"
         class="slider-input"
         :value="value"
@@ -113,6 +188,7 @@ export default defineComponent({
         :disabled="disabled"
         :is-locked="isLocked"
         @input="edited($event)"
+        @keydown.enter="commitTyped()"
         @blur="blur($event)"
       >
         <template #after>
@@ -130,7 +206,9 @@ export default defineComponent({
         :tooltip="'none'"
         :disabled="disabled || isLocked"
         :process="process"
-        @change="updatedVal($event)"
+        @change="railChanged($event)"
+        @mousedown="dropTyped()"
+        @touchstart.passive="railTouched()"
       />
     </div>
   </rd-fieldset>

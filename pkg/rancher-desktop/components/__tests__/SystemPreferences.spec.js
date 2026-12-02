@@ -266,15 +266,23 @@ describe('SystemPreferences.vue', () => {
 
   describe('message lines', () => {
     const message = (wrapper, id) => wrapper.get(`#${ id } + .slider-message`);
-    const typeValue = async(wrapper, id, value) => {
+    // Typing sends an InputEvent; a step from an arrow key or the stepper
+    // sends a plain Event.  RdInput renders a second time one tick after it
+    // mounts, and that render puts the slider's value back in the box.  So
+    // wait for that render before setting the value.
+    const setValue = async(wrapper, id, value, event) => {
       const input = wrapper.getComponent(`#${ id }`).get('input');
 
+      await wrapper.vm.$nextTick();
       input.element.value = value;
-      await input.trigger('input');
+      input.element.dispatchEvent(event);
+      await wrapper.vm.$nextTick();
 
       return input;
     };
-    // A typed value's error shows only after typing pauses this long.
+    const typeValue = (wrapper, id, value) => setValue(wrapper, id, value, new window.InputEvent('input', { bubbles: true }));
+    const stepValue = (wrapper, id, value) => setValue(wrapper, id, value, new Event('input', { bubbles: true }));
+    // RdSlider passes on a typed value only after typing pauses this long.
     const pause = async(wrapper, ms = 800) => {
       jest.advanceTimersByTime(ms);
       await wrapper.vm.$nextTick();
@@ -332,6 +340,8 @@ describe('SystemPreferences.vue', () => {
       await pause(wrapper);
       expect(message(wrapper, 'memoryInGBWrapper').text()).not.toBe('');
       await typeValue(wrapper, 'memoryInGBWrapper', '3');
+      expect(message(wrapper, 'memoryInGBWrapper').text()).toBe('');
+      await pause(wrapper);
 
       expect(message(wrapper, 'memoryInGBWrapper').text()).toBe('');
       expect(wrapper.emitted('update:memory')).toEqual([[3]]);
@@ -437,6 +447,103 @@ describe('SystemPreferences.vue', () => {
       await typeValue(wrapper, 'memoryInGBWrapper', '');
 
       expect(message(wrapper, 'memoryInGBWrapper').text()).toBe('');
+    });
+
+    it('holds back a typed value until typing pauses', async() => {
+      const wrapper = createWrappedPage(baseProps);
+
+      await typeValue(wrapper, 'memoryInGBWrapper', '6');
+      await pause(wrapper, 700);
+      expect(wrapper.emitted('update:memory')).toBeUndefined();
+      await pause(wrapper, 100);
+
+      expect(wrapper.emitted('update:memory')).toEqual([[6]]);
+    });
+
+    it('does not take the first digit of a longer typed number', async() => {
+      const wrapper = createWrappedPage({ ...baseProps, availMemoryInGB: 16 });
+
+      await typeValue(wrapper, 'memoryInGBWrapper', '3');
+      await pause(wrapper, 300);
+      await typeValue(wrapper, 'memoryInGBWrapper', '32');
+      expect(wrapper.emitted('update:memory')).toBeUndefined();
+      await pause(wrapper);
+
+      expect(wrapper.emitted('update:memory')).toBeUndefined();
+      expect(message(wrapper, 'memoryInGBWrapper').text()).toBe('systemPreferences.error.memory.aboveHost {"max":16}');
+    });
+
+    it('takes a typed value at once when the input loses focus', async() => {
+      const wrapper = createWrappedPage(baseProps);
+
+      const input = await typeValue(wrapper, 'memoryInGBWrapper', '6');
+
+      await input.trigger('blur');
+      expect(wrapper.emitted('update:memory')).toEqual([[6]]);
+      await pause(wrapper);
+
+      expect(wrapper.emitted('update:memory')).toEqual([[6]]);
+    });
+
+    it('takes a typed value at once on Enter', async() => {
+      const wrapper = createWrappedPage(baseProps);
+
+      const input = await typeValue(wrapper, 'numCPUWrapper', '3');
+
+      await input.trigger('keydown', { key: 'Enter' });
+      expect(wrapper.emitted('update:cpu')).toEqual([[3]]);
+      await pause(wrapper);
+
+      expect(wrapper.emitted('update:cpu')).toEqual([[3]]);
+    });
+
+    it('takes a stepped value at once', async() => {
+      const wrapper = createWrappedPage(baseProps);
+
+      await stepValue(wrapper, 'memoryInGBWrapper', '5');
+
+      expect(wrapper.emitted('update:memory')).toEqual([[5]]);
+    });
+
+    it('drops a typed value when the rail moves before typing pauses', async() => {
+      const wrapper = createWrappedPage(baseProps);
+
+      await typeValue(wrapper, 'memoryInGBWrapper', '6');
+      await wrapper.getComponent('#memoryInGBWrapper').getComponent({ ref: 'slider' }).vm.setValue(3);
+      await pause(wrapper);
+
+      expect(wrapper.emitted('update:memory')).toEqual([[3]]);
+    });
+
+    it('takes a typed value when the slider goes away before typing pauses', async() => {
+      // `emitted()` misses events emitted while unmounting, so pass a listener
+      // instead.
+      const updateMemory = jest.fn();
+      const wrapper = createWrappedPage({ ...baseProps, 'onUpdate:memory': updateMemory });
+
+      await typeValue(wrapper, 'memoryInGBWrapper', '6');
+      wrapper.unmount();
+
+      expect(updateMemory.mock.calls).toEqual([[6]]);
+    });
+
+    it('drops a typed value when the rail is pressed at the knob', async() => {
+      const wrapper = createWrappedPage(baseProps);
+      const rail = wrapper.get('#memoryInGBWrapper .vue-slider-rail');
+
+      // vue-slider finds the pressed value from the rail's width, but jsdom
+      // doesn't lay out the page and reports a width of 0.  On a 600px rail
+      // over 2 to 8 GB, the knob at 4 GB is at 200px.  So this press doesn't
+      // move the knob, and vue-slider doesn't emit `change`.
+      Object.defineProperty(rail.element, 'offsetWidth', { value: 600 });
+      const input = await typeValue(wrapper, 'memoryInGBWrapper', '6');
+
+      rail.element.dispatchEvent(new window.MouseEvent('mousedown', { bubbles: true, clientX: 200 }));
+      await wrapper.vm.$nextTick();
+      await input.trigger('blur');
+      await pause(wrapper);
+
+      expect(wrapper.emitted('update:memory')).toBeUndefined();
     });
 
     it('emits neither warning nor error events', async() => {

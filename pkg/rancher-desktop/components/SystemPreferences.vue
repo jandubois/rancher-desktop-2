@@ -1,11 +1,6 @@
 <script>
 import RdSlider from '@pkg/components/form/RdSlider.vue';
 
-// How long typing must pause before a typed value's error shows, so that
-// typing a number such as 12 doesn't flash the below-minimum error at its
-// first digit.
-const ERROR_DELAY_MS = 800;
-
 export default {
   components: { RdSlider },
   props:      {
@@ -57,13 +52,6 @@ export default {
     // Each slider's out-of-range typed value, kept instead of its error message
     // so that the message follows the current limits and locale
     return { rejected: { memory: null, cpu: null } };
-  },
-  created() {
-    // Per slider, the timer that shows a rejected value's error after a pause
-    this.errorTimers = {};
-  },
-  beforeUnmount() {
-    Object.values(this.errorTimers).forEach(clearTimeout);
   },
   computed: {
     memoryMessage() {
@@ -139,9 +127,7 @@ export default {
     updatedVal(value, key = 'memory') {
       this.clearError(key);
       if (this.hasError(key, value)) {
-        this.errorTimers[key] = setTimeout(() => {
-          this.rejected[key] = value;
-        }, ERROR_DELAY_MS);
+        this.rejected[key] = value;
 
         return;
       }
@@ -149,7 +135,6 @@ export default {
       this.$emit(`update:${ key }`, Number(value));
     },
     clearError(key) {
-      clearTimeout(this.errorTimers[key]);
       this.rejected[key] = null;
     },
     errorText(key) {
