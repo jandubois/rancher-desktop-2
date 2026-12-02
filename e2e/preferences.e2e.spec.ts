@@ -389,6 +389,50 @@ test.describe('Preferences Dialog', () => {
     await expect(wsl.nav).not.toBeVisible();
   });
 
+  test('every page and tab fits without a scroll bar', async() => {
+    const { page } = prefPage;
+
+    /** List each element that scrolls because its content overflows it. */
+    function findScrolledElements() {
+      return page.evaluate(() => Array.from(document.querySelectorAll('*')).flatMap((element) => {
+        // Keep named functions out of this callback.  The tsx loader wraps
+        // them in calls to a __name() helper, and the page doesn't define it.
+        const style = getComputedStyle(element);
+        const overflowsY = /^(auto|scroll)$/.test(style.overflowY) && element.scrollHeight > element.clientHeight;
+        const overflowsX = /^(auto|scroll)$/.test(style.overflowX) && element.scrollWidth > element.clientWidth;
+
+        if (!overflowsY && !overflowsX) {
+          return [];
+        }
+        const name = [element.tagName.toLowerCase(), ...Array.from(element.classList)].join('.');
+
+        return [`${ name } scroll ${ element.scrollWidth }x${ element.scrollHeight } client ${ element.clientWidth }x${ element.clientHeight }`];
+      }));
+    }
+
+    const navItems = page.locator('[data-testid^="nav-"]');
+
+    for (const navItem of await navItems.all()) {
+      const navName = await navItem.getAttribute('data-testid');
+
+      await navItem.click();
+      await expect(navItem).toHaveClass('preferences-nav-item active');
+      await expect(page.getByTestId('preferences-body')).toHaveAttribute('data-test-component', navName?.replace(/^nav-/, '') ?? '');
+      const tabNames = await page.locator('ul.tabs > li').evaluateAll(tabs => tabs.map(tab => tab.getAttribute('data-testid') ?? ''));
+
+      for (const tabName of tabNames.length > 0 ? tabNames : ['']) {
+        if (tabName) {
+          await page.getByTestId(`btn-${ tabName }`).click();
+          await expect(page.getByTestId(`btn-${ tabName }`)).toHaveAttribute('aria-selected', 'true');
+          await expect(page.getByRole('tabpanel')).toHaveAttribute('id', tabName);
+        }
+        // A tab can overflow for a moment while its data arrives, so fail
+        // only when the overflow lasts.
+        await expect.poll(findScrolledElements, { message: `${ navName } tab "${ tabName }"` }).toEqual([]);
+      }
+    }
+  });
+
   test.describe('Preferences State', () => {
     test.beforeAll(async() => {
       const { kubernetes } = prefPage;
