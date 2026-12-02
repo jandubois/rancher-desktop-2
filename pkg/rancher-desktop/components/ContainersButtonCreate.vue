@@ -46,10 +46,10 @@ export default defineComponent({
     },
     async create() {
       try {
-        const result = await ipcRenderer.invoke('container-create-dialog', this.dialogOptions());
+        const outcome = await ipcRenderer.invoke('container-create-dialog', this.dialogOptions());
 
-        if (result) {
-          await this.containerCreate(result);
+        if (outcome.opened && outcome.result) {
+          await this.containerCreate(outcome.result);
         }
       } catch (error) {
         this.SET_ERROR({ source: 'containers', error: error as Error });

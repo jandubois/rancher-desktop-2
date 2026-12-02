@@ -52,7 +52,7 @@ describe('ContainersButtonCreate', () => {
   it('opens the dialog with the namespace, tagged images and container names, and creates the container that it returns', async() => {
     const containerCreate = jest.fn(() => Promise.resolve());
 
-    invoke.mockResolvedValue(result);
+    invoke.mockResolvedValue({ opened: true, result });
     await click({ containerCreate });
 
     expect(invoke).toHaveBeenCalledWith('container-create-dialog', {
@@ -64,7 +64,7 @@ describe('ContainersButtonCreate', () => {
   });
 
   it('leaves the namespace undefined when the engine does not support namespaces', async() => {
-    invoke.mockResolvedValue(null);
+    invoke.mockResolvedValue({ opened: true });
     await click({ currentNamespace: undefined });
 
     expect(invoke).toHaveBeenCalledWith('container-create-dialog', expect.objectContaining({ namespace: undefined }));
@@ -73,10 +73,19 @@ describe('ContainersButtonCreate', () => {
   it('does not create a container when the dialog is cancelled', async() => {
     const containerCreate = jest.fn(() => Promise.resolve());
 
-    invoke.mockResolvedValue(null);
+    invoke.mockResolvedValue({ opened: true });
     await click({ containerCreate });
 
     expect(invoke).toHaveBeenCalled();
+    expect(containerCreate).not.toHaveBeenCalled();
+  });
+
+  it('does not create a container when the click only focuses the open dialog', async() => {
+    const containerCreate = jest.fn(() => Promise.resolve());
+
+    invoke.mockResolvedValue({ opened: false });
+    await click({ containerCreate });
+
     expect(containerCreate).not.toHaveBeenCalled();
   });
 

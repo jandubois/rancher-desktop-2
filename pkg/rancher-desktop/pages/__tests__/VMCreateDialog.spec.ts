@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: The Rancher Desktop Authors
 
 import { jest } from '@jest/globals';
-import { mount } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
 
 import mockModules from '@pkg/utils/testUtils/mockModules';
 
@@ -24,6 +24,22 @@ mockModules({
 
 const { default: VMCreateDialog } = await import('@pkg/pages/VMCreateDialog.vue');
 const { default: SystemPreferences } = await import('@pkg/components/SystemPreferences.vue');
+const { default: ScriptEditor } = await import('@pkg/components/form/ScriptEditor.vue');
+
+/** Fakes for the dialog's store actions; a test makes `check` fail or never finish. */
+const actions = {
+  check:       jest.fn<(args: { overlay: string, namespace: string, signal: AbortSignal }) => Promise<void>>(),
+  draftDelete: jest.fn<() => Promise<void>>(),
+};
+const dispatch = jest.fn((action: string, args?: any) => {
+  switch (action) {
+  case 'rdd/limaVMTemplateCheck':
+    return actions.check(args);
+  case 'rdd/limaVMTemplateDraftDelete':
+    return actions.draftDelete();
+  }
+  throw new Error(`unexpected action ${ action }`);
+});
 
 const options = {
   templates:            { curated: ['docker', 'fedora'], all: ['docker', 'fedora', 'fedora-43'] },
@@ -38,7 +54,7 @@ const options = {
 async function openDialog(overrides: Record<string, unknown> = {}) {
   const wrapper = mount(VMCreateDialog, {
     global: {
-      mocks:      { t: (key: string) => key },
+      mocks:      { t: (key: string, args?: Record<string, string>) => (args ? `${ key } ${ JSON.stringify(args) }` : key), $store: { dispatch } },
       directives: { tooltip: {}, 'clean-tooltip': {} },
       stubs:      { t: true },
     },
@@ -64,13 +80,49 @@ function createDisabled(wrapper: Awaited<ReturnType<typeof openDialog>>) {
   return wrapper.find('[data-testid="vm-create-create"]').attributes('disabled') !== undefined;
 }
 
+async function clickCreate(wrapper: Awaited<ReturnType<typeof openDialog>>) {
+  await wrapper.find('[data-testid="vm-create-create"]').trigger('click');
+  await flushPromises();
+}
+
+async function showYAML(wrapper: Awaited<ReturnType<typeof openDialog>>) {
+  await wrapper.find('[data-testid="vm-create-mode-yaml"]').trigger('click');
+}
+
+async function showForm(wrapper: Awaited<ReturnType<typeof openDialog>>) {
+  await wrapper.find('[data-testid="vm-create-mode-form"]').trigger('click');
+}
+
+function yamlText(wrapper: Awaited<ReturnType<typeof openDialog>>) {
+  return wrapper.findComponent(ScriptEditor).props('modelValue');
+}
+
+async function editYAML(wrapper: Awaited<ReturnType<typeof openDialog>>, text: string) {
+  wrapper.findComponent(ScriptEditor).vm.$emit('update:modelValue', text);
+  await wrapper.vm.$nextTick();
+}
+
+/** Let the check's debounce run out, and the check finish. */
+async function settleCheck() {
+  await jest.advanceTimersByTimeAsync(500);
+  await flushPromises();
+}
+
 function closePayloads() {
   return send.mock.calls.filter(([channel]) => channel === 'dialog/close').map(([, ...args]) => args);
 }
 
 describe('VMCreateDialog', () => {
   beforeEach(() => {
+    jest.useFakeTimers();
     send.mockClear();
+    dispatch.mockClear();
+    actions.check.mockReset().mockResolvedValue();
+    actions.draftDelete.mockReset().mockResolvedValue();
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
   });
 
   it('signals ready after the options arrive', async() => {
@@ -86,12 +138,20 @@ describe('VMCreateDialog', () => {
     expect(template.compareDocumentPosition(name) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
+  it('shows the Form | YAML control above the Namespace field', async() => {
+    const wrapper = await openDialog();
+    const mode = wrapper.find('[data-testid="vm-create-mode-yaml"]').element;
+    const namespace = wrapper.find('[data-testid="vm-create-namespace"]').element;
+
+    expect(mode.compareDocumentPosition(namespace) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it('offers the template as the default name', async() => {
     const wrapper = await openDialog();
 
     expect(wrapper.find('[data-testid="vm-create-name"]').attributes('placeholder')).toEqual('fedora');
     expect(createDisabled(wrapper)).toBe(false);
-    await wrapper.find('[data-testid="vm-create-create"]').trigger('click');
+    await clickCreate(wrapper);
     expect(closePayloads()).toEqual([[expect.objectContaining({ name: 'fedora' })]]);
   });
 
@@ -122,9 +182,10 @@ describe('VMCreateDialog', () => {
 
     await setName(wrapper, 'my-vm');
     await wrapper.find('[data-testid="vm-create-disk"]').setValue('50');
-    await wrapper.find('[data-testid="vm-create-create"]').trigger('click');
+    await settleCheck();
+    await clickCreate(wrapper);
     expect(closePayloads()).toEqual([[{
-      namespace: 'default', createNamespace: false, name: 'my-vm', template: 'fedora', cpus: 2, memory: 4, disk: 50, running: true,
+      namespace: 'default', createNamespace: false, name: 'my-vm', overlay: 'base: template:fedora\ncpus: 2\nmemory: 4GiB\ndisk: 50GiB\n', running: true,
     }]]);
   });
 
@@ -134,9 +195,9 @@ describe('VMCreateDialog', () => {
     expect(wrapper.find('[data-testid="vm-create-sizes"]').exists()).toBe(false);
     expect(wrapper.find('[data-testid="vm-create-disk"]').exists()).toBe(false);
     await setName(wrapper, 'my-vm');
-    await wrapper.find('[data-testid="vm-create-create"]').trigger('click');
+    await clickCreate(wrapper);
     expect(closePayloads()).toEqual([[{
-      namespace: 'default', createNamespace: false, name: 'my-vm', template: 'fedora', running: true,
+      namespace: 'default', createNamespace: false, name: 'my-vm', overlay: 'base: template:fedora\n', running: true,
     }]]);
   });
 
@@ -150,6 +211,7 @@ describe('VMCreateDialog', () => {
     const wrapper = await openDialog();
 
     await wrapper.find('[data-testid="vm-create-cancel"]').trigger('click');
+    await flushPromises();
     expect(closePayloads()).toEqual([[]]);
   });
 
@@ -178,7 +240,7 @@ describe('VMCreateDialog', () => {
 
     await wrapper.find('[data-testid="vm-create-namespace"]').setValue('other');
     await setName(wrapper, 'my-vm');
-    await wrapper.find('[data-testid="vm-create-create"]').trigger('click');
+    await clickCreate(wrapper);
     expect(closePayloads()).toEqual([[expect.objectContaining({ namespace: 'other', createNamespace: false })]]);
   });
 
@@ -196,7 +258,7 @@ describe('VMCreateDialog', () => {
     expect(wrapper.text()).toContain('virtualMachines.create.error.dns1123Label');
     await field.setValue('new-ns');
     expect(createDisabled(wrapper)).toBe(false);
-    await wrapper.find('[data-testid="vm-create-create"]').trigger('click');
+    await clickCreate(wrapper);
     expect(closePayloads()).toEqual([[expect.objectContaining({ namespace: 'new-ns', createNamespace: true, name: 'my-vm' })]]);
   });
 
@@ -214,5 +276,244 @@ describe('VMCreateDialog', () => {
     const wrapper = await openDialog({ namespaces: [] });
 
     expect(wrapper.find('[data-testid="vm-create-new-namespace"]').exists()).toBe(true);
+  });
+
+  describe('YAML mode', () => {
+    it('writes the form values into the YAML', async() => {
+      const wrapper = await openDialog();
+
+      await wrapper.find('[data-testid="vm-create-template"]').setValue('docker');
+      await wrapper.find('[data-testid="vm-create-disk"]').setValue('50');
+      await showYAML(wrapper);
+      expect(yamlText(wrapper)).toEqual('base: template:docker\ncpus: 2\nmemory: 4GiB\ndisk: 50GiB\n');
+      expect(wrapper.find('[data-testid="vm-create-mode-yaml"]').attributes('aria-checked')).toEqual('true');
+      expect(wrapper.findComponent({ ref: 'templateField' }).attributes('style')).toContain('display: none');
+    });
+
+    it('reads edited values back into the form', async() => {
+      const wrapper = await openDialog();
+
+      await showYAML(wrapper);
+      await editYAML(wrapper, '# mine\nbase: template:docker\ncpus: 4\nmemory: 8G\ndisk: 60GiB\nmounts: []\n');
+      await showForm(wrapper);
+      expect(wrapper.find('[data-testid="vm-create-mode-form"]').attributes('aria-checked')).toEqual('true');
+      expect(wrapper.find<HTMLInputElement>('[data-testid="vm-create-disk"]').element.value).toEqual('60');
+      expect(wrapper.find('[data-testid="vm-create-name"]').attributes('placeholder')).toEqual('docker');
+      await settleCheck();
+      await clickCreate(wrapper);
+      expect(closePayloads()).toEqual([[expect.objectContaining({
+        overlay: '# mine\nbase: template:docker\ncpus: 4\nmemory: 8G\ndisk: 60GiB\nmounts: []\n',
+      })]]);
+    });
+
+    it('disables the Form segment and gives the reason when the form can\'t show a value', async() => {
+      const wrapper = await openDialog();
+
+      await showYAML(wrapper);
+      await editYAML(wrapper, 'base: ./my.yaml\n');
+      const form = wrapper.find('[data-testid="vm-create-mode-form"]');
+
+      expect(form.attributes('disabled')).toBeDefined();
+      expect((wrapper.vm).formUnavailable).toEqual('virtualMachines.create.formUnavailable.value {"key":"base","value":"./my.yaml"}');
+      await editYAML(wrapper, 'base: [\n');
+      expect((wrapper.vm).formUnavailable).toEqual('virtualMachines.create.formUnavailable.syntax');
+      await editYAML(wrapper, 'base: template:docker\n');
+      expect(form.attributes('disabled')).toBeUndefined();
+    });
+
+    it('treats a key with no value as missing', async() => {
+      const wrapper = await openDialog();
+
+      await showYAML(wrapper);
+      await editYAML(wrapper, 'base: template:fedora\ncpus:\n');
+      expect(wrapper.find('[data-testid="vm-create-mode-form"]').attributes('disabled')).toBeUndefined();
+      await showForm(wrapper);
+      expect(wrapper.vm.overlay).toEqual('base: template:fedora\ncpus: 2\nmemory: 4GiB\ndisk: 100GiB\n');
+    });
+
+    it('follows base for the default name', async() => {
+      const wrapper = await openDialog();
+
+      await showYAML(wrapper);
+      await editYAML(wrapper, 'base: template:docker\n');
+      expect(wrapper.find('[data-testid="vm-create-name"]').attributes('placeholder')).toEqual('docker');
+      await editYAML(wrapper, 'base: ./my.yaml\n');
+      expect(wrapper.find('[data-testid="vm-create-name"]').attributes('placeholder')).toEqual('fedora');
+    });
+
+    it('sends the editor text on Create', async() => {
+      const wrapper = await openDialog();
+
+      await showYAML(wrapper);
+      await editYAML(wrapper, 'base: template:fedora\nmounts: []\n');
+      await settleCheck();
+      await clickCreate(wrapper);
+      expect(closePayloads()).toEqual([[expect.objectContaining({ overlay: 'base: template:fedora\nmounts: []\n' })]]);
+    });
+
+    it('skips the check when switching modes without editing', async() => {
+      const wrapper = await openDialog();
+
+      await showYAML(wrapper);
+      await showForm(wrapper);
+      await settleCheck();
+      expect(actions.check).not.toHaveBeenCalled();
+      expect(createDisabled(wrapper)).toBe(false);
+    });
+  });
+
+  describe('template check', () => {
+    it('disables Create from the first change until the check passes', async() => {
+      const wrapper = await openDialog();
+
+      await wrapper.find('[data-testid="vm-create-disk"]').setValue('50');
+      expect(createDisabled(wrapper)).toBe(true);
+      await jest.advanceTimersByTimeAsync(499);
+      expect(actions.check).not.toHaveBeenCalled();
+      await settleCheck();
+      expect(actions.check).toHaveBeenCalledTimes(1);
+      expect(actions.check).toHaveBeenCalledWith(expect.objectContaining({
+        overlay: 'base: template:fedora\ncpus: 2\nmemory: 4GiB\ndisk: 50GiB\n', namespace: 'default',
+      }));
+      expect(createDisabled(wrapper)).toBe(false);
+    });
+
+    it('keeps Create disabled and shows the message when the check fails', async() => {
+      const wrapper = await openDialog();
+      const body = JSON.stringify({
+        message: 'admission webhook "a.example" denied the request: admission webhook "b.example" denied the request: bad memory',
+      });
+
+      actions.check.mockRejectedValue(Object.assign(new Error('HTTP-Code: 400'), { body }));
+      await showYAML(wrapper);
+      await editYAML(wrapper, 'base: template:fedora\nmemory: 4XB\n');
+      await settleCheck();
+      expect(createDisabled(wrapper)).toBe(true);
+      expect(wrapper.find('[data-testid="vm-create-template-error"]').text()).toEqual('bad memory');
+    });
+
+    it('clears the failed check\'s message when the overlay changes', async() => {
+      const wrapper = await openDialog();
+
+      actions.check.mockRejectedValue(Object.assign(new Error('bad disk'), { code: 403 }));
+      await wrapper.find('[data-testid="vm-create-disk"]').setValue('50');
+      await settleCheck();
+      expect(wrapper.find('[data-testid="vm-create-template-error"]').text()).toEqual('bad disk');
+      await wrapper.find('[data-testid="vm-create-disk"]').setValue('60');
+      expect(wrapper.find('[data-testid="vm-create-template-error"]').exists()).toBe(false);
+    });
+
+    it('clears the failed check\'s message when a disk error blocks the next check', async() => {
+      const wrapper = await openDialog();
+
+      actions.check.mockRejectedValue(Object.assign(new Error('bad disk'), { code: 403 }));
+      await wrapper.find('[data-testid="vm-create-disk"]').setValue('50');
+      await settleCheck();
+      await wrapper.find('[data-testid="vm-create-disk"]').setValue('0');
+      await settleCheck();
+      expect(actions.check).toHaveBeenCalledTimes(1);
+      expect(wrapper.find('[data-testid="vm-create-template-error"]').exists()).toBe(false);
+    });
+
+    it.each([
+      ['an error without a code', new Error('socket hang up')],
+      ['a 503', Object.assign(new Error('HTTP-Code: 503'), { code: 503 })],
+      ['a 429', Object.assign(new Error('HTTP-Code: 429'), { code: 429 })],
+    ])('retries the check after %s', async(_, error) => {
+      const wrapper = await openDialog();
+
+      actions.check.mockRejectedValueOnce(error);
+      await wrapper.find('[data-testid="vm-create-disk"]').setValue('50');
+      await settleCheck();
+      expect(wrapper.find('[data-testid="vm-create-template-error"]').text()).toEqual(error.message);
+      expect(createDisabled(wrapper)).toBe(true);
+      await jest.advanceTimersByTimeAsync(2999);
+      expect(actions.check).toHaveBeenCalledTimes(1);
+      expect(wrapper.find('[data-testid="vm-create-template-error"]').text()).toEqual(error.message);
+      await jest.advanceTimersByTimeAsync(1);
+      await flushPromises();
+      expect(actions.check).toHaveBeenCalledTimes(2);
+      expect(createDisabled(wrapper)).toBe(false);
+      expect(wrapper.find('[data-testid="vm-create-template-error"]').exists()).toBe(false);
+    });
+
+    it('does not retry a check that failed because of the template', async() => {
+      const wrapper = await openDialog();
+
+      actions.check.mockRejectedValue(Object.assign(new Error('HTTP-Code: 403'), { code: 403 }));
+      await wrapper.find('[data-testid="vm-create-disk"]').setValue('50');
+      await settleCheck();
+      await jest.advanceTimersByTimeAsync(10000);
+      expect(actions.check).toHaveBeenCalledTimes(1);
+      expect(createDisabled(wrapper)).toBe(true);
+    });
+
+    it('cancels a waiting retry when the overlay changes', async() => {
+      const wrapper = await openDialog();
+
+      actions.check.mockRejectedValueOnce(new Error('socket hang up'));
+      await wrapper.find('[data-testid="vm-create-disk"]').setValue('50');
+      await settleCheck();
+      await wrapper.find('[data-testid="vm-create-disk"]').setValue('60');
+      await jest.advanceTimersByTimeAsync(3000);
+      await flushPromises();
+      expect(actions.check.mock.calls.map(([{ overlay }]) => overlay)).toEqual([
+        'base: template:fedora\ncpus: 2\nmemory: 4GiB\ndisk: 50GiB\n',
+        'base: template:fedora\ncpus: 2\nmemory: 4GiB\ndisk: 60GiB\n',
+      ]);
+    });
+
+    it('skips the check while the YAML does not parse, and shows the syntax error', async() => {
+      const wrapper = await openDialog();
+
+      await showYAML(wrapper);
+      await editYAML(wrapper, 'base: [\n');
+      await settleCheck();
+      expect(actions.check).not.toHaveBeenCalled();
+      expect(createDisabled(wrapper)).toBe(true);
+      expect(wrapper.find('[data-testid="vm-create-template-error"]').text()).not.toEqual('');
+    });
+
+    it('checks a VM in its namespace, or in default for a new namespace', async() => {
+      const wrapper = await openDialog();
+
+      await wrapper.find('[data-testid="vm-create-namespace"]').setValue('other');
+      await wrapper.find('[data-testid="vm-create-disk"]').setValue('50');
+      await settleCheck();
+      expect(actions.check).toHaveBeenLastCalledWith(expect.objectContaining({ namespace: 'other' }));
+      await chooseNewNamespace(wrapper);
+      await wrapper.find('[data-testid="vm-create-disk"]').setValue('60');
+      await settleCheck();
+      expect(actions.check).toHaveBeenLastCalledWith(expect.objectContaining({ namespace: 'default' }));
+    });
+
+    it('aborts the older check when the overlay changes again', async() => {
+      const wrapper = await openDialog();
+
+      actions.check.mockReturnValue(new Promise(() => {}));
+      await wrapper.find('[data-testid="vm-create-disk"]').setValue('50');
+      await settleCheck();
+      const { signal } = actions.check.mock.calls[0][0];
+
+      expect(signal.aborted).toBe(false);
+      await wrapper.find('[data-testid="vm-create-disk"]').setValue('60');
+      expect(signal.aborted).toBe(true);
+    });
+  });
+
+  describe('draft', () => {
+    it('is deleted when the options arrive', async() => {
+      await openDialog();
+      expect(dispatch).toHaveBeenCalledWith('rdd/limaVMTemplateDraftDelete');
+    });
+
+    it.each(['create', 'cancel'])('is left for the main window to delete when %s closes the dialog', async(button) => {
+      const wrapper = await openDialog();
+
+      await wrapper.find(`[data-testid="vm-create-${ button }"]`).trigger('click');
+      await flushPromises();
+      expect(closePayloads()).toHaveLength(1);
+      expect(actions.draftDelete).toHaveBeenCalledTimes(1);
+    });
   });
 });

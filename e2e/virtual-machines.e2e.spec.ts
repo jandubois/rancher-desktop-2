@@ -26,8 +26,18 @@ test.describe('Virtual Machines Tests', () => {
   const createdVMName = 'created-vm';
   const newNamespace = 'e2e-vm-new';
   const existingNamespaceVMName = 'existing-ns-vm';
+  const yamlVMName = 'yaml-vm';
   const mainWindowEnabled = () => isWindowEnabled(electronApp, page);
   const limaVMNames = async() => (await client.listLimaVMForAllNamespaces()).items.map(vm => vm.metadata?.name);
+  /**
+   * Check that the draft ConfigMap of the dialog's template checks is gone.
+   * The main window deletes it after the dialog closes, so wait for that.
+   */
+  const expectNoDraft = async() => {
+    await expect.poll(() => coreClient.readNamespacedConfigMap({ namespace: 'default', name: 'vm-create-dialog-draft' })
+      .then(() => undefined, (error: { code?: number }) => error.code))
+      .toBe(404);
+  };
 
   test.beforeAll(async({ colorScheme }, testInfo) => {
     [electronApp, page] = await startSlowerDesktop(testInfo);
@@ -152,6 +162,7 @@ test.describe('Virtual Machines Tests', () => {
 
     expect(data?.template).toMatch(new RegExp(`^base: template:fedora\\n${ sizes }$`));
     await expect(virtualMachinesPage.getVirtualMachineRow(createdVMName)).toBeVisible({ timeout: 15_000 });
+    await expectNoDraft();
   });
 
   test('should create a virtual machine in an existing namespace', async() => {
@@ -169,6 +180,43 @@ test.describe('Virtual Machines Tests', () => {
     await expect.poll(async() => (await client.readNamespacedLimaVM({ namespace, name: existingNamespaceVMName }).catch(() => undefined))?.spec)
       .toMatchObject({ templateRef: { name: existingNamespaceVMName }, running: true });
     await expect(virtualMachinesPage.getVirtualMachineRow(existingNamespaceVMName)).toBeVisible({ timeout: 15_000 });
+    await expectNoDraft();
+  });
+
+  test('should create a virtual machine from the YAML editor', async() => {
+    const virtualMachinesPage = new VirtualMachinesPage(page);
+    const dialog = await virtualMachinesPage.openCreateDialog(electronApp);
+
+    await dialog.namespace.selectOption(namespace);
+    await dialog.name.fill(yamlVMName);
+    // Switching to YAML leaves the checkbox where it was, except on Windows,
+    // where the dialog doesn't show the size fields and grows instead.  Under
+    // Playwright the dialog window isn't sized to its content, so the page
+    // scrolls, and clicking YAML scrolls it back to the top.  The test measures
+    // the checkbox's distance from the Form | YAML control at the top of the
+    // dialog, because that distance doesn't change when the page scrolls.
+    const runningOffset = async() => ((await dialog.running.boundingBox())?.y ?? NaN) - ((await dialog.modeYAML.boundingBox())?.y ?? NaN);
+    const before = await runningOffset();
+
+    await dialog.modeYAML.click();
+    await expect(dialog.yaml).toContainText('base: template:fedora');
+    if (os.platform() !== 'win32') {
+      expect(await runningOffset()).toBeCloseTo(before, 1);
+    }
+    // The YAML ends in a newline, so text typed at the end goes on a line of its own.
+    await dialog.yaml.click();
+    await dialog.page.keyboard.press('ControlOrMeta+End');
+    await dialog.page.keyboard.type('mounts: []');
+    // Create waits for the template check of the edited YAML.
+    await expect(dialog.createButton).toBeEnabled({ timeout: 15_000 });
+    await Promise.all([dialog.page.waitForEvent('close'), dialog.createButton.click()]);
+
+    await expect.poll(async() => (await client.readNamespacedLimaVM({ namespace, name: yamlVMName }).catch(() => undefined))?.spec)
+      .toMatchObject({ templateRef: { name: yamlVMName }, running: true });
+    const { data } = await coreClient.readNamespacedConfigMap({ namespace, name: yamlVMName });
+
+    expect(data?.template).toMatch(/^base: template:fedora\n(?:.*\n)*mounts: \[\]$/);
+    await expectNoDraft();
   });
 
   test('should create nothing when the Create dialog is cancelled', async() => {
@@ -179,5 +227,33 @@ test.describe('Virtual Machines Tests', () => {
     await dialog.name.fill('cancelled-vm');
     await Promise.all([dialog.page.waitForEvent('close'), dialog.cancelButton.click()]);
     expect(await limaVMNames()).toEqual(before);
+    await expectNoDraft();
+  });
+
+  test('should delete the draft when Escape closes the Create dialog', async() => {
+    const virtualMachinesPage = new VirtualMachinesPage(page);
+    const before = await limaVMNames();
+    const dialog = await virtualMachinesPage.openCreateDialog(electronApp);
+
+    await dialog.modeYAML.click();
+    await expect(dialog.yaml).toContainText('base: template:fedora');
+    await dialog.yaml.click();
+    await dialog.page.keyboard.press('ControlOrMeta+End');
+    await dialog.page.keyboard.type('mounts: []');
+    // Create is enabled once the check of the edited YAML has written the draft.
+    await expect(dialog.createButton).toBeEnabled({ timeout: 15_000 });
+    // The app's shortcuts listen for before-input-event in the main process.  A key press
+    // sent over CDP doesn't fire that event, so the test sends Escape from the main process.
+    await Promise.all([dialog.page.waitForEvent('close'), electronApp.evaluate(({ BrowserWindow }) => {
+      const windows = BrowserWindow.getAllWindows();
+      const dialogWindow = windows.find(window => window.webContents.getURL().includes('VMCreateDialog'));
+
+      if (!dialogWindow) {
+        throw new Error(`no Create VM dialog among ${ windows.map(window => window.webContents.getURL()).join(', ') }`);
+      }
+      dialogWindow.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Escape' });
+    })]);
+    expect(await limaVMNames()).toEqual(before);
+    await expectNoDraft();
   });
 });

@@ -6,7 +6,7 @@ import { defineResource, isNotFound, resourceMutations, resourceState, resourceW
 import { ActionTree, GetterTree, MutationsType } from '@pkg/store/ts-helpers';
 import ipcRenderer from '@pkg/utils/ipcRenderer';
 import { LIMA_TEMPLATE_LIBRARY_LABEL, LIMA_TEMPLATE_LIBRARY_NAMESPACE } from '@pkg/utils/limaTemplates';
-import { limaVMTemplate } from '@pkg/utils/limaVMTemplate';
+import type { VMCreateDialogResult } from '@pkg/utils/vmCreateDialog';
 import * as RDDClient from '@rdd-client';
 
 type RDDState = ReturnType<typeof state>;
@@ -59,6 +59,33 @@ const resources = [
     makeClient: config => config.makeApiClient(RDDClient.AppRancherdesktopIoV1alpha1Api),
   }),
 ] as const;
+
+/**
+ * The name of the draft ConfigMap and dry-run LimaVM that check the Create VM
+ * dialog's template overlay.  At most one Create VM dialog is open, so one
+ * name is enough.
+ */
+const templateDraftName = 'vm-create-dialog-draft';
+/** The draft ConfigMap's namespace, which always exists. */
+const templateDraftNamespace = 'default';
+/** The field manager of the draft ConfigMap's server-side apply. */
+const templateDraftFieldManager = 'rancher-desktop-vm-create-dialog';
+
+/** Request options that abort the request when `signal` aborts. */
+function signalOptions(signal: AbortSignal): RDDClient.ConfigurationOptions<RDDClient.ObservableMiddleware> {
+  const middleware: RDDClient.ObservableMiddleware = {
+    pre(context) {
+      context.setSignal(signal);
+
+      return new RDDClient.Observable(Promise.resolve(context));
+    },
+    post(context) {
+      return new RDDClient.Observable(Promise.resolve(context));
+    },
+  };
+
+  return { middleware: [middleware], middlewareMergeStrategy: 'append' };
+}
 
 /** The name of the RancherManager singleton, which rdd creates only on macOS. */
 export const RancherManagerName = 'rancher-manager';
@@ -212,8 +239,8 @@ export const actions = {
    * when the ConfigMap or the LimaVM cannot be created.
    */
   async limaVMCreate({ rootState, commit }, {
-    namespace, createNamespace, name, template, cpus, memory, disk, running,
-  }: { namespace: string, createNamespace?: boolean, name: string, template: string, cpus?: number, memory?: number, disk?: number, running: boolean }) {
+    namespace, createNamespace, name, overlay, running,
+  }: Omit<VMCreateDialogResult, 'createNamespace'> & { createNamespace?: boolean }) {
     const { config } = rootState['rdd-connection'];
     const coreClient = config.makeApiClient(RDDClient.CoreV1Api);
     const limaClient = config.makeApiClient(RDDClient.LimaRancherdesktopIoV1alpha1Api);
@@ -247,7 +274,7 @@ export const actions = {
           apiVersion: 'v1',
           kind:       'ConfigMap',
           metadata:   { name },
-          data:       { template: limaVMTemplate({ template, cpus, memory, disk }) },
+          data:       { template: overlay },
         },
       });
     } catch (err) {
@@ -295,6 +322,75 @@ export const actions = {
       RDDClient.setHeaderOptions('Content-Type', RDDClient.PatchStrategy.MergePatch),
     ).catch((err: Error) => {
       commit('SET_ERROR', err);
+    });
+  },
+
+  /**
+   * Check a new VM's template overlay the way creating the VM would.  The LimaVM
+   * webhook merges and validates a template only when the ConfigMap in its
+   * templateRef exists.  So this stores the overlay in a draft ConfigMap in
+   * `default`, then dry-runs a LimaVM that references the draft.  A dry run in a
+   * namespace that doesn't exist yet fails, so for a new namespace the dialog
+   * passes `default`.  The webhook looks up file paths in the overlay among
+   * the library ConfigMaps of the draft's namespace, `default`, but creating
+   * the VM looks them up in the VM's own namespace.  So for an overlay with a
+   * file path, the check and the create can give different results.
+   *
+   * It throws the dry run's error when the check fails, and the signal's
+   * reason when `signal` aborts.
+   */
+  async limaVMTemplateCheck({ dispatch }, { overlay, namespace, signal }: { overlay: string, namespace: string, signal: AbortSignal }) {
+    const config: RDDClient.KubeConfig = await dispatch('rdd-connection/fetchConfig', undefined, { root: true });
+    const coreClient = config.makeApiClient(RDDClient.CoreV1Api);
+    const limaClient = config.makeApiClient(RDDClient.LimaRancherdesktopIoV1alpha1Api);
+
+    signal.throwIfAborted();
+    // The draft must not have the template-configmap label, because rdd's
+    // template validator rejects an overlay that has a `base`.
+    await coreClient.patchNamespacedConfigMap(
+      {
+        namespace:    templateDraftNamespace,
+        name:         templateDraftName,
+        fieldManager: templateDraftFieldManager,
+        force:        true,
+        body:         {
+          apiVersion: 'v1',
+          kind:       'ConfigMap',
+          metadata:   {
+            name:      templateDraftName,
+            namespace: templateDraftNamespace,
+            labels:    { 'lima.rancherdesktop.io/template-draft': 'true' },
+          },
+          data: { template: overlay },
+        },
+      },
+      RDDClient.setHeaderOptions('Content-Type', RDDClient.PatchStrategy.ServerSideApply, signalOptions(signal)),
+    );
+    signal.throwIfAborted();
+    await limaClient.createNamespacedLimaVM(
+      {
+        namespace,
+        dryRun: 'All',
+        body:   {
+          apiVersion: 'lima.rancherdesktop.io/v1alpha1',
+          kind:       'LimaVM',
+          metadata:   { name: templateDraftName },
+          spec:       { templateRef: { name: templateDraftName, namespace: templateDraftNamespace }, running: false },
+        },
+      },
+      signalOptions(signal),
+    );
+  },
+
+  /** Delete the draft ConfigMap of limaVMTemplateCheck, if there is one. */
+  async limaVMTemplateDraftDelete({ dispatch }) {
+    const config: RDDClient.KubeConfig = await dispatch('rdd-connection/fetchConfig', undefined, { root: true });
+    const coreClient = config.makeApiClient(RDDClient.CoreV1Api);
+
+    await coreClient.deleteNamespacedConfigMap({ namespace: templateDraftNamespace, name: templateDraftName }).catch((err: Error) => {
+      if (!isNotFound(err)) {
+        throw err;
+      }
     });
   },
 

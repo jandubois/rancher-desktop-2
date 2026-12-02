@@ -43,7 +43,7 @@ export default defineComponent({
   },
 
   methods: {
-    ...mapTypedActions('rdd', ['limaVMCreate']),
+    ...mapTypedActions('rdd', ['limaVMCreate', 'limaVMTemplateDraftDelete']),
     ...mapTypedMutations('rdd', ['SET_ERROR']),
     dialogOptions(): VMCreateDialogOptions {
       // The same host maximums as the Preferences hardware sliders.
@@ -63,10 +63,24 @@ export default defineComponent({
     },
     async create() {
       try {
-        const result = await ipcRenderer.invoke('vm-create-dialog', this.dialogOptions());
+        const outcome = await ipcRenderer.invoke('vm-create-dialog', this.dialogOptions());
 
-        if (result) {
-          await this.limaVMCreate(result);
+        if (!outcome.opened) {
+          // The click only focused the open dialog, which still uses its draft.
+          return;
+        }
+        // Delete the draft before creating the VM.  limaVMCreate names a VM's
+        // template ConfigMap after the VM, in the VM's namespace.  So a VM
+        // named `vm-create-dialog-draft` in `default` gets a ConfigMap with
+        // exactly the draft's name and namespace, and deleting the draft
+        // after creating that VM would delete its template.
+        try {
+          await this.limaVMTemplateDraftDelete();
+        } catch (error) {
+          console.error('Failed to delete the Create VM dialog\'s draft template:', error);
+        }
+        if (outcome.result) {
+          await this.limaVMCreate(outcome.result);
         }
       } catch (error) {
         this.SET_ERROR(error as Error);

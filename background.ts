@@ -17,6 +17,7 @@ import { isFirstRunNeeded } from '@pkg/main/rdd-ctl';
 import { followAppStatus } from '@pkg/main/steveLifecycle';
 import initializeTransientPreferences from '@pkg/main/transientPreferences';
 import type { ContainerCreateDialogResult } from '@pkg/utils/containerCreateDialog';
+import type { FormDialogOutcome } from '@pkg/utils/formDialog';
 import Logging, { clearLoggingDirectory } from '@pkg/utils/logging';
 import { fetchMacOsVersion, getMacOsVersion } from '@pkg/utils/osVersion';
 import paths, { pathKeys, Paths } from '@pkg/utils/paths';
@@ -426,17 +427,18 @@ ipcMainProxy.handle('show-message-box-rd', (_event, options: Electron.MessageBox
 });
 
 /**
- * Open a form dialog and return the values that it sends with `dialog/close`,
- * or undefined when the user cancels.  If the dialog is already open, focus it
- * and return undefined.
+ * Open a form dialog and, once it closes, return the values from its
+ * `dialog/close` message as the outcome's `result`.  If the dialog is already
+ * open, focus it and return `{ opened: false }` at once, so the caller can
+ * tell that the dialog is still in use.
  */
-async function openFormDialog<T>(name: string, title: string, options: unknown): Promise<T | undefined> {
+async function openFormDialog<T>(name: string, title: string, options: unknown): Promise<FormDialogOutcome<T>> {
   const existing = window.getWindow(name);
 
   if (existing) {
     existing.focus();
 
-    return undefined;
+    return { opened: false };
   }
 
   // On macOS a `modal: true` child window is a sheet, without a title bar,
@@ -455,7 +457,7 @@ async function openFormDialog<T>(name: string, title: string, options: unknown):
       title,
     });
 
-  return runDialog<T | undefined>(dialog, options, undefined);
+  return { opened: true, result: await runDialog<T | undefined>(dialog, options, undefined) };
 }
 
 ipcMainProxy.handle('vm-create-dialog', (_event, options) => {
