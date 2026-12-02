@@ -114,14 +114,36 @@ export default defineComponent({
     padding: 20px 20px 0 20px;
   }
 
+  // Everything left of the actions rests on the title's baseline.  Centered
+  // on the title's line, an icon would end above the baseline and look
+  // raised beside the text.
   .title-top{
     display: flex;
+    align-items: baseline;
   }
 
+  // The chevron keeps to the top of the button.  If it were centered, the
+  // button would reach higher above the baseline than the title's line
+  // does, and the title would move down when the button appears.  The
+  // global .btn-sm min-height would make the button taller, with more of
+  // its focus background below the chevron than above it.  The global
+  // button margin leaves room for a focus outline, but this button shows
+  // focus with a background instead.
   .btn-back {
     height: 27px;
+    min-height: 0;
+    margin: 0;
+    align-items: flex-start;
     font-weight: bolder;
-    font-size: 1.5em;
+
+    // The icon font draws the chevron 0.1625em above the font's baseline, so
+    // the chevron moves down that far to rest on the title's baseline.
+    // Native mode gives .btn-sm a 12px font, so the chevron sets its own size.
+    .icon {
+      position: relative;
+      top: 0.1625em;
+      font-size: 1.5rem;
+    }
   }
 
   .btn-back:focus {
@@ -166,7 +188,10 @@ export default defineComponent({
     }
   }
 
+  // A Create button with its label on the title's baseline would hang lower
+  // than the title, so the actions keep to the top of the row.
   .actions {
     margin-left: auto;
+    align-self: flex-start;
   }
 </style>
