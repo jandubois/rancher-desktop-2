@@ -51,6 +51,10 @@ export class IoRancherdesktopLimaV1alpha1LimaVMStatus {
     */
     'restartNeeded'?: boolean;
     /**
+    * shellSessionOpen is true while rdd has a shell session open in this instance, whether or not a client is attached to it. The LimaVM `shell` passthrough endpoint opens these sessions.
+    */
+    'shellSessionOpen'?: boolean;
+    /**
     * templateConfigMap is the name of the ConfigMap containing the validated template. This ConfigMap is created and managed by the controller and is owned by this LimaVM resource. An admission controller validates any updates to the ConfigMap. This field is informational - internal code should use GetTemplateConfigMapName() instead.
     */
     'templateConfigMap'?: string;
@@ -105,6 +109,12 @@ export class IoRancherdesktopLimaV1alpha1LimaVMStatus {
         {
             "name": "restartNeeded",
             "baseName": "restartNeeded",
+            "type": "boolean",
+            "format": ""
+        },
+        {
+            "name": "shellSessionOpen",
+            "baseName": "shellSessionOpen",
             "type": "boolean",
             "format": ""
         },

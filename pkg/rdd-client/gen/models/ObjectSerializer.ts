@@ -277,7 +277,7 @@ import { IoRancherdesktopContainersV1alpha1ContainerList } from '../models/IoRan
 import { IoRancherdesktopContainersV1alpha1ContainerNamespace } from '../models/IoRancherdesktopContainersV1alpha1ContainerNamespace';
 import { IoRancherdesktopContainersV1alpha1ContainerNamespaceList } from '../models/IoRancherdesktopContainersV1alpha1ContainerNamespaceList';
 import { IoRancherdesktopContainersV1alpha1ContainerNamespaceStatus } from '../models/IoRancherdesktopContainersV1alpha1ContainerNamespaceStatus';
-import { IoRancherdesktopContainersV1alpha1ContainerStatus                , IoRancherdesktopContainersV1alpha1ContainerStatusStatusEnum   } from '../models/IoRancherdesktopContainersV1alpha1ContainerStatus';
+import { IoRancherdesktopContainersV1alpha1ContainerStatus                 , IoRancherdesktopContainersV1alpha1ContainerStatusStatusEnum   } from '../models/IoRancherdesktopContainersV1alpha1ContainerStatus';
 import { IoRancherdesktopContainersV1alpha1ContainerStatusLastAction, IoRancherdesktopContainersV1alpha1ContainerStatusLastActionActionEnum     , IoRancherdesktopContainersV1alpha1ContainerStatusLastActionStateEnum   } from '../models/IoRancherdesktopContainersV1alpha1ContainerStatusLastAction';
 import { IoRancherdesktopContainersV1alpha1ContainerStatusPortsInner } from '../models/IoRancherdesktopContainersV1alpha1ContainerStatusPortsInner';
 import { IoRancherdesktopContainersV1alpha1ContainerStatusPortsInnerBindingsInner } from '../models/IoRancherdesktopContainersV1alpha1ContainerStatusPortsInnerBindingsInner';
