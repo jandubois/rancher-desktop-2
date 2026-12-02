@@ -17,7 +17,10 @@ import (
 
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/util/remotecommand"
+	"k8s.io/client-go/util/workqueue"
 	ctrl "sigs.k8s.io/controller-runtime"
+	"sigs.k8s.io/controller-runtime/pkg/reconcile"
+	"sigs.k8s.io/controller-runtime/pkg/source"
 )
 
 var (
@@ -55,11 +58,49 @@ type StartFunc func(ctx context.Context, columns, rows int) (Shell, error)
 type Registry struct {
 	mu       sync.Mutex
 	sessions map[string]*session
+	queue    workqueue.TypedRateLimitingInterface[reconcile.Request] // nil until the source from Source starts
+	request  func(key string) reconcile.Request
 }
 
 // NewRegistry returns an empty registry.
 func NewRegistry() *Registry {
 	return &Registry{sessions: map[string]*session{}}
+}
+
+// Has reports whether the key has a session.
+func (r *Registry) Has(key string) bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	_, found := r.sessions[key]
+	return found
+}
+
+// Source returns a controller source that queues request(key) whenever the
+// key's session starts or ends. A registry feeds only one controller. When
+// the source of a second call starts, it replaces the first source's queue.
+//
+// The registry doesn't queue requests before the source starts. So the
+// controller must also check Has for each object that exists when it
+// starts. A watch on the object's kind queues each of them at that point.
+func (r *Registry) Source(request func(key string) reconcile.Request) source.Source {
+	return source.Func(func(_ context.Context, queue workqueue.TypedRateLimitingInterface[reconcile.Request]) error {
+		r.mu.Lock()
+		defer r.mu.Unlock()
+		r.queue = queue
+		r.request = request
+		return nil
+	})
+}
+
+// notify queues the key's request for the controller, if one has started.
+// The caller must not hold mu.
+func (r *Registry) notify(key string) {
+	r.mu.Lock()
+	queue, request := r.queue, r.request
+	r.mu.Unlock()
+	if queue != nil {
+		queue.Add(request(key))
+	}
 }
 
 // Attach handles a terminal request for the session of the key. It upgrades
@@ -118,6 +159,7 @@ func (r *Registry) Attach(w http.ResponseWriter, req *http.Request, key string, 
 	close(c.ready)
 
 	if !found {
+		r.notify(key)
 		log.V(5).Info("Starting terminal session")
 		go s.run(context.WithoutCancel(req.Context()), start)
 	} else {
@@ -133,9 +175,13 @@ func (r *Registry) Attach(w http.ResponseWriter, req *http.Request, key string, 
 
 func (r *Registry) remove(s *session) {
 	r.mu.Lock()
-	defer r.mu.Unlock()
-	if r.sessions[s.key] == s {
+	removed := r.sessions[s.key] == s
+	if removed {
 		delete(r.sessions, s.key)
+	}
+	r.mu.Unlock()
+	if removed {
+		r.notify(s.key)
 	}
 }
 
