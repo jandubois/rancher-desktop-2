@@ -595,7 +595,9 @@ function _execute(resources, action, args, opts = {}, ctx) {
     return action.invoke.apply(ctx, [actionOpts, resources || [], args]);
   }
 
-  if ( resources.length > 1 && action.bulkAction && !opts.alt ) {
+  // A click with the alternate key runs `altAction` on each resource, so an
+  // action without one runs its bulk handler as a plain click does.
+  if ( resources.length > 1 && action.bulkAction && !(opts.alt && action.altAction) ) {
     const fn = resources[0][action.bulkAction];
 
     if ( fn ) {
