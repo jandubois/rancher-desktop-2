@@ -96,13 +96,6 @@ func IsBeingDeleted(obj client.Object) bool {
 	return !obj.GetDeletionTimestamp().IsZero()
 }
 
-// ResourceNamespace is an optional interface that cluster-scoped resources can implement
-// to specify which namespace contains their managed namespaced resources.
-// This enables automatic namespace detection during cleanup.
-type ResourceNamespace interface {
-	GetResourceNamespace() string
-}
-
 // DeleteOwnedResources finds and deletes all resources owned by the given object.
 // This is RDD's replacement for Kubernetes garbage collection.
 //
@@ -113,23 +106,13 @@ type ResourceNamespace interface {
 // If any deletions fail, it returns a combined error, but continues trying to delete
 // remaining resources to make maximum progress per reconciliation.
 //
-// DeleteOwnedResources only looks for owned resources in the owner.GetNamespace() namespace.
-// For cluster-scoped objects it uses the ResourceNamespace interface to determine the namespace.
+// For a namespaced owner, DeleteOwnedResources looks for owned resources only in the
+// owner's namespace. For a cluster-scoped owner, it looks in every namespace, because
+// Kubernetes lets a cluster-scoped object own objects in any namespace.
 //
-// Use opts.LabelSelector to efficiently filter the set of deletion candidates, if possible.
 // Resources not actually owned by the owner will not be touched.
 func DeleteOwnedResources(ctx context.Context, c client.Client, owner client.Object, mgr ctrl.Manager) error {
 	logger := log.FromContext(ctx)
-
-	var namespace string
-	if ns := owner.GetNamespace(); ns != "" {
-		namespace = ns
-	} else if rn, ok := owner.(ResourceNamespace); ok {
-		namespace = rn.GetResourceNamespace()
-	} else {
-		return fmt.Errorf("cannot determine namespace for cleanup: owner %q is cluster-scoped %s resource but does not implement ResourceNamespace interface",
-			owner.GetName(), owner.GetObjectKind().GroupVersionKind())
-	}
 
 	// Discover all namespaced resource types dynamically
 	resourceTypes, err := DiscoverNamespacedResources(ctx, mgr)
@@ -141,7 +124,10 @@ func DeleteOwnedResources(ctx context.Context, c client.Client, owner client.Obj
 	// setting up watches for dynamically discovered types that may not be in the scheme.
 	apiReader := mgr.GetAPIReader()
 	var errs []error
-	listOpts := []client.ListOption{client.InNamespace(namespace)}
+	var listOpts []client.ListOption
+	if ns := owner.GetNamespace(); ns != "" {
+		listOpts = append(listOpts, client.InNamespace(ns))
+	}
 
 	for _, gvk := range resourceTypes {
 		// We use PartialObjectMetadata because we're doing dynamic resource discovery -
@@ -156,7 +142,7 @@ func DeleteOwnedResources(ctx context.Context, c client.Client, owner client.Obj
 			Kind:    gvk.Kind + "List",
 		})
 
-		// List resources of this type in the namespace using API reader (bypasses cache)
+		// List resources of this type using API reader (bypasses cache)
 		if err := apiReader.List(ctx, list, listOpts...); err != nil {
 			logger.V(1).Info("Failed to list resources, skipping",
 				"gvk", gvk.String(),

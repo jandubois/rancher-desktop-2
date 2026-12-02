@@ -330,16 +330,19 @@ func (r *AppReconciler) Reconcile(ctx context.Context, _ ctrl.Request) (ctrl.Res
 			return ctrl.Result{}, fmt.Errorf("failed to delete owned resources during cleanup: %w", err)
 		}
 
-		// Remove the namespace if it was created by this controller.
-		ns := &corev1.Namespace{}
-		if nsErr := r.Get(ctx, client.ObjectKey{Name: namespace}, ns); nsErr == nil {
-			if metav1.IsControlledBy(ns, &app) {
-				if nsErr := r.Delete(ctx, ns); nsErr != nil && !apierrors.IsNotFound(nsErr) {
-					return ctrl.Result{}, fmt.Errorf("failed to delete namespace during cleanup: %w", nsErr)
-				}
+		// Delete every namespace controlled by the App.
+		namespaces := &corev1.NamespaceList{}
+		if err := r.List(ctx, namespaces); err != nil {
+			return ctrl.Result{}, fmt.Errorf("failed to list namespaces during cleanup: %w", err)
+		}
+		for i := range namespaces.Items {
+			ns := &namespaces.Items[i]
+			if !metav1.IsControlledBy(ns, &app) {
+				continue
 			}
-		} else if !apierrors.IsNotFound(nsErr) {
-			return ctrl.Result{}, fmt.Errorf("failed to fetch namespace during cleanup: %w", nsErr)
+			if err := r.Delete(ctx, ns); err != nil && !apierrors.IsNotFound(err) {
+				return ctrl.Result{}, fmt.Errorf("failed to delete namespace %s during cleanup: %w", ns.Name, err)
+			}
 		}
 
 		// Everything has been deleted, remove the App finalizer to allow the App resource to be removed.
@@ -355,21 +358,8 @@ func (r *AppReconciler) Reconcile(ctx context.Context, _ ctrl.Request) (ctrl.Res
 
 	namespace := v1alpha1.AppNamespace
 
-	// Create the namespace if it does not exist.
-	ns := &corev1.Namespace{}
-	err := r.Get(ctx, client.ObjectKey{Name: namespace}, ns)
-	if apierrors.IsNotFound(err) {
-		ns = &corev1.Namespace{
-			Name: namespace,
-		}
-		if err := ctrl.SetControllerReference(&app, ns, r.Scheme); err != nil {
-			return ctrl.Result{}, fmt.Errorf("failed to set owner reference on namespace: %w", err)
-		}
-		if err := r.Create(ctx, ns); err != nil && !apierrors.IsAlreadyExists(err) {
-			return ctrl.Result{}, fmt.Errorf("failed to create namespace: %w", err)
-		}
-	} else if err != nil {
-		return ctrl.Result{}, fmt.Errorf("failed to fetch namespace: %w", err)
+	if err := base.EnsureNamespace(ctx, r.Client, r.Client, namespace, &app, r.Scheme); err != nil {
+		return ctrl.Result{}, err
 	}
 
 	// Check whether the LimaVM already exists. If not, create the input ConfigMap and LimaVM.
