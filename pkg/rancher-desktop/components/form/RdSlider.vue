@@ -292,17 +292,41 @@ export default defineComponent({
   inset: -6px 0;
 }
 
-// A macOS slider has a 6px rail filled with the accent up to the knob.  The
-// unsafe range uses the process band, so the rail draws the fill itself.
+// A macOS slider has a 6px rail filled with the accent up to the knob.
 // vue-slider makes the rail 4px tall, and the -1px offset keeps the taller
 // rail centred on the same line, so the marks and the knob keep their places.
 :root.native-controls .vue-slider :deep(.vue-slider-rail) {
-  $rail-color: color-mix(in srgb, var(--body-text) 10%, transparent);
-
   top: -1px;
   height: 6px;
   border-radius: 3px;
-  background: linear-gradient(to right, var(--accent) var(--rd-slider-fill), #{$rail-color} var(--rd-slider-fill));
+  background: color-mix(in srgb, var(--body-text) 10%, transparent);
+}
+
+// The accent fill up to the knob, drawn over the process bands so they show
+// only right of the knob.  vue-slider gives the bands z-index 1, the marks 4
+// and the knob 5.  The fill belongs to the rail, which holds all three, so
+// z-index 2 puts it above the bands and below the marks and the knob.
+:root.native-controls .vue-slider :deep(.vue-slider-rail)::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: 2;
+  width: var(--rd-slider-fill);
+  border-radius: inherit;
+  background-color: var(--accent);
+}
+
+// The fill hides the bands left of the knob, but each band's hover area
+// reaches 6px above and below the rail, past the fill.  This transparent
+// strip lies over those areas and is as wide as the fill, so the pointer
+// can't reach a hidden band and its tip doesn't show.  A click on the strip
+// still moves the knob.
+:root.native-controls .vue-slider :deep(.vue-slider-rail)::before {
+  content: '';
+  position: absolute;
+  inset: -6px auto -6px 0;
+  z-index: 2;
+  width: var(--rd-slider-fill);
 }
 
 // The knob is a white pill, 20px by 16px.  The dot that holds it is 14px, the
