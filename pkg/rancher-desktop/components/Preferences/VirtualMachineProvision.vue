@@ -16,9 +16,8 @@ const isLocked = computed(() => isPreferenceLocked.value('virtualMachine.provisi
 
 // Each preferences/modify call asks rdd to validate the pending changes, so
 // wait for typing to pause before sending one. But send the first change
-// after a pause at once. Closing Preferences asks whether to discard changes
-// only when the store has recorded some, and a change still waiting here is
-// not recorded yet.
+// after a pause at once. So the store records the edit at the first
+// keystroke, and Apply can turn on then, without waiting for typing to pause.
 const setProvisionScript = _.debounce((text: string) => {
   // The editor shows a missing script as empty text. So when the App doesn't
   // have a script, send empty text as a missing script too. Otherwise typing a
