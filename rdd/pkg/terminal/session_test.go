@@ -21,7 +21,10 @@ import (
 	"gotest.tools/v3/assert"
 
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/apimachinery/pkg/util/remotecommand"
+	"k8s.io/client-go/util/workqueue"
+	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 )
 
 // fakeShell is a Shell whose output the test writes and whose input and
@@ -100,11 +103,13 @@ type harness struct {
 	starts   chan started
 	startErr error
 	detached chan struct{} // signalled when Attach returns
+	registry *Registry
 }
 
 func newHarness(t *testing.T) *harness {
 	h := &harness{t: t, starts: make(chan started, 10), detached: make(chan struct{}, 10)}
 	registry := NewRegistry()
+	h.registry = registry
 	start := func(_ context.Context, columns, rows int) (Shell, error) {
 		if h.startErr != nil {
 			return nil, h.startErr
@@ -370,4 +375,42 @@ func TestSessionLosesShell(t *testing.T) {
 	assert.Equal(t, receiveOutput(t, next), "", "replay of a new session")
 	sendSize(t, next, 80, 24)
 	h.nextStart()
+}
+
+func TestRegistryReportsSessions(t *testing.T) {
+	h := newHarness(t)
+	queue := workqueue.NewTypedRateLimitingQueue(workqueue.DefaultTypedControllerRateLimiter[reconcile.Request]())
+	t.Cleanup(queue.ShutDown)
+	request := func(key string) reconcile.Request {
+		return reconcile.Request{NamespacedName: types.NamespacedName{Name: key}}
+	}
+	assert.NilError(t, h.registry.Source(request).Start(context.Background(), queue))
+	want := request("key")
+	nextRequest := func(event string) {
+		t.Helper()
+		deadline := time.Now().Add(5 * time.Second)
+		for queue.Len() == 0 {
+			assert.Assert(t, time.Now().Before(deadline), "no request on %s", event)
+			time.Sleep(10 * time.Millisecond)
+		}
+		got, shutdown := queue.Get()
+		assert.Assert(t, !shutdown)
+		queue.Done(got)
+		queue.Forget(got)
+		assert.Equal(t, want, got, "request on %s", event)
+	}
+	assert.Assert(t, !h.registry.Has("key"), "before the session")
+
+	conn := h.dial()
+	receiveOutput(t, conn)
+	sendSize(t, conn, 80, 24)
+	shell := h.nextStart().shell
+	nextRequest("start")
+	assert.Assert(t, h.registry.Has("key"), "while the shell runs")
+
+	shell.exitWith(0)
+	receiveEnd(t, conn)
+	nextRequest("end")
+	assert.Assert(t, !h.registry.Has("key"), "after the shell ends")
+	assert.Equal(t, 0, queue.Len())
 }
