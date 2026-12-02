@@ -86,6 +86,43 @@ func newVersionCommand() *cobra.Command {
 	}
 }
 
+// commandRan is set when a command's Run or RunE starts. An error before that
+// is a mistake in the command line, such as an unknown flag or a wrong number
+// of arguments, and main prints the command's usage with it.
+var commandRan bool
+
+// trackCommandRuns wraps the Run or RunE of command and of every command below
+// it to set commandRan.
+func trackCommandRuns(command *cobra.Command) {
+	switch {
+	case command.RunE != nil:
+		runE := command.RunE
+		command.RunE = func(cmd *cobra.Command, args []string) error {
+			commandRan = true
+			return runE(cmd, args)
+		}
+	case command.Run != nil:
+		run := command.Run
+		command.Run = func(cmd *cobra.Command, args []string) {
+			commandRan = true
+			run(cmd, args)
+		}
+	}
+	for _, child := range command.Commands() {
+		trackCommandRuns(child)
+	}
+}
+
+// printUsage prints the usage of the command in os.Args, or the root's usage
+// for an unknown top-level command.
+func printUsage(root *cobra.Command) {
+	cmd, _, err := root.Find(os.Args[1:])
+	if err != nil {
+		cmd = root
+	}
+	cmd.PrintErrln(cmd.UsageString())
+}
+
 func main() {
 	args, err := multiCallArgs(os.Args)
 	if err != nil {
@@ -110,6 +147,10 @@ func main() {
 		Long: help.Doc(`
 			RDD manages the Rancher Desktop 2 background services.
 		`),
+		// main prints the usage itself, and only for a mistake in the
+		// command line. Cobra would print it with every error. Leaving
+		// SilenceUsage false would not even do that for a subcommand,
+		// because cli.RunNoErrOutput then sets it to true on the root.
 		SilenceUsage:      true,
 		SilenceErrors:     true,
 		PersistentPreRunE: setLogOptions,
@@ -155,7 +196,11 @@ func main() {
 		newStopCommand(),
 		newVersionCommand(),
 	)
+	trackCommandRuns(cmd)
 	if err := cli.RunNoErrOutput(cmd); err != nil {
+		if !commandRan {
+			printUsage(cmd)
+		}
 		// *cliexit.Error lets a subcommand opt into a specific exit code; everything else gets exit 1.
 		if exitErr, ok := errors.AsType[*cliexit.Error](err); ok {
 			if _, ok := logrus.StandardLogger().Formatter.(*logrus.JSONFormatter); ok {

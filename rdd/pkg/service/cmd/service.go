@@ -682,10 +682,9 @@ func NewServeCommand(ctx context.Context) *cobra.Command {
 	s := options.NewOptions(ctx, instance.Dir())
 
 	command := &cobra.Command{
-		Use:          "serve",
-		Long:         "The RDD controlplane is the backend service for Rancher Desktop 2",
-		Args:         cobra.NoArgs,
-		SilenceUsage: true,
+		Use:  "serve",
+		Long: "The RDD controlplane is the backend service for Rancher Desktop 2",
+		Args: cobra.NoArgs,
 		PersistentPreRunE: func(*cobra.Command, []string) error {
 			// silence client-go warnings.
 			// kube-apiserver loopback clients should not log self-issued warnings.

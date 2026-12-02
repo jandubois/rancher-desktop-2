@@ -51,11 +51,9 @@ func logrusLevelToKlog() string {
 
 func newServiceCommand(ctx context.Context) *cobra.Command {
 	command := &cobra.Command{
-		Use:           "service",
-		Short:         "Manage the RDD control plane management",
-		Aliases:       []string{"svc"},
-		SilenceUsage:  true,
-		SilenceErrors: true,
+		Use:     "service",
+		Short:   "Manage the RDD control plane management",
+		Aliases: []string{"svc"},
 	}
 	command.AddCommand(
 		newServiceConfigCommand(),
