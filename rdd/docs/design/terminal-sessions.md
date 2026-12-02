@@ -65,6 +65,8 @@ The GUI shows how a session ended in a banner above the terminal, and the termin
 
 The banner's button reads "Start new shell" after the shell exited or failed, and after a close with code 1011, because then RDD has lost the shell. It reads "Reattach" after another client took the session over, and after any other close without a status, when the shell may still be running. Either button opens a new connection, and RDD reattaches to the shell if it is still running or starts a new one. The GUI disables the button while the container or VM isn't running, because the button would only fail. A target that isn't running doesn't have a shell to reattach to, and RDD starts a new shell only in a running target. The GUI doesn't reconnect on its own. Two clients that reconnected on their own would take the session from each other in turn, and each retry against a stopped container would start and fail another `docker exec`.
 
+Each target's `status.shellSessionOpen` is `true` while RDD holds a session for it, attached or not, so that the GUI can show which targets have an open shell. One controller per endpoint sets the field when a session starts or ends. But sessions end when RDD restarts, and the field can still be `true` from before the restart. So when a controller starts, it reads every object and clears the field on each target without a session.
+
 ## Starting a shell
 
 All three kinds of shell use one SSH implementation. RDD connects in process to the instance's SSH address and port with `golang.org/x/crypto/ssh`, gives up after 30 s, and logs in as the instance's user with Lima's user key. It accepts only the host key that Lima pinned in the instance's `ssh.known_hosts` file (`sshutil.ReadPinnedHostKey`), and asks only for that key's algorithm (`rsa-sha2-512` and `rsa-sha2-256` for an RSA key). The guest has host keys of several types, and Lima pins one of them, the ed25519 key when the guest has one. x/crypto's default list of host key algorithms asks for ECDSA first, so with the defaults the guest would present a key that doesn't match the pinned one. Lima pins the key before it reports SSH as ready, so a file without a pinned key means the instance isn't ready, and RDD refuses to connect. Then RDD requests a pty of the client's size with `TERM=xterm-256color`, runs one command, turns each resize message into an SSH window change, and reports the command's exit status on channel 3.
@@ -99,6 +101,7 @@ RDD:
 - `pkg/apis/app/v1alpha1` defines the App VM's name and the guest's containerd socket, beside `AppNamespace`. The App controller, `rdd nerdctl` and the engine controller share them.
 - The engine controller registers `exec` next to `logs`. Its handler looks the session up in the registry first, so a reattach works while the engine watcher is down, when `HandleLogs` answers 503. It asks the engine for a command line only to start a new shell, and reads the engine under `engineMu`, as `HandleLogs` does. The `engine` interface has a method that returns a `Container`'s shell command line, and the moby and containerd backends implement it.
 - The `LimaVM` controller implements `PassthroughController` with a `shell` endpoint. It keeps the manager's client for the handler, and doesn't return a handler until it registers, as the engine controller does.
+- `container_shell_session.go` in the engine controller's package and `shell_session.go` in the `LimaVM` controller's package each define a controller that keeps `status.shellSessionOpen` in step with its endpoint's registry. `Registry.Source` queues a request for a target whenever its session starts or ends, and the controller asks `Registry.Has` whether the target still has a session.
 
 GUI:
 
@@ -109,10 +112,11 @@ GUI:
 
 ## Tests
 
-- Go unit tests cover the replay buffer and where the replay starts, the mode tracking, and the framing.
+- Go unit tests cover the replay buffer and where the replay starts, the mode tracking, the framing, the registry's requests when a session starts or ends, and the two status controllers.
 - Jest tests cover the GUI's framing and its replay handling, and check that only the banner's button reconnects.
 - BATS tests drive both endpoints against a real VM, for a moby container, a containerd container, and a `LimaVM`. They use a hidden `rdd` subcommand built on client-go's `NewWebSocketExecutor`, because the `curl` command in `do_websocket` can only read. The subcommand builds with rdd, and it can become the later CLI command. The tests check output that differs from the typed command (`echo $((6*7))` prints `42`), the exit status, the size after a resize (`stty size`), the replay after a detach and a new attach, a second client taking a session over, a session ending when its container stops, and a container without `sh`. The output has to differ, because the terminal echoes the typed command, which would match any check for its own text.
 - Two BATS tests open a shell and a `logs` stream with a short `timeout` query parameter, and check that each outlives it. Without the long-running exemption, the API server would cut both at that deadline.
+- Two more BATS tests open a shell in a container and in the App's VM and detach from it, wait for `status.shellSessionOpen` to turn `true`, and then end the shell and wait until the field is gone.
 - The e2e `Container Shell Tab` suite stays marked `fixme`. The e2e harness runs rdd with only the mock controller, which doesn't have a VM or a container engine. Until e2e can run against a VM, the GUI gets a manual check on a scratch instance. When the suite runs again, it checks output that differs from the typed command, and its test for a container without `script` becomes one for a container without `sh`.
 
 Several shells per target, shells in containers without `sh`, and a limit on the number of sessions are out of scope.

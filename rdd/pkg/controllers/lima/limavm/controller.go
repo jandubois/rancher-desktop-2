@@ -242,6 +242,10 @@ func (c *controller) RegisterWithManager(_ context.Context, mgr ctrl.Manager) er
 	if err := c.setupReconciler(mgr); err != nil {
 		return err
 	}
+	c.shells = terminal.NewRegistry()
+	if err := setupLimaVMShellSessionReconciler(mgr, c.shells); err != nil {
+		return err
+	}
 	// The sync logs its failures and retries until it succeeds, so it never stops the manager.
 	err := mgr.Add(manager.RunnableFunc(func(ctx context.Context) error {
 		runTemplateLibrarySync(ctx, mgr.GetClient(), mgr.GetAPIReader(), limatemplates.FS())
@@ -254,7 +258,6 @@ func (c *controller) RegisterWithManager(_ context.Context, mgr ctrl.Manager) er
 		return err
 	}
 	c.client = mgr.GetClient()
-	c.shells = terminal.NewRegistry()
 	return nil
 }
 
