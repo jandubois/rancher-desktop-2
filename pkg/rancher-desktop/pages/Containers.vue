@@ -103,6 +103,15 @@
           </div>
         </td>
       </template>
+      <template #col:shell="{ row }: { row: RowItem }">
+        <td>
+          <shell-session-button
+            :open="!!row.status?.shellSessionOpen"
+            :disabled="!isRunning(row)"
+            @click="openShell(row)"
+          />
+        </td>
+      </template>
       <template #group-row="{ group, fullColspan }">
         <tr
           class="group-row"
@@ -136,6 +145,7 @@ import { defineComponent } from 'vue';
 
 import Banner from '@pkg/components/Banner.vue';
 import ContainerStatusBadge from '@pkg/components/ContainerStatusBadge.vue';
+import ShellSessionButton from '@pkg/components/ShellSessionButton.vue';
 import ViewTable from '@pkg/components/TableViews/ViewTable.vue';
 import { mapTypedActions, mapTypedGetters, mapTypedMutations, mapTypedState } from '@pkg/entry/store';
 import { showDeleteConfirmation } from '@pkg/utils/deleteConfirmation';
@@ -177,7 +187,9 @@ const STANDALONE_CONTAINERS_GROUP = 'Standalone Containers';
 
 export default defineComponent({
   name:       'Containers',
-  components: { ViewTable, ContainerStatusBadge, Banner },
+  components: {
+    ViewTable, ContainerStatusBadge, Banner, ShellSessionButton,
+  },
   data() {
     return {
       // The type cast is necessary to correctly type `collapsed`.
@@ -219,6 +231,9 @@ export default defineComponent({
           value: 'uptime',
           sort:  ['status.startedAt', 'status.name', 'imageName'],
           width: 120,
+        },
+        {
+          name: 'shell', label: '', tableViews: false, width: 40,
         },
       ];
     },
@@ -421,6 +436,9 @@ export default defineComponent({
     },
     viewInfo(container: Container) {
       this.$router.push(`/containers/info/${ container.metadata!.name }`);
+    },
+    openShell(container: Container) {
+      this.$router.push({ path: `/containers/info/${ container.metadata!.name }`, hash: '#tab-shell' });
     },
     isRunning(container: Container) {
       return container.status?.status === 'running';

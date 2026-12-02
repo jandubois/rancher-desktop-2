@@ -109,11 +109,12 @@ GUI:
 - A composable shared with `ContainerLogs.vue` sets up xterm.js's theme, font, fit addon and resize observer.
 - The container info page's Shell tab runs the terminal component on `exec`.
 - The Virtual Machines page has a Shell action in the row menu of each running VM, the App's VM included. The action opens a page for the VM, with its name and status in the header and the terminal component on `shell`.
+- `ShellSessionButton.vue` is the shell icon in a narrow column beside the row menu on the Containers and Virtual Machines pages. A click opens the container's Shell tab or the VM's shell page. The icon is disabled while the container or VM isn't running, and a dot on it shows that `status.shellSessionOpen` is true.
 
 ## Tests
 
 - Go unit tests cover the replay buffer and where the replay starts, the mode tracking, the framing, the registry's requests when a session starts or ends, and the two status controllers.
-- Jest tests cover the GUI's framing and its replay handling, and check that only the banner's button reconnects.
+- Jest tests cover the GUI's framing and its replay handling, and check that only the banner's button reconnects. Others check the shell icon on both lists: its dot, its disabled state, and where a click on it leads.
 - BATS tests drive both endpoints against a real VM, for a moby container, a containerd container, and a `LimaVM`. They use a hidden `rdd` subcommand built on client-go's `NewWebSocketExecutor`, because the `curl` command in `do_websocket` can only read. The subcommand builds with rdd, and it can become the later CLI command. The tests check output that differs from the typed command (`echo $((6*7))` prints `42`), the exit status, the size after a resize (`stty size`), the replay after a detach and a new attach, a second client taking a session over, a session ending when its container stops, and a container without `sh`. The output has to differ, because the terminal echoes the typed command, which would match any check for its own text.
 - Two BATS tests open a shell and a `logs` stream with a short `timeout` query parameter, and check that each outlives it. Without the long-running exemption, the API server would cut both at that deadline.
 - Two more BATS tests open a shell in a container and in the App's VM and detach from it, wait for `status.shellSessionOpen` to turn `true`, and then end the shell and wait until the field is gone.

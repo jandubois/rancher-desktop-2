@@ -61,6 +61,15 @@
           </template>
         </td>
       </template>
+      <template #col:shell="{ row } : { row: RowItem }">
+        <td>
+          <shell-session-button
+            :open="!!row.vm.status?.shellSessionOpen"
+            :disabled="row.status.state !== 'Running'"
+            @click="row.openShell()"
+          />
+        </td>
+      </template>
     </ViewTable>
   </div>
 </template>
@@ -69,6 +78,7 @@
 import { defineComponent } from 'vue';
 
 import Banner from '@pkg/components/Banner.vue';
+import ShellSessionButton from '@pkg/components/ShellSessionButton.vue';
 import ViewTable from '@pkg/components/TableViews/ViewTable.vue';
 import VirtualMachineStatusBadge from '@pkg/components/VirtualMachineStatusBadge.vue';
 import { mapTypedActions, mapTypedMutations, mapTypedState } from '@pkg/entry/store';
@@ -131,7 +141,9 @@ function formatQuantity(quantity: string | number | undefined): [number, string]
 
 export default defineComponent({
   name:       'VirtualMachines',
-  components: { Banner, ViewTable, VirtualMachineStatusBadge },
+  components: {
+    Banner, ShellSessionButton, ViewTable, VirtualMachineStatusBadge,
+  },
   computed:   {
     ...mapTypedState('rdd', ['error', 'limaVMs']),
     groupings() {
@@ -167,6 +179,9 @@ export default defineComponent({
           label: this.t('virtualMachines.table.header.disk'),
           value: 'diskText',
           sort:  ['diskBytes', 'metadata.namespace', 'metadata.name'],
+        },
+        {
+          name: 'shell', label: '', tableViews: false, width: 40,
         },
       ];
     },
