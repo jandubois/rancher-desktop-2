@@ -1,5 +1,5 @@
 import {
-  userNamespaces, validateDiskSize, validateDNS1123Label, validateNewNamespace, validateVMName,
+  defaultVMName, userNamespaces, validateDiskSize, validateDNS1123Label, validateNewNamespace, validateVMName,
 } from '../vmCreateDialog';
 
 describe('validateDNS1123Label', () => {
@@ -41,6 +41,22 @@ describe('validateVMName', () => {
 
   it('accepts a name that only a namespace shares', () => {
     expect(validateVMName('other', existing)).toBeUndefined();
+  });
+});
+
+describe('defaultVMName', () => {
+  const long = 'a'.repeat(60);
+
+  it.each([
+    ['fedora', [], 'fedora'],
+    ['ubuntu-24.04', [], 'ubuntu-24-04'],
+    ['My_Dev', [], 'my-dev'],
+    ['fedora', ['default/fedora', 'default/fedora-2'], 'fedora-3'],
+    ['fedora', ['other/fedora'], 'fedora-2'],
+    [`${ long }-bcd`, [], `${ long }-bc`],
+    [`${ long }-bcd`, [`default/${ long }-bc`], `${ long }-2`],
+  ])('names a VM from template %s with existing VMs %j as %s', (template, existing, name) => {
+    expect(defaultVMName(template, existing)).toEqual(name);
   });
 });
 

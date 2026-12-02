@@ -48,6 +48,11 @@ export function validateDNS1123Label(value: string): VMCreateDialogError | undef
   }
 }
 
+/** The name part of a `namespace/name` entry. */
+function entryName(entry: string): string {
+  return entry.slice(entry.indexOf('/') + 1);
+}
+
 /**
  * Check a new VM's name.  LimaVM names must be unique across all namespaces,
  * as validateLimaVMUniqueName in rdd/pkg/controllers/lima/limavm/validation.go
@@ -59,9 +64,34 @@ export function validateVMName(name: string, existing: string[]): VMCreateDialog
   if (error) {
     return error;
   }
-  if (existing.some(entry => entry.slice(entry.indexOf('/') + 1) === name)) {
+  if (existing.some(entry => entryName(entry) === name)) {
     return 'duplicate';
   }
+}
+
+/**
+ * The default name for a new VM from `template`.  validateVMName accepts only
+ * DNS-1123 labels, so this lower-cases the template's name, and turns dots and
+ * underscores into dashes as Lima does for hostnames.  When a VM in any
+ * namespace already has that name, it adds a `-2`, `-3`, ... suffix.  It cuts
+ * a long name short so that the name and its suffix fit in 63 characters.
+ */
+export function defaultVMName(template: string, existing: string[]): string {
+  const base = template.toLowerCase().replace(/[._]/g, '-');
+  const taken = new Set(existing.map(entryName));
+  const withSuffix = (suffix: string) => {
+    // A cut can leave a dash at the end of the base, and a label can't end in one.
+    const cut = base.slice(0, dns1123LabelMaxLength - suffix.length).replace(/-+$/, '');
+
+    return `${ cut }${ suffix }`;
+  };
+  let name = withSuffix('');
+
+  for (let n = 2; taken.has(name); n++) {
+    name = withSuffix(`-${ n }`);
+  }
+
+  return name;
 }
 
 /**

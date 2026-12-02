@@ -76,10 +76,43 @@ describe('VMCreateDialog', () => {
     expect(send).toHaveBeenCalledWith('dialog/ready');
   });
 
-  it('disables Create while the name is empty', async() => {
+  it('shows the Template field before the Name field', async() => {
+    const wrapper = await openDialog();
+    const template = wrapper.find('[data-testid="vm-create-template"]').element;
+    const name = wrapper.find('[data-testid="vm-create-name"]').element;
+
+    expect(template.compareDocumentPosition(name) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('offers the template as the default name', async() => {
     const wrapper = await openDialog();
 
-    expect(wrapper.find('[data-testid="vm-create-create"]').attributes('disabled')).toBeDefined();
+    expect(wrapper.find('[data-testid="vm-create-name"]').attributes('placeholder')).toEqual('fedora');
+    expect(createDisabled(wrapper)).toBe(false);
+    await wrapper.find('[data-testid="vm-create-create"]').trigger('click');
+    expect(closePayloads()).toEqual([[expect.objectContaining({ name: 'fedora' })]]);
+  });
+
+  it('numbers the default name when a VM already has it', async() => {
+    const wrapper = await openDialog({ existing: ['other/fedora'] });
+
+    expect(wrapper.find('[data-testid="vm-create-name"]').attributes('placeholder')).toEqual('fedora-2');
+  });
+
+  it('updates the default name when the template changes', async() => {
+    const wrapper = await openDialog();
+
+    await wrapper.find('[data-testid="vm-create-template"]').setValue('docker');
+    expect(wrapper.find('[data-testid="vm-create-name"]').attributes('placeholder')).toEqual('docker');
+  });
+
+  it('falls back to the default name when the typed name is cleared', async() => {
+    const wrapper = await openDialog();
+
+    await setName(wrapper, 'my-vm');
+    await setName(wrapper, '');
+    expect(createDisabled(wrapper)).toBe(false);
+    expect(wrapper.text()).not.toContain('virtualMachines.create.error.required');
   });
 
   it('sends the form values on Create', async() => {
