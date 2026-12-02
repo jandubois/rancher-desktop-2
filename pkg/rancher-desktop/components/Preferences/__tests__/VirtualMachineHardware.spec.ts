@@ -18,12 +18,14 @@ describe('VirtualMachineHardware', () => {
     hostMemory = '16Gi',
     hostCPUs = 8,
     locked = new Set<string>(['virtualMachine.memory']),
+    limaVMs = [] as object[],
   }: {
     memory?:     string | number;
     cpus?:       number;
     hostMemory?: string | number;
     hostCPUs?:   number;
     locked?:     Set<string>;
+    limaVMs?:    object[];
   } = {}) {
     const modify = jest.fn();
     const watchResources = jest.fn();
@@ -50,6 +52,7 @@ describe('VirtualMachineHardware', () => {
                 cpus:   hostCPUs,
               },
             }],
+            limaVMs,
           }),
           actions: {
             watchResources,
@@ -111,18 +114,38 @@ describe('VirtualMachineHardware', () => {
     expect(systemPrefs.props('availMemoryInGB')).toBe(expectedGiB);
   });
 
-  test('watches hostInfos on mount and unwatches on unmount', () => {
+  test('passes the sizes of the other VMs, leaving out the App-owned one', () => {
+    const running = [{ type: 'Created', status: 'True' }, { type: 'Running', status: 'True' }];
+    const { store } = makeStore({
+      limaVMs: [
+        {
+          metadata: { ownerReferences: [{ kind: 'App', controller: true }] }, spec: { running: true }, status: { cpus: 4, memory: '8Gi', conditions: running },
+        },
+        { spec: { running: true }, status: { cpus: 2, memory: '3Gi', conditions: running } },
+        { spec: { running: false }, status: { cpus: 1, memory: '1Gi', conditions: [] } },
+      ],
+    });
+    const wrapper = shallowMount(VirtualMachineHardware, {
+      global: { plugins: [store] },
+    });
+
+    expect(wrapper.findComponent(SystemPreferences).props('otherVirtualMachines')).toEqual({
+      running: { cpus: 2, memoryInGB: 3 }, stopped: { cpus: 1, memoryInGB: 1 },
+    });
+  });
+
+  test('watches hostInfos and limaVMs on mount and unwatches on unmount', () => {
     const { store, actions } = makeStore();
 
     const wrapper = shallowMount(VirtualMachineHardware, {
       global: { plugins: [store] },
     });
 
-    expect(actions.watchResources).toHaveBeenCalledWith(expect.anything(), ['hostInfos']);
+    expect(actions.watchResources).toHaveBeenCalledWith(expect.anything(), ['hostInfos', 'limaVMs']);
 
     wrapper.unmount();
 
-    expect(actions.unwatchResources).toHaveBeenCalledWith(expect.anything(), ['hostInfos']);
+    expect(actions.unwatchResources).toHaveBeenCalledWith(expect.anything(), ['hostInfos', 'limaVMs']);
   });
 
   test('dispatches preference updates for CPU and memory events', async() => {

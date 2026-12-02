@@ -168,6 +168,63 @@ describe('SystemPreferences.vue', () => {
     expect(cpu.find('.vue-slider-process').element.style.width).toEqual('20%');
   });
 
+  function processBands(wrapper, ref) {
+    return wrapper.findComponent({ ref }).findAll('.vue-slider-process').map(({ element: { style } }) => [style.left, style.width, style.backgroundColor]);
+  }
+
+  it('marks the other VMs left of the host reserve', () => {
+    const wrapper = createWrappedPage({
+      ...baseProps,
+      otherVirtualMachines: { running: { cpus: 0, memoryInGB: 1.5 }, stopped: { cpus: 2, memoryInGB: 3 } },
+    });
+    const bands = ref => processBands(wrapper, ref);
+
+    // min 2 total 8: reserved 5-8, running 3.5-5, stopped clamped to 2-3.5
+    expect(bands('memory')).toEqual([
+      ['0%', '25%', 'var(--stopped-vms-color)'],
+      ['25%', '25%', 'var(--running-vms-color)'],
+      ['50%', '50%', ''],
+    ]);
+    // min 1 total 6: reserved 5-6, no running, stopped 3-5
+    expect(bands('cpu')).toEqual([
+      ['40%', '40%', 'var(--stopped-vms-color)'],
+      ['80%', '20%', ''],
+    ]);
+  });
+
+  it('clamps the running VMs at the minimum, and doesn\'t draw bands when the minimum equals the total', () => {
+    const wrapper = createWrappedPage({
+      ...baseProps,
+      availNumCPUs:         1,
+      otherVirtualMachines: { running: { cpus: 4, memoryInGB: 10 }, stopped: { cpus: 1, memoryInGB: 2 } },
+    });
+
+    // min 2 total 8: reserved 5-8, running clamped to 2-5, no room for stopped
+    expect(processBands(wrapper, 'memory')).toEqual([
+      ['0%', '50%', 'var(--running-vms-color)'],
+      ['50%', '50%', ''],
+    ]);
+    // min 1 total 1
+    expect(processBands(wrapper, 'cpu')).toEqual([]);
+  });
+
+  it.each([
+    ['memory', 4, true],
+    ['memory', 3, false],
+    ['cpu', 5, true],
+    ['cpu', 3, false],
+  ])('warning for %s at %p, with the running VMs counted: %p', (key, value, warns) => {
+    const wrapper = createWrappedPage({
+      ...baseProps,
+      memoryInGB:           key === 'memory' ? value : 2,
+      numberCPUs:           key === 'cpu' ? value : 2,
+      otherVirtualMachines: { running: { cpus: 1, memoryInGB: 1.5 }, stopped: { cpus: 2, memoryInGB: 3 } },
+    });
+    const id = key === 'memory' ? 'memoryInGBWrapper' : 'numCPUWrapper';
+
+    expect(wrapper.get(`#${ id } + .slider-message`).text()).toBe(warns ? `systemPreferences.warning.${ key }` : '');
+  });
+
   describe('throw on console.error', () => {
     class VueSliderError extends Error {
     }

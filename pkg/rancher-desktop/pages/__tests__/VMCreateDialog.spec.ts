@@ -23,14 +23,16 @@ mockModules({
 });
 
 const { default: VMCreateDialog } = await import('@pkg/pages/VMCreateDialog.vue');
+const { default: SystemPreferences } = await import('@pkg/components/SystemPreferences.vue');
 
 const options = {
-  templates:     { curated: ['docker', 'fedora'], all: ['docker', 'fedora', 'fedora-43'] },
-  existing:      ['default/taken', 'other/elsewhere'],
-  namespaces:    ['default', 'other'],
-  hostCpus:      8,
-  hostMemoryGiB: 16,
-  supportsSizes: true,
+  templates:            { curated: ['docker', 'fedora'], all: ['docker', 'fedora', 'fedora-43'] },
+  existing:             ['default/taken', 'other/elsewhere'],
+  namespaces:           ['default', 'other'],
+  hostCpus:             8,
+  hostMemoryGiB:        16,
+  otherVirtualMachines: { running: { cpus: 2, memoryInGB: 4 }, stopped: { cpus: 1, memoryInGB: 2 } },
+  supportsSizes:        true,
 };
 
 async function openDialog(overrides: Record<string, unknown> = {}) {
@@ -136,6 +138,12 @@ describe('VMCreateDialog', () => {
     expect(closePayloads()).toEqual([[{
       namespace: 'default', createNamespace: false, name: 'my-vm', template: 'fedora', running: true,
     }]]);
+  });
+
+  it('passes the sizes of the other VMs to the sliders', async() => {
+    const wrapper = await openDialog();
+
+    expect(wrapper.findComponent(SystemPreferences).props('otherVirtualMachines')).toEqual(options.otherVirtualMachines);
   });
 
   it('sends no payload on Cancel', async() => {

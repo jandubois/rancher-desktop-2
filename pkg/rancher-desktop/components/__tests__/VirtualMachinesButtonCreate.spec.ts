@@ -27,7 +27,12 @@ function template(path: string) {
 
 const state = {
   limaTemplates: [template('ubuntu.yaml'), template('fedora.yaml'), template('ubuntu-24.04.yaml'), template('_images/ubuntu.yaml')],
-  limaVMs:       [{ metadata: { namespace: 'a', name: 'one' } }, { metadata: { namespace: 'b', name: 'two' } }],
+  limaVMs:       [
+    // The App's own VM. Unlike the Preferences page, the create dialog counts
+    // it among the other VMs.
+    { metadata: { namespace: 'a', name: 'one', ownerReferences: [{ kind: 'App', controller: true }] }, spec: { running: true }, status: { cpus: 2, memory: '4Gi', conditions: [{ type: 'Created', status: 'True' }] } },
+    { metadata: { namespace: 'b', name: 'two' }, spec: { running: false }, status: { cpus: 1, memory: '2Gi', conditions: [{ type: 'Created', status: 'True' }] } },
+  ],
   hostInfos:     [{ status: { cpus: 8, memory: '16Gi' } }],
   namespaces:    ['work', 'kube-system', 'default', 'rdd-system', 'lima-templates'].map(name => ({ metadata: { name } })),
 };
@@ -50,7 +55,7 @@ describe('VirtualMachinesButtonCreate', () => {
     expect(mountButton().get('button').attributes('disabled')).toBeUndefined();
   });
 
-  it('opens the dialog with the store\'s templates, VMs, host sizes and namespaces, and creates the VM it returns', async() => {
+  it('opens the dialog with the store\'s templates, VMs, host sizes, VM sizes and namespaces, and creates the VM it returns', async() => {
     const limaVMCreate = jest.fn(() => Promise.resolve());
 
     invoke.mockResolvedValue(result);
@@ -58,12 +63,13 @@ describe('VirtualMachinesButtonCreate', () => {
     await new Promise(resolve => setTimeout(resolve));
 
     expect(invoke).toHaveBeenCalledWith('vm-create-dialog', {
-      templates:     { curated: ['fedora', 'ubuntu'], all: ['fedora', 'ubuntu', 'ubuntu-24.04'] },
-      existing:      ['a/one', 'b/two'],
-      namespaces:    ['default', 'work'],
-      hostCpus:      8,
-      hostMemoryGiB: 16,
-      supportsSizes: process.platform !== 'win32',
+      templates:            { curated: ['fedora', 'ubuntu'], all: ['fedora', 'ubuntu', 'ubuntu-24.04'] },
+      existing:             ['a/one', 'b/two'],
+      namespaces:           ['default', 'work'],
+      hostCpus:             8,
+      hostMemoryGiB:        16,
+      otherVirtualMachines: { running: { cpus: 2, memoryInGB: 4 }, stopped: { cpus: 1, memoryInGB: 2 } },
+      supportsSizes:        process.platform !== 'win32',
     });
     expect(limaVMCreate).toHaveBeenCalledWith(result);
   });

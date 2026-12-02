@@ -3,6 +3,8 @@ import { computed, onBeforeMount, onBeforeUnmount } from 'vue';
 import { useStore } from 'vuex';
 
 import SystemPreferences from '@pkg/components/SystemPreferences.vue';
+import { limaVMSizes } from '@pkg/utils/limaVMSizes';
+import { isAppOwned } from '@pkg/utils/limaVMStatus';
 import parseQuantity from '@pkg/utils/parseQuantity';
 
 defineOptions({ name: 'preferences-virtual-machine-hardware' });
@@ -23,6 +25,8 @@ const availMemoryInGB = computed(() => {
   return Math.floor(memoryInBytes / gigaScale);
 });
 const availNumCPUs = computed(() => hostInfo.value?.status?.cpus || 1);
+// The sizes of every VM but the App's own, which these sliders size.
+const otherVirtualMachines = computed(() => limaVMSizes((store.state.rdd.limaVMs ?? []).filter(vm => !isAppOwned(vm))));
 
 function setCPUs(value: number) {
   store.dispatch('preferences/modify', { key: 'virtualMachine.cpus', value });
@@ -34,11 +38,11 @@ function setMemory(value: number) {
 }
 
 onBeforeMount(() => {
-  store.dispatch('rdd/watchResources', ['hostInfos']);
+  store.dispatch('rdd/watchResources', ['hostInfos', 'limaVMs']);
 });
 
 onBeforeUnmount(() => {
-  store.dispatch('rdd/unwatchResources', ['hostInfos']);
+  store.dispatch('rdd/unwatchResources', ['hostInfos', 'limaVMs']);
 });
 
 </script>
@@ -55,6 +59,7 @@ onBeforeUnmount(() => {
       :avail-num-c-p-us="availNumCPUs"
       :reserved-memory-in-g-b="6"
       :reserved-num-c-p-us="1"
+      :other-virtual-machines="otherVirtualMachines"
       :is-locked-memory="isPreferenceLocked('virtualMachine.memory')"
       :is-locked-cpu="isPreferenceLocked('virtualMachine.cpus')"
       @update:memory="setMemory($event)"

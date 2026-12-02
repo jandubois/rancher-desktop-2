@@ -9,6 +9,7 @@ import SystemPreferences from '@pkg/components/SystemPreferences.vue';
 import Checkbox from '@pkg/components/form/Checkbox.vue';
 import RdFieldset from '@pkg/components/form/RdFieldset.vue';
 import { ipcRenderer } from '@pkg/utils/ipcRenderer';
+import { limaVMSizes } from '@pkg/utils/limaVMSizes';
 import {
   VMCreateDialogOptions, VMCreateDialogResult, defaultVMName, validateDiskSize, validateNewNamespace, validateVMName,
 } from '@pkg/utils/vmCreateDialog';
@@ -28,6 +29,7 @@ export default defineComponent({
   data() {
     const templates: VMCreateDialogOptions['templates'] = { curated: [], all: [] };
     const touched: Partial<Record<Field, boolean>> = {};
+    const otherVirtualMachines = limaVMSizes([]);
 
     return {
       ready:         false,
@@ -36,6 +38,7 @@ export default defineComponent({
       namespaces:    [] as string[],
       hostCpus:      1,
       hostMemoryGiB: 2,
+      otherVirtualMachines,
       supportsSizes: false,
       namespace:     NEW_NAMESPACE,
       newNamespace:  '',
@@ -85,6 +88,7 @@ export default defineComponent({
       this.namespaces = options.namespaces;
       this.hostCpus = options.hostCpus;
       this.hostMemoryGiB = options.hostMemoryGiB;
+      this.otherVirtualMachines = options.otherVirtualMachines;
       this.supportsSizes = options.supportsSizes;
       this.namespace = [defaults.namespace, 'default', options.namespaces[0]]
         .find(namespace => namespace && options.namespaces.includes(namespace)) ?? NEW_NAMESPACE;
@@ -217,6 +221,7 @@ export default defineComponent({
         :avail-num-c-p-us="hostCpus"
         :reserved-memory-in-g-b="6"
         :reserved-num-c-p-us="1"
+        :other-virtual-machines="otherVirtualMachines"
         @update:memory="memory = $event"
         @update:cpu="cpus = $event"
       />

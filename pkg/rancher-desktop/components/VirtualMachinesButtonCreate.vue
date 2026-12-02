@@ -18,6 +18,7 @@ import { defineComponent } from 'vue';
 import { mapTypedActions, mapTypedMutations, mapTypedState } from '@pkg/entry/store';
 import { ipcRenderer } from '@pkg/utils/ipcRenderer';
 import { limaTemplateNames } from '@pkg/utils/limaTemplates';
+import { limaVMSizes } from '@pkg/utils/limaVMSizes';
 import parseQuantity from '@pkg/utils/parseQuantity';
 import { userNamespaces, type VMCreateDialogOptions } from '@pkg/utils/vmCreateDialog';
 
@@ -50,13 +51,14 @@ export default defineComponent({
       const memoryInBytes = parseQuantity(hostInfo?.status?.memory) || 2 * gigaScale;
 
       return {
-        templates:     this.templateNames,
-        existing:      (this.limaVMs ?? []).map(vm => `${ vm.metadata?.namespace }/${ vm.metadata?.name }`),
-        namespaces:    userNamespaces((this.namespaces ?? []).map(namespace => namespace.metadata?.name ?? '').filter(name => name)),
-        hostCpus:      hostInfo?.status?.cpus || 1,
-        hostMemoryGiB: Math.floor(memoryInBytes / gigaScale),
+        templates:            this.templateNames,
+        existing:             (this.limaVMs ?? []).map(vm => `${ vm.metadata?.namespace }/${ vm.metadata?.name }`),
+        namespaces:           userNamespaces((this.namespaces ?? []).map(namespace => namespace.metadata?.name ?? '').filter(name => name)),
+        hostCpus:             hostInfo?.status?.cpus || 1,
+        hostMemoryGiB:        Math.floor(memoryInBytes / gigaScale),
+        otherVirtualMachines: limaVMSizes(this.limaVMs ?? []),
         // Lima's WSL2 driver cannot set a VM's CPUs, memory or disk size.
-        supportsSizes: os.platform() !== 'win32',
+        supportsSizes:        os.platform() !== 'win32',
       };
     },
     async create() {
