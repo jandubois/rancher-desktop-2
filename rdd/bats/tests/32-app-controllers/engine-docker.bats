@@ -619,6 +619,35 @@ assert_no_port_forwards() {
     assert_terminal_line 42
 }
 
+# Open a session for <path> that keeps running after the client detaches, and
+# wait until <kind>/<name> reports it. Then end the session and wait until the
+# object no longer reports it.
+assert_shell_session_reported() { # <path> <kind>/<name>
+    rdd terminal --detach-after 2s "$1" </dev/null
+    rdd ctl wait --for=jsonpath='{.status.shellSessionOpen}'=true \
+        --namespace="${RDD_NAMESPACE}" "$2" --timeout=30s
+
+    rdd terminal "$1" <<<'exit 0'
+    try --max 30 --delay 1 assert_no_shell_session "$2"
+}
+
+assert_no_shell_session() { # <kind>/<name>
+    run -0 rdd ctl get --namespace="${RDD_NAMESPACE}" "$1" \
+        --output jsonpath='{.status.shellSessionOpen}'
+    refute_output
+}
+
+@test "a Container reports its open shell session" {
+    run_sleeping_container test-terminal-status
+    assert_shell_session_reported "/passthrough/engine/exec/${CONTAINER_ID}" \
+        container/"${CONTAINER_ID}"
+}
+
+@test "a LimaVM reports its open shell session" {
+    assert_shell_session_reported "/passthrough/limavm/shell/${RDD_APP_NAMESPACE}/${VM_NAME}" \
+        limavm/"${VM_NAME}"
+}
+
 # --- Volume mirroring ---
 
 # Volume mirror names are derived from the Docker name, possibly via SHA-256

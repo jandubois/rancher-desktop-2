@@ -226,6 +226,9 @@ func (r *EngineReconciler) SetupWithManager(mgr ctrl.Manager) error {
 	r.imagePullRequestState = make(map[types.UID]imagePullRequestState)
 	r.containerCreateInFlight = make(map[types.UID]struct{})
 	r.shells = terminal.NewRegistry()
+	if err := setupContainerShellSessionReconciler(mgr, r.shells); err != nil {
+		return fmt.Errorf("failed to set up the container shell session controller: %w", err)
+	}
 
 	// Create the watcher-scoped context and register a shutdown
 	// hook that cancels it and stops the active watcher. The hook
