@@ -32,7 +32,7 @@ func setPartialUsageAndHelpFunc(cmd *cobra.Command, named cliflag.NamedFlagSets,
 	cmd.SetHelpFunc(func(cmd *cobra.Command, _ []string) {
 		fmt.Fprintf(cmd.OutOrStdout(), "%s\n\n"+usageFmt, cmd.Long, cmd.UseLine())
 		printMostImportantFlags(cmd.OutOrStdout(), named, cols, flags)
-		fmt.Fprintf(cmd.OutOrStderr(), "\nUse \"%s options\" for a list of all flags available.\n", cmd.CommandPath())
+		fmt.Fprintf(cmd.OutOrStdout(), "\nUse \"%s options\" for a list of all flags available.\n", cmd.CommandPath())
 	})
 }
 
