@@ -6,7 +6,7 @@ import { mount } from '@vue/test-utils';
 import ScriptEditor from '@pkg/components/form/ScriptEditor.vue';
 
 describe('ScriptEditor', () => {
-  function mountEditor(props: { modelValue: string, disabled?: boolean }) {
+  function mountEditor(props: { modelValue: string, disabled?: boolean, language?: 'shell' | 'yaml' }) {
     const wrapper = mount(ScriptEditor, { props, attachTo: document.body });
     const view = EditorView.findFromDOM(wrapper.find('.cm-editor').element as HTMLElement);
 
@@ -98,6 +98,16 @@ describe('ScriptEditor', () => {
     pressTab(view);
 
     expect(view.state.doc.toString()).toBe('    echo one\n    echo two');
+    wrapper.unmount();
+  });
+
+  test('Tab indents by 2 spaces in YAML', () => {
+    const { wrapper, view } = mountEditor({ modelValue: 'mounts:\n- location: ~', language: 'yaml' });
+
+    view.dispatch({ selection: EditorSelection.range(8, view.state.doc.length) });
+    pressTab(view);
+
+    expect(view.state.doc.toString()).toBe('mounts:\n  - location: ~');
     wrapper.unmount();
   });
 
