@@ -3,7 +3,7 @@
     v-tooltip="label"
     data-testid="shell-session-button"
     type="button"
-    class="btn btn-sm role-link shell-session-button"
+    class="btn btn-sm role-tool shell-session-button"
     :aria-label="label"
     :disabled="disabled"
     @click.stop="$emit('click')"
@@ -59,14 +59,6 @@ export default defineComponent({
   .shell-session-button {
     position: relative;
     padding: 0 0.5rem;
-
-    // In dark mode the theme's disabled grey is brighter than the link colour,
-    // so a disabled icon would stand out more than an enabled one. Keep the
-    // link colour and fade it instead.
-    &:disabled {
-      color: var(--link) !important;
-      opacity: 0.4;
-    }
 
     // The icon font draws its glyphs up from the text baseline, so the icon
     // sits above the middle of the row's text. Lowering it by 15% centers it,
