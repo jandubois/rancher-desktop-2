@@ -37,7 +37,8 @@ async function openDialog(overrides: Record<string, unknown> = {}) {
   const wrapper = mount(VMCreateDialog, {
     global: {
       mocks:      { t: (key: string) => key },
-      directives: { tooltip: {} },
+      directives: { tooltip: {}, 'clean-tooltip': {} },
+      stubs:      { t: true },
     },
   });
 
