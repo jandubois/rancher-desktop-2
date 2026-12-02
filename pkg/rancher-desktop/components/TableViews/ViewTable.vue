@@ -312,13 +312,18 @@ const viewHeaders = computed(() => {
     out = out.map((header) => (movable.includes(header) ? sorted[next++] : header));
   }
 
-  return out.concat((labelColumns || []).map((key) => ({
+  const labels = (labelColumns || []).map((key) => ({
     name:   `${ LABEL_FIELD_PREFIX }${ key }`,
     label:  key,
     value:  (row: TableViewRow) => row?.metadata?.labels?.[key] || '',
     sort:   false,
     search: false,
-  })));
+  }));
+  // Label columns go before any columns at the end that aren't data, so a page's icon column stays
+  // next to the row menu
+  const end = out.findLastIndex((header) => !isIgnoredColumn(header)) + 1;
+
+  return [...out.slice(0, end), ...labels, ...out.slice(end)];
 });
 
 /**
