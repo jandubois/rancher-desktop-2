@@ -406,14 +406,16 @@ watch(groupPanel, (panel) => {
         :aria-label="t('tableViews.view.label')"
       >
         <rc-dropdown-trigger
-          variant="tertiary"
+          v-clean-tooltip="t('tableViews.view.buttonLabel')"
+          variant="ghost"
           class="view-control-btn"
+          :aria-label="t('tableViews.view.buttonLabel')"
           data-testid="table-views-view-menu"
         >
-          <template #before>
-            <i class="icon icon-gear" />
-          </template>
-          {{ t('tableViews.view.label') }}
+          <i
+            class="icon icon-gear"
+            aria-hidden="true"
+          />
         </rc-dropdown-trigger>
         <template #dropdownCollection>
           <!-- The lists open to the left: the button sits at the page's right edge -->
@@ -598,16 +600,25 @@ watch(groupPanel, (panel) => {
     }
   }
 
+  // A tool button. The glyph has the colour that macOS gives a borderless symbol button, which is
+  // its secondary label colour, the text colour at about half strength. The button keeps a faint
+  // fill at rest, because it sits beside the filter box and acts on the table. macOS fills a button
+  // that acts on the view beside it, and GNOME fills a button outside a toolbar
   .view-control-btn {
-    display: flex;
-    align-items: center;
-    gap: 8px;
+    --rc-button-padding: 0;
+    width: 32px;
     height: 32px;
-    padding: 0 12px;
-    white-space: nowrap;
+    color: color-mix(in srgb, var(--body-text) 55%, transparent);
+    background: color-mix(in srgb, var(--body-text) 6%, transparent);
+
+    &:hover,
+    &[aria-expanded='true'] {
+      color: var(--body-text);
+      background: color-mix(in srgb, var(--body-text) 12%, transparent);
+    }
 
     .icon {
-      @include toolbar-icon(14px, 14px);
+      @include toolbar-icon(16px, 16px);
     }
   }
 }
