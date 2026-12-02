@@ -161,18 +161,29 @@
   outline: 2px solid var(--primary-keyboard-focus);
 }
 
-/// An icon-only button's look. `.role-tool` applies it to a plain button. RcButton's scoped variant
-/// rules are more specific than that class and override its fill, so a component that draws the
-/// button with RcButton includes this mixin in its own scoped style too. The glyph follows macOS,
-/// which draws a borderless symbol button in its secondary label colour, the text colour at about
-/// half strength.
+/// An icon-only button's look, disabled state included. `.role-tool` applies it to a plain button.
+/// RcButton's scoped variant rules are more specific than that class and override its fill, so a
+/// component that draws the button with RcButton includes this mixin in its own scoped style too.
+/// The glyph follows macOS, which draws a borderless symbol button in its secondary label colour,
+/// the text colour at about half strength.
 @mixin tool-button {
-  color: color-mix(in srgb, var(--body-text) 55%, transparent);
+  $glyph: color-mix(in srgb, var(--body-text) 55%, transparent);
 
-  &:hover,
+  color: $glyph;
+
+  &:hover:not(:disabled),
   &[aria-expanded='true'] {
     color: var(--body-text);
     background: color-mix(in srgb, var(--body-text) 12%, transparent);
+  }
+
+  // _button.scss leaves .role-tool out of the theme's disabled colours, which would draw a disabled
+  // tool button as a grey box with a stronger glyph than an enabled one. So a disabled tool button
+  // fades its grey glyph instead. Setting the colour again keeps .btn:hover from turning the glyph
+  // to --lightest under the pointer.
+  &:disabled {
+    color: $glyph;
+    opacity: 0.4;
   }
 }
 
