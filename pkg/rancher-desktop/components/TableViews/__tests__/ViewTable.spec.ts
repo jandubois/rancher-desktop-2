@@ -285,6 +285,16 @@ describe('ViewTable', () => {
     expect(wrapper.findAll('tr.group-row').map((row) => row.text())).toStrictEqual(['back', 'front']);
   });
 
+  it('keeps a trailing column that isn\'t data after the label columns', async() => {
+    const headers = [...HEADERS, { name: 'shell', label: '', tableViews: false }];
+    const rows = [{ id: 'web', metadata: { labels: { tier: 'front' } } }];
+    const wrapper = mountTable({ headers, rows });
+
+    await changeView(wrapper, { labelColumns: ['tier'] });
+
+    expect(columnNames(wrapper)).toStrictEqual(['id', 'image', 'status', 'port', 'label:tier', 'shell']);
+  });
+
   it('keeps a table grouping\'s group-row slot, and drops it for a column grouping', async() => {
     const groupings = [{ value: 'state', label: 'State', field: 'state' }];
     const wrapper = mountTable({ groupings, defaultGroupBy: 'group:state' }, { 'group-row': '<tr class="own-group-row" />' });
