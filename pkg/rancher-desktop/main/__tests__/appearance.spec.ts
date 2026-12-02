@@ -14,8 +14,8 @@ const themeFile = path.join(userData, 'theme');
 const modules = mockModules({
   electron: {
     app:               { getPath: jest.fn(() => userData) },
-    nativeTheme:       {},
-    systemPreferences: { getAccentColor: jest.fn(() => '0a5fffff') },
+    nativeTheme:       { on: jest.fn() },
+    systemPreferences: { getAccentColor: jest.fn(() => '0a5fffff'), getColor: jest.fn(() => '#0067F47F') },
   },
   '@pkg/utils/logging': { default: { background: { error: logError } } },
   '@pkg/main/ipcMain':  {
@@ -25,7 +25,7 @@ const modules = mockModules({
 });
 
 const {
-  accentTextColor, applySavedTheme, initMainAppearance, nativeControlsState,
+  accentTextColor, applySavedTheme, focusRingColor, initMainAppearance, nativeControlsState,
 } = await import('@pkg/main/appearance');
 
 afterAll(() => {
@@ -42,6 +42,14 @@ describe('main-process appearance', () => {
     expect(nativeTheme.themeSource).toBe('dark');
     onThemeChange({}, 'system');
     expect(nativeTheme.themeSource).toBe('system');
+  });
+
+  it('sends the native-controls state when the theme updates', () => {
+    const on = modules.electron.nativeTheme.on;
+    const onUpdated = on.mock.calls.find(args => args[0] === 'updated')![1];
+
+    onUpdated();
+    expect(modules['@pkg/window'].send).toHaveBeenCalledWith('appearance/native-controls', nativeControlsState('classic', process.platform));
   });
 
   it('ignores an unknown theme', () => {
@@ -119,14 +127,34 @@ describe('accentTextColor', () => {
 
 describe('nativeControlsState', () => {
   it('uses the accent color, without its alpha, for native controls on macOS', () => {
-    expect(nativeControlsState('native', 'darwin')).toEqual({ native: true, accent: '#0a5fff', accentText: '#ffffff' });
+    expect(nativeControlsState('native', 'darwin')).toEqual({
+      native: true, accent: '#0a5fff', accentText: '#ffffff', focusRing: '#0067f47f',
+    });
   });
 
   it('draws classic controls on other platforms and for other styles', () => {
-    const classic = { native: false, accent: '', accentText: '' };
+    const classic = {
+      native: false, accent: '', accentText: '', focusRing: '',
+    };
 
     expect(nativeControlsState('native', 'linux')).toEqual(classic);
     expect(nativeControlsState('classic', 'darwin')).toEqual(classic);
     expect(nativeControlsState('bogus', 'darwin')).toEqual(classic);
+  });
+});
+
+describe('focusRingColor', () => {
+  const nativeTheme = modules.electron.nativeTheme as { themeSource?: string, shouldUseDarkColors?: boolean };
+
+  it.each([
+    ['dark', true, '#007aff', '#1aa9ff7f'],
+    ['light', false, '#ff5257', '#d321277f'],
+    // An unknown accent, or the system theme, gets the getColor mock's color.
+    ['dark', true, '#123456', '#0067f47f'],
+    ['system', true, '#007aff', '#0067f47f'],
+  ])('under the %s theme with shouldUseDarkColors %s, maps %s to %s', (themeSource, dark, accent, ring) => {
+    nativeTheme.themeSource = themeSource;
+    nativeTheme.shouldUseDarkColors = dark;
+    expect(focusRingColor(accent)).toBe(ring);
   });
 });

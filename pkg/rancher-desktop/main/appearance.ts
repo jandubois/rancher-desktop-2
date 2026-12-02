@@ -47,18 +47,54 @@ export function accentTextColor(accent: string) {
 }
 
 /**
- * Work out whether windows draw native controls, and in which accent color.
+ * The focus ring color for each built-in accent, from AppKit's
+ * `keyboardFocusIndicatorColor`.  `accents` lists the shades that
+ * `getAccentColor` reports for the accent in light and dark mode.
+ */
+const focusRingColors = [
+  { accents: ['#989898', '#8c8c8c'], light: '#99999eff', dark: '#c3c3c37f' },
+  { accents: ['#e0383e', '#ff5257'], light: '#d321277f', dark: '#ff7a807f' },
+  { accents: ['#f7821b'], light: '#ec70027f', dark: '#ffb33a7f' },
+  { accents: ['#ffc726', '#ffc600'], light: '#f4b90e7f', dark: '#ffff1a7f' },
+  { accents: ['#62ba46'], light: '#4eab307f', dark: '#8df56c7f' },
+  { accents: ['#007aff'], light: '#0067f47f', dark: '#1aa9ff7f' },
+  { accents: ['#953d96', '#a550a7'], light: '#8426857f', dark: '#dc78de7f' },
+  { accents: ['#f74f9e'], light: '#ec398d7f', dark: '#ff77d47f' },
+];
+
+/**
+ * The `#rrggbbaa` color of the keyboard focus ring for `accent`.  Electron
+ * reports the color for the system's light or dark mode, even when the App's
+ * theme picks the other mode.  So under a light or dark theme, look the color
+ * up for the App's mode.
+ */
+export function focusRingColor(accent: string) {
+  const known = focusRingColors.find(entry => entry.accents.includes(accent));
+
+  if (nativeTheme.themeSource !== 'system' && known) {
+    return nativeTheme.shouldUseDarkColors ? known.dark : known.light;
+  }
+
+  return systemPreferences.getColor('keyboard-focus-indicator').toLowerCase();
+}
+
+/**
+ * Work out whether windows draw native controls, and in which colors.
  * Windows draw native controls only on macOS, and only for the `native`
  * control style.  Every other case gets classic controls.
  */
 export function nativeControlsState(controlStyle: unknown, platform: NodeJS.Platform): NativeControlsState {
   if (controlStyle !== 'native' || platform !== 'darwin') {
-    return { native: false, accent: '', accentText: '' };
+    return {
+      native: false, accent: '', accentText: '', focusRing: '',
+    };
   }
   // getAccentColor returns RRGGBBAA; the alpha is always opaque for the accent.
   const accent = `#${ systemPreferences.getAccentColor().substring(0, 6).toLowerCase() }`;
 
-  return { native: true, accent, accentText: accentTextColor(accent) };
+  return {
+    native: true, accent, accentText: accentTextColor(accent), focusRing: focusRingColor(accent),
+  };
 }
 
 let controlStyle: unknown = 'classic';
@@ -130,6 +166,11 @@ export function initMainAppearance() {
   });
   ipcMain.on('appearance/control-style-change', (_event, style) => {
     controlStyle = style;
+    send('appearance/native-controls', nativeControlsState(controlStyle, process.platform));
+  });
+  // The focus ring color depends on light or dark mode, which changes with the
+  // theme setting and, under the system theme, with the system.
+  nativeTheme.on('updated', () => {
     send('appearance/native-controls', nativeControlsState(controlStyle, process.platform));
   });
   // Windows call this when they load and whenever they gain focus.  Electron

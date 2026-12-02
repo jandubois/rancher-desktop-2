@@ -1,6 +1,7 @@
 // macOS-style controls.  When the App's controlStyle is `native` on macOS, the
 // App puts `native-controls` on <html>.  It also sets --accent to the system
-// accent color, and --accent-text to the black or white that macOS draws on it.
+// accent color, --accent-text to the black or white that macOS draws on it, and
+// --focus-ring to the color of the keyboard focus ring.
 //
 // `:where` gives `:root.native-controls` no specificity, so the rules below are
 // only as specific as their button selectors, and a more specific button rule
@@ -42,11 +43,24 @@
   }
 
   // macOS draws a button that is not the default with a faint fill and no
-  // outline.
+  // outline, and draws its title in the label color, which is the text color
+  // at 85% opacity.
   .role-secondary {
     background: color-mix(in srgb, var(--body-text) 14%, transparent);
     border: 0;
-    color: var(--body-text) !important;
+    color: color-mix(in srgb, var(--body-text) 85%, transparent) !important;
+  }
+
+  // macOS keeps a focused button's fill, and draws a ring only for keyboard
+  // focus.
+  BUTTON, .btn {
+    &:focus {
+      outline: none;
+    }
+
+    &:focus-visible {
+      box-shadow: 0 0 0 3px var(--focus-ring);
+    }
   }
 }
 
@@ -131,10 +145,10 @@ $native-field-boxes: ".labeled-input, .unlabeled-input, .labeled-select, .unlabe
       &.error { border-color: var(--error); }
     }
 
-    // A 3px accent ring outside the border replaces form-focus's 1px ring.
+    // A 3px focus ring outside the border replaces form-focus's 1px ring.
     &:focus, &.focused {
       outline: none;
-      box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 50%, transparent);
+      box-shadow: 0 0 0 3px var(--focus-ring);
     }
   }
 }

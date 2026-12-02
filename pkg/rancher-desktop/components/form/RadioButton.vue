@@ -315,7 +315,7 @@ $fontColor: var(--input-label);
     }
 
     &:focus-visible {
-      box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 50%, transparent);
+      box-shadow: 0 0 0 3px var(--focus-ring);
     }
   }
 
