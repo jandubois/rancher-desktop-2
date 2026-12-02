@@ -76,13 +76,3 @@ type DemoList struct {
 func init() {
 	registerTypes(&Demo{}, &DemoList{})
 }
-
-// GetResourceNamespace implements the base.ResourceNamespace interface.
-// It returns the namespace where this cluster-scoped Demo resource creates
-// and manages its owned namespaced resources.
-func (d *Demo) GetResourceNamespace() string {
-	if d.Spec.Namespace != "" {
-		return d.Spec.Namespace
-	}
-	return metav1.NamespaceDefault
-}

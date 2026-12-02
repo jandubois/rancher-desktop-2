@@ -14,11 +14,11 @@ import (
 
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
-	"k8s.io/apimachinery/pkg/types"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/log"
 
 	"github.com/rancher-sandbox/rancher-desktop-daemon/pkg/apis/lima/v1alpha1"
+	"github.com/rancher-sandbox/rancher-desktop-daemon/pkg/controllers/base"
 )
 
 // runTemplateLibrarySync writes the bundled templates into TemplateLibraryNamespace,
@@ -58,7 +58,7 @@ func runTemplateLibrarySync(ctx context.Context, writer client.Client, reader cl
 // entry's name, the sync takes that ConfigMap over too. It leaves unmanaged
 // ConfigMaps at other paths alone.
 func syncTemplateLibrary(ctx context.Context, writer client.Client, reader client.Reader, bundle fs.FS) error {
-	if err := ensureNamespace(ctx, writer, reader, TemplateLibraryNamespace); err != nil {
+	if err := base.EnsureNamespace(ctx, reader, writer, TemplateLibraryNamespace, nil, nil); err != nil {
 		return err
 	}
 
@@ -155,18 +155,6 @@ func libraryConfigMap(path, content string) *corev1.ConfigMap {
 			v1alpha1.TemplateConfigMapKey: content,
 		},
 	}
-}
-
-func ensureNamespace(ctx context.Context, writer client.Client, reader client.Reader, name string) error {
-	err := reader.Get(ctx, types.NamespacedName{Name: name}, &corev1.Namespace{})
-	if !apierrors.IsNotFound(err) {
-		return err
-	}
-	err = writer.Create(ctx, &corev1.Namespace{Name: name})
-	if err != nil && !apierrors.IsAlreadyExists(err) {
-		return fmt.Errorf("failed to create namespace %s: %w", name, err)
-	}
-	return nil
 }
 
 // hasAll reports whether m holds every key of want with the same value.

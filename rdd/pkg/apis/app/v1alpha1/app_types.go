@@ -380,8 +380,3 @@ type AppList struct {
 func init() {
 	registerTypes(&App{}, &AppList{})
 }
-
-// GetResourceNamespace implements the base.ResourceNamespace interface.
-func (a *App) GetResourceNamespace() string {
-	return AppNamespace
-}

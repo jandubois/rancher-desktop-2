@@ -58,7 +58,7 @@ Delete the `App` and all owned objects, like the `LimaVM` and the `K3sVersions`,
 Equivalent to
 
 ```bash
-rdd ctl delete namespace rancher-desktop
+rdd ctl delete app app
 ```
 
 ## `rdd reset`
