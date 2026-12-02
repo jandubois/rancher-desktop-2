@@ -635,6 +635,21 @@ watch(groupPanel, (panel) => {
   }
 }
 
+// In native mode the checked Group By item's text is the same colour as the other items', and only
+// its checkmark keeps the accent. `:where` doesn't count toward these rules' specificity. So the
+// first ties the accent rule in _table-views.scss and wins by coming later. And both stay less
+// specific than the native highlight in _native-controls.scss, so a highlighted item's text and
+// checkmark still take the highlight's colour.
+:where(:root.native-controls) {
+  .menu-panel [role="menuitemradio"][aria-checked="true"] {
+    color: inherit;
+  }
+
+  [role="menuitemradio"][aria-checked="true"] :deep(.dropdown-item-after) {
+    color: var(--active, var(--primary));
+  }
+}
+
 .menu-panel {
   // Only while a row is carried: the popper is positioned after mounting, which FLIP would animate
   // as every row sliding in
