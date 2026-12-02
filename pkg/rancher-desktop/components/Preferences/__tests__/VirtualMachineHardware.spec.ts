@@ -1,31 +1,43 @@
+import os from 'os';
+
 import { jest } from '@jest/globals';
-import { shallowMount } from '@vue/test-utils';
+import { config, shallowMount } from '@vue/test-utils';
 import { nextTick } from 'vue';
 import { createStore } from 'vuex';
 
-import VirtualMachineHardware from '@pkg/components/Preferences/VirtualMachineHardware.vue';
 import SystemPreferences from '@pkg/components/SystemPreferences.vue';
 import mockModules from '@pkg/utils/testUtils/mockModules';
 
+const platform = jest.fn(os.platform);
+
 mockModules({
+  os:                 { ...os, platform },
   '@pkg/entry/store': {},
 });
+
+config.global.mocks.t = (key: string) => key;
+
+const { default: VirtualMachineHardware } = await import('@pkg/components/Preferences/VirtualMachineHardware.vue');
 
 describe('VirtualMachineHardware', () => {
   function makeStore({
     memory = '4Gi',
     cpus = 3,
+    disk,
+    committedDisk,
     hostMemory = '16Gi',
     hostCPUs = 8,
     locked = new Set<string>(['virtualMachine.memory']),
     limaVMs = [] as object[],
   }: {
-    memory?:     string | number;
-    cpus?:       number;
-    hostMemory?: string | number;
-    hostCPUs?:   number;
-    locked?:     Set<string>;
-    limaVMs?:    object[];
+    memory?:        string | number;
+    cpus?:          number;
+    disk?:          string;
+    committedDisk?: string;
+    hostMemory?:    string | number;
+    hostCPUs?:      number;
+    locked?:        Set<string>;
+    limaVMs?:       object[];
   } = {}) {
     const modify = jest.fn();
     const watchResources = jest.fn();
@@ -36,7 +48,8 @@ describe('VirtualMachineHardware', () => {
         preferences: {
           namespaced: true,
           getters:    {
-            preferences:        () => ({ virtualMachine: { memory, cpus } }),
+            preferences:        () => ({ virtualMachine: { memory, cpus, disk } }),
+            committed:          () => ({ virtualMachine: { disk: committedDisk } }),
             isPreferenceLocked: () => (key: string) => locked.has(key),
           },
           actions: {
@@ -167,6 +180,82 @@ describe('VirtualMachineHardware', () => {
     expect(actions.modify).toHaveBeenCalledWith(expect.anything(), {
       key:   'virtualMachine.memory',
       value: '10Gi',
+    });
+  });
+
+  describe('disk size', () => {
+    function mountDisk(options: Parameters<typeof makeStore>[0] = {}) {
+      const { store, actions } = makeStore(options);
+      const wrapper = shallowMount(VirtualMachineHardware, {
+        global: {
+          plugins:    [store],
+          stubs:      { RdFieldset: false, RdInput: false },
+          directives: { tooltip: {}, cleanTooltip: {} },
+        },
+      });
+
+      return { wrapper, actions, input: wrapper.find('[data-testid="disk-size"]') };
+    }
+
+    beforeEach(() => {
+      platform.mockReturnValue('darwin');
+    });
+
+    test('shows the disk size in GiB', () => {
+      const { input } = mountDisk({ disk: '150Gi' });
+
+      expect((input.element as HTMLInputElement).value).toBe('150');
+    });
+
+    test('shows 100 GiB when unset', () => {
+      const { input } = mountDisk();
+
+      expect((input.element as HTMLInputElement).value).toBe('100');
+    });
+
+    test('uses the committed size as the minimum', () => {
+      const { input } = mountDisk({ disk: '150Gi', committedDisk: '120Gi' });
+
+      expect(input.attributes('min')).toBe('120');
+    });
+
+    test('rounds a size in decimal units up to whole GiB', () => {
+      const { input } = mountDisk({ disk: '150G', committedDisk: '150G' });
+
+      expect((input.element as HTMLInputElement).value).toBe('140');
+      expect(input.attributes('min')).toBe('140');
+    });
+
+    test('dispatches a new size', async() => {
+      const { input, actions } = mountDisk();
+
+      await input.setValue('200');
+
+      expect(actions.modify).toHaveBeenCalledWith(expect.anything(), {
+        key:   'virtualMachine.disk',
+        value: '200Gi',
+      });
+    });
+
+    test('ignores an empty value', async() => {
+      const { input, actions } = mountDisk();
+
+      await input.setValue('');
+
+      expect(actions.modify).not.toHaveBeenCalled();
+    });
+
+    test('is hidden on Windows', () => {
+      platform.mockReturnValue('win32');
+      const { input } = mountDisk();
+
+      expect(input.exists()).toBe(false);
+    });
+
+    test('is disabled when locked', () => {
+      const { input } = mountDisk({ locked: new Set(['virtualMachine.disk']) });
+
+      expect(input.attributes('disabled')).toBeDefined();
     });
   });
 });
