@@ -80,6 +80,7 @@ func newVersionCommand() *cobra.Command {
 		Use:   "version",
 		Short: "Print RDD version information",
 		Long:  help.Doc(`Print RDD version information and exit.`),
+		Args:  cobra.NoArgs,
 		Run: func(cmd *cobra.Command, _ []string) {
 			fmt.Fprintln(cmd.OutOrStdout(), version.Get().String())
 		},

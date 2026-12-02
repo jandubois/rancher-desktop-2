@@ -300,6 +300,7 @@ func newServiceStopCommand() *cobra.Command {
 	command := &cobra.Command{
 		Use:  "stop",
 		Long: "Stop RDD control plane",
+		Args: cobra.NoArgs,
 		RunE: serviceStopAction,
 	}
 	command.Flags().Bool("wait", true, "Wait for control plane to actually stop")
@@ -311,6 +312,7 @@ func newServiceDeleteCommand() *cobra.Command {
 	command := &cobra.Command{
 		Use:  "delete",
 		Long: "Delete RDD control plane",
+		Args: cobra.NoArgs,
 		RunE: serviceDeleteAction,
 	}
 	command.Flags().Duration("timeout", stopWaitTimeout, "Timeout for the control plane to exit before deletion (0 means wait indefinitely)")
@@ -372,6 +374,7 @@ func newServiceLogCommand() *cobra.Command {
 		Use:     "log",
 		Aliases: []string{"logs"},
 		Long:    "Show control plane logs",
+		Args:    cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			logrus.SetLevel(logrus.InfoLevel)
 

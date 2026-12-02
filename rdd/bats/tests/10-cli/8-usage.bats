@@ -19,6 +19,12 @@ load '../../helpers/load'
     assert_line --partial 'unknown command \"no-such-command\" for \"rdd\"'
 }
 
+@test 'a stray argument prints the usage' {
+    run -1 rdd version extra
+    assert_line 'Usage:'
+    assert_line --partial 'unknown command \"extra\" for \"rdd version\"'
+}
+
 @test 'an unknown subcommand under a group prints the usage' {
     run -1 rdd svc no-such-command
     assert_line 'Usage:'

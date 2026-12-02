@@ -781,6 +781,7 @@ func NewServeCommand(ctx context.Context) *cobra.Command {
 	startOptionsCmd := &cobra.Command{
 		Use:   "options",
 		Short: "Show all start command options",
+		Args:  cobra.NoArgs,
 		Long: help.Doc(`
 			Show all start command options
 
