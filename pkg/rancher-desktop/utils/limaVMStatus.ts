@@ -44,3 +44,11 @@ export function limaVMStatus(vm: LimaVM): LimaVMStatus {
   }
   return { state: 'Unknown' };
 }
+
+/**
+ * Whether an App controls the LimaVM. The App controller starts and stops
+ * that VM whenever the App starts and stops.
+ */
+export function isAppOwned(vm: LimaVM): boolean {
+  return (vm.metadata?.ownerReferences ?? []).some(ref => ref.controller && ref.kind === 'App');
+}

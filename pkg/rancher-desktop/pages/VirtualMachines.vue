@@ -83,7 +83,7 @@ import ViewTable from '@pkg/components/TableViews/ViewTable.vue';
 import VirtualMachineStatusBadge from '@pkg/components/VirtualMachineStatusBadge.vue';
 import { mapTypedActions, mapTypedMutations, mapTypedState } from '@pkg/entry/store';
 import { showDeleteConfirmation } from '@pkg/utils/deleteConfirmation';
-import { LimaVMStatus, limaVMStatus } from '@pkg/utils/limaVMStatus';
+import { LimaVMStatus, isAppOwned, limaVMStatus } from '@pkg/utils/limaVMStatus';
 import parseQuantity from '@pkg/utils/parseQuantity';
 import { formatSi } from '@pkg/utils/units';
 
@@ -115,14 +115,6 @@ interface RowItem {
   stopVirtualMachine:   () => Promise<void>;
   deleteVirtualMachine: (rows?: RowItem[]) => Promise<void>;
   openShell:            () => void;
-}
-
-/**
- * Whether an App controls the LimaVM. The App controller starts and stops
- * that VM whenever the App starts and stops, so the page leaves it alone.
- */
-function isAppOwned(vm: LimaVM): boolean {
-  return (vm.metadata?.ownerReferences ?? []).some(ref => ref.controller && ref.kind === 'App');
 }
 
 /** Return a quantity's bytes and its text in binary units; [0, ''] if it is missing, zero or invalid. */

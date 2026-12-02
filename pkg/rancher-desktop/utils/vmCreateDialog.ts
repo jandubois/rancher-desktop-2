@@ -1,17 +1,20 @@
 import { LIMA_TEMPLATE_LIBRARY_NAMESPACE } from '@pkg/utils/limaTemplates';
+import type { LimaVMSizes } from '@pkg/utils/limaVMSizes';
 
 /** What the Create VM dialog needs to show its form. */
 export interface VMCreateDialogOptions {
-  templates:     { curated: string[], all: string[] };
+  templates:            { curated: string[], all: string[] };
   /** `namespace/name` of every LimaVM. */
-  existing:      string[];
+  existing:             string[];
   /** The namespaces a new VM may go in, as `userNamespaces` returns them. */
-  namespaces:    string[];
-  hostCpus:      number;
-  hostMemoryGiB: number;
+  namespaces:           string[];
+  hostCpus:             number;
+  hostMemoryGiB:        number;
+  /** The sizes of every existing LimaVM. */
+  otherVirtualMachines: LimaVMSizes;
   /** False where Lima cannot set a VM's sizes (WSL2). */
-  supportsSizes: boolean;
-  defaults?:     Partial<VMCreateDialogResult>;
+  supportsSizes:        boolean;
+  defaults?:            Partial<VMCreateDialogResult>;
 }
 
 /** The values the Create VM dialog returns; the `rdd/limaVMCreate` argument. */

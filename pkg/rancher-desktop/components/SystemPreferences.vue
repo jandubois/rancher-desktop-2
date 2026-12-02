@@ -1,5 +1,6 @@
 <script>
 import RdSlider from '@pkg/components/form/RdSlider.vue';
+import { limaVMSizes } from '@pkg/utils/limaVMSizes';
 
 export default {
   components: { RdSlider },
@@ -46,6 +47,12 @@ export default {
     isLockedCpu: {
       type:    Boolean,
       default: false,
+    },
+
+    // Sizes of the other VMs, as limaVMSizes returns them
+    otherVirtualMachines: {
+      type:    Object,
+      default: () => limaVMSizes([]),
     },
   },
   data() {
@@ -102,27 +109,39 @@ export default {
   },
   methods: {
     processMemory() {
-      // The values here seem to always be in percentage.
-      const percent = x => (x - this.safeMinMemory) * 100 / (this.availMemoryInGB - this.safeMinMemory);
+      const { running, stopped } = this.otherVirtualMachines;
 
-      return [
-        [
-          percent(this.availMemoryInGB - this.safeReservedMemoryInGB),
-          percent(this.availMemoryInGB),
-          {},
-        ],
-      ];
+      return this.processBands(this.safeMinMemory, this.availMemoryInGB, this.reservedMemoryInGB, running.memoryInGB, stopped.memoryInGB);
     },
     processCPUs() {
-      const percent = x => (x - this.minNumCPUs) * 100 / (this.availNumCPUs - this.minNumCPUs);
+      const { running, stopped } = this.otherVirtualMachines;
 
-      return [
-        [
-          percent(Math.max(0, this.availNumCPUs - this.reservedNumCPUs)),
-          percent(this.availNumCPUs),
-          {},
-        ],
-      ];
+      return this.processBands(this.safeMinCPUs, this.availNumCPUs, this.reservedNumCPUs, running.cpus, stopped.cpus);
+    },
+    /**
+     * The slider's process bands, in percent of the range from min to max:
+     * the host reserve at the right end, then the other running VMs, then
+     * the other stopped VMs, each clamped at min. Empty bands are left out.
+     */
+    processBands(min, max, reserved, running, stopped) {
+      const percent = x => (x - min) * 100 / (max - min);
+      const reserveStart = Math.max(min, max - reserved);
+      const runningStart = Math.max(min, reserveStart - running);
+      const stoppedStart = Math.max(min, runningStart - stopped);
+
+      const bands = [
+        [stoppedStart, runningStart, { backgroundColor: 'var(--stopped-vms-color)' }],
+        [runningStart, reserveStart, { backgroundColor: 'var(--running-vms-color)' }],
+        [reserveStart, max, {}],
+      ].filter(([start, end]) => end > start);
+
+      // vue-slider rounds both ends of every band, which leaves a notch where
+      // two bands meet, so square the ends that touch a neighbour.
+      return bands.map(([start, end, style], i) => [percent(start), percent(end), {
+        ...style,
+        ...(i > 0 && { borderTopLeftRadius: 0, borderBottomLeftRadius: 0 }),
+        ...(i < bands.length - 1 && { borderTopRightRadius: 0, borderBottomRightRadius: 0 }),
+      }]);
     },
     updatedVal(value, key = 'memory') {
       this.clearError(key);
@@ -161,8 +180,8 @@ export default {
     },
     hasWarning(key, val) {
       return (
-        (key === 'memory' && val > this.availMemoryInGB - this.safeReservedMemoryInGB) ||
-        (key === 'cpu' && val > this.availNumCPUs - this.reservedNumCPUs)
+        (key === 'memory' && val > this.availMemoryInGB - this.safeReservedMemoryInGB - this.otherVirtualMachines.running.memoryInGB) ||
+        (key === 'cpu' && val > this.availNumCPUs - this.reservedNumCPUs - this.otherVirtualMachines.running.cpus)
       );
     },
     makeMarks(min, max, mult = 8, steps = 8) {
@@ -242,6 +261,19 @@ export default {
   display: flex;
   flex-direction: column;
   padding-right: 1rem;
+  --running-vms-color: color-mix(in srgb, var(--warning), var(--error));
+  --stopped-vms-color: var(--muted);
+}
+
+/*
+ * In the dark theme --muted is close to the rail's colour, so the band uses
+ * the lighter --disabled-text there.  In the light theme --disabled-text is
+ * dark enough to hide the slider's tick marks.
+ */
+@media screen and (prefers-color-scheme: dark) {
+  .system-preferences {
+    --stopped-vms-color: var(--disabled-text);
+  }
 }
 
 /*
