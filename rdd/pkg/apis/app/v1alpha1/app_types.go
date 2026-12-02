@@ -201,6 +201,13 @@ type VirtualMachineSpec struct {
 	// controller fills in the default amount.
 	// +optional
 	Memory *resource.Quantity `json:"memory,omitempty"`
+	// disk is the size of the VM's disk, as a Kubernetes resource quantity
+	// (e.g. "150Gi"). It must be at least 100Gi, Lima's default. The disk can
+	// only grow, so the admission controller rejects a size below the current
+	// one. When unset, the admission controller fills in 100Gi. WSL2 ignores
+	// it. Changing it restarts the VM.
+	// +optional
+	Disk *resource.Quantity `json:"disk,omitempty"`
 	// provisionScript is a script that runs as root inside the VM each time
 	// the VM starts, before the container engine and Kubernetes start.
 	// Because it runs on every start, it should be safe to run again.

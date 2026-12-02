@@ -8,6 +8,8 @@ import (
 	"context"
 	"testing"
 
+	"github.com/docker/go-units"
+	"github.com/lima-vm/lima/v2/pkg/limayaml"
 	"gotest.tools/v3/assert"
 
 	"k8s.io/apimachinery/pkg/api/resource"
@@ -343,4 +345,49 @@ func Test_AppDefaulter_defaultsVMMemory(t *testing.T) {
 			assert.Equal(t, app.Spec.VirtualMachine.Memory.Value(), tt.wantBytes)
 		})
 	}
+}
+
+// Test_AppDefaulter_defaultsVMDisk covers the disk size the admission
+// controller writes for spec.virtualMachine.disk.
+func Test_AppDefaulter_defaultsVMDisk(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name     string
+		specDisk *resource.Quantity
+		want     string
+	}{
+		{name: "unset disk gets the default", want: "100Gi"},
+		{name: "explicit disk is left untouched", specDisk: resource.NewQuantity(150*1024*1024*1024, resource.BinarySI), want: "150Gi"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			d := NewAppDefaulter(testK3sVersions, HostInfo{Memory: 16 * 1024 * 1024 * 1024})
+			app := &v1alpha1.App{
+				Spec: v1alpha1.AppSpec{
+					VirtualMachine: v1alpha1.VirtualMachineSpec{Disk: tt.specDisk},
+				},
+			}
+			assert.NilError(t, d.Default(context.Background(), app))
+			assert.Assert(t, app.Spec.VirtualMachine.Disk != nil)
+			assert.Equal(t, app.Spec.VirtualMachine.Disk.String(), tt.want)
+		})
+	}
+}
+
+// Test_defaultVMDiskMatchesLima checks that defaultVMDisk equals Lima's default
+// disk size, so a Lima bump that changes Lima's default fails here.
+func Test_defaultVMDiskMatchesLima(t *testing.T) {
+	// An empty Lima home keeps the developer's default.yaml or override.yaml from
+	// changing the default disk size.
+	t.Setenv("LIMA_HOME", t.TempDir())
+
+	y, err := limayaml.Load(t.Context(), []byte("{}"), "lima.yaml")
+	assert.NilError(t, err)
+	assert.Assert(t, y.Disk != nil)
+	limaDisk, err := units.RAMInBytes(*y.Disk)
+	assert.NilError(t, err)
+	assert.Equal(t, limaDisk, defaultVMDisk.Value())
 }

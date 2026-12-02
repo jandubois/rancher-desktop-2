@@ -636,8 +636,8 @@ func Test_applySpecToTemplate(t *testing.T) {
 	}
 }
 
-// Test_applySpecToTemplate_VMResources checks that cpus and memory are appended
-// only when set, since they are no longer part of the base template.
+// Test_applySpecToTemplate_VMResources checks that cpus, memory and disk are
+// appended only when set, since the base template doesn't set them.
 func Test_applySpecToTemplate_VMResources(t *testing.T) {
 	t.Parallel()
 
@@ -646,9 +646,10 @@ func Test_applySpecToTemplate_VMResources(t *testing.T) {
 		spec       v1alpha1.AppSpec
 		wantCPUs   string // expected "cpus:" line, or "" if none should appear
 		wantMemory string // expected "memory:" line, or "" if none should appear
+		wantDisk   string // expected "disk:" line, or "" if none should appear
 	}{
 		{
-			name:       "unset cpus and memory append no lines",
+			name:       "unset cpus, memory and disk append no lines",
 			spec:       v1alpha1.AppSpec{},
 			wantCPUs:   "",
 			wantMemory: "",
@@ -677,6 +678,11 @@ func Test_applySpecToTemplate_VMResources(t *testing.T) {
 			wantCPUs:   "cpus: 4",
 			wantMemory: `memory: "6442450944"`,
 		},
+		{
+			name:     "spec disk appends a disk line in bytes",
+			spec:     v1alpha1.AppSpec{VirtualMachine: v1alpha1.VirtualMachineSpec{Disk: mustParseQuantity("150Gi")}},
+			wantDisk: `disk: "161061273600"`,
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -699,6 +705,14 @@ func Test_applySpecToTemplate_VMResources(t *testing.T) {
 			} else {
 				assert.Assert(t, strings.Contains(got, tt.wantMemory),
 					"expected output to contain %q, got:\n%s", tt.wantMemory, got)
+			}
+
+			if tt.wantDisk == "" {
+				assert.Assert(t, !strings.Contains(got, "disk:"),
+					"expected no disk line, got:\n%s", got)
+			} else {
+				assert.Assert(t, strings.Contains(got, tt.wantDisk),
+					"expected output to contain %q, got:\n%s", tt.wantDisk, got)
 			}
 		})
 	}

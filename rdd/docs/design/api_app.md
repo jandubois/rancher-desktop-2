@@ -42,6 +42,14 @@ If the script fails, the VM still starts, and the unit's journal records the exi
 rdd set "virtualMachine.provisionScript=$(cat provision.sh)"
 ```
 
+#### Disk size
+
+The App spec field `virtualMachine.disk` sets the size of the VM's main disk, which holds the guest's root filesystem. It defaults to 100Gi, which is also the minimum. Lima cannot shrink a disk, so the App webhook rejects a size below the current one. Changing the size restarts the VM. The LimaVM controller grows the disk before the VM starts again, and the guest grows its root partition and filesystem while it boots. WSL2 ignores the setting.
+
+```shell
+rdd set virtualMachine.disk=150Gi
+```
+
 ### Docker and Kube Contexts
 
 When the `App` is starting it sets up the kubeconfig in `~/.kube/config`, and on the moby backend it also creates the Docker context. containerd has no Docker endpoint to point a context at, so it creates none, and removes one an earlier moby session left behind.
