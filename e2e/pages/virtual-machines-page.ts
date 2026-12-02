@@ -64,6 +64,9 @@ export class VMCreateDialog {
   readonly name:         Locator;
   readonly template:     Locator;
   readonly showAll:      Locator;
+  readonly modeYAML:     Locator;
+  readonly yaml:         Locator;
+  readonly running:      Locator;
   readonly createButton: Locator;
   readonly cancelButton: Locator;
 
@@ -74,6 +77,9 @@ export class VMCreateDialog {
     this.name = page.getByTestId('vm-create-name');
     this.template = page.getByTestId('vm-create-template');
     this.showAll = page.getByText('Show all', { exact: true });
+    this.modeYAML = page.getByTestId('vm-create-mode-yaml');
+    this.yaml = page.getByTestId('vm-create-yaml').locator('.cm-content');
+    this.running = page.getByTestId('vm-create-running');
     this.createButton = page.getByTestId('vm-create-create');
     this.cancelButton = page.getByTestId('vm-create-cancel');
   }

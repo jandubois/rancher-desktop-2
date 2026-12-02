@@ -1,5 +1,5 @@
 import {
-  defaultVMName, userNamespaces, validateDiskSize, validateDNS1123Label, validateNewNamespace, validateVMName,
+  defaultVMName, templateCheckMessage, userNamespaces, validateDiskSize, validateDNS1123Label, validateNewNamespace, validateVMName,
 } from '../vmCreateDialog';
 
 describe('validateDNS1123Label', () => {
@@ -88,5 +88,35 @@ describe('validateNewNamespace', () => {
 
   it('rejects a namespace that exists', () => {
     expect(validateNewNamespace('default', ['default'])).toEqual('namespaceExists');
+  });
+});
+
+describe('templateCheckMessage', () => {
+  it('takes the message from the JSON body without the webhook prefixes', () => {
+    const message = 'admission webhook "limavm-defaulter.lima.rancherdesktop.io" denied the request: ' +
+      'admission webhook "limavm-configmap-validator.lima.rancherdesktop.io" denied the request: ' +
+      "failed to validate template: field `memory` has an invalid value: invalid suffix: 'xb'";
+    const error = Object.assign(new Error('HTTP-Code: 400'), { body: JSON.stringify({ message }) });
+
+    expect(templateCheckMessage(error)).toEqual("failed to validate template: field `memory` has an invalid value: invalid suffix: 'xb'");
+  });
+
+  it('keeps the error\'s own message when the body is not JSON', () => {
+    expect(templateCheckMessage(Object.assign(new Error('connection refused'), { body: 'oops' }))).toEqual('connection refused');
+  });
+
+  it('keeps each invalid field on its own line', () => {
+    const message = "failed to validate template: field `memory` has an invalid value: invalid suffix: 'xb'\n" +
+      "field `disk` has an invalid value: invalid suffix: 'qb'";
+
+    expect(templateCheckMessage(new Error(message))).toEqual(message);
+  });
+
+  it('drops the code frame under a parse error', () => {
+    const error = 'failed to parse template: failed to unmarshal YAML (/vm-create-dialog-draft): ' +
+      '[2:7] cannot unmarshal string into Go struct field LimaYAML.CPUs of type int';
+    const frame = '   1 | base: template:fedora\n>  2 | cpus: abc\n             ^\n   3 | memory: 4GiB\n   4 | disk: 100GiB\n';
+
+    expect(templateCheckMessage(new Error(`${ error }\n${ frame }`))).toEqual(error);
   });
 });

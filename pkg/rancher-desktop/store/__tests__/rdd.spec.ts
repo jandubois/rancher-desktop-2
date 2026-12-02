@@ -240,7 +240,7 @@ describe('rdd store', () => {
     });
 
     describe('limaVMCreate', () => {
-      const args = { namespace: 'ns', name: 'vm', template: 'fedora', cpus: 2, running: true };
+      const args = { namespace: 'ns', name: 'vm', overlay: 'base: template:fedora\ncpus: 2 # mine\n', running: true };
 
       function createStore(methods: Record<string, unknown>) {
         const calls: string[] = [];
@@ -265,14 +265,14 @@ describe('rdd store', () => {
         return { ...makeStore(fakes), calls, fakes };
       }
 
-      it('creates the ConfigMap, then the LimaVM, then makes the VM own the ConfigMap', async() => {
+      it('creates the ConfigMap with the overlay, then the LimaVM, then makes the VM own the ConfigMap', async() => {
         const { store, calls, fakes } = createStore({});
 
         await store.dispatch('rdd/limaVMCreate', args);
         expect(calls).toEqual(['createNamespacedConfigMap', 'createNamespacedLimaVM', 'patchNamespacedConfigMap']);
         expect(fakes.createNamespacedConfigMap).toHaveBeenCalledWith({
           namespace: 'ns',
-          body:      expect.objectContaining({ metadata: { name: 'vm' }, data: { template: 'base: template:fedora\ncpus: 2\n' } }),
+          body:      expect.objectContaining({ metadata: { name: 'vm' }, data: { template: 'base: template:fedora\ncpus: 2 # mine\n' } }),
         });
         expect(fakes.createNamespacedLimaVM).toHaveBeenCalledWith({
           namespace: 'ns',
@@ -372,6 +372,116 @@ describe('rdd store', () => {
         await store.dispatch('rdd/limaVMCreate', { ...args, createNamespace: false });
         expect(calls).not.toContain('createNamespace');
         expect(calls).not.toContain('deleteNamespace');
+      });
+    });
+
+    describe('limaVMTemplateCheck', () => {
+      function checkStore(methods: Record<string, (...args: any[]) => Promise<unknown>> = {}) {
+        const calls: string[] = [];
+        const record = (method: string, impl: (...args: any[]) => Promise<unknown>) => jest.fn((...args: any[]) => {
+          calls.push(method);
+
+          return impl(...args);
+        });
+        const fakes = {
+          patchNamespacedConfigMap: record('patchNamespacedConfigMap', methods.patchNamespacedConfigMap ?? (() => Promise.resolve({}))),
+          createNamespacedLimaVM:   record('createNamespacedLimaVM', methods.createNamespacedLimaVM ?? (() => Promise.resolve({}))),
+        };
+
+        return { ...makeStore(fakes), calls, fakes };
+      }
+
+      /** The headers and signal that a request's middleware sets. */
+      function middlewareEffects(options: any) {
+        const setHeaderParam = jest.fn();
+        const setSignal = jest.fn();
+
+        for (const middleware of options.middleware) {
+          middleware.pre({ setHeaderParam, setSignal });
+        }
+
+        return { headers: setHeaderParam.mock.calls, signals: setSignal.mock.calls };
+      }
+
+      it('applies the draft in default, then dry-runs a LimaVM referencing it in the given namespace', async() => {
+        const { store, calls, fakes } = checkStore();
+        const { signal } = new AbortController();
+
+        await store.dispatch('rdd/limaVMTemplateCheck', { overlay: 'base: template:fedora\n', namespace: 'work', signal });
+        expect(calls).toEqual(['patchNamespacedConfigMap', 'createNamespacedLimaVM']);
+
+        const [applyParams, applyOptions] = fakes.patchNamespacedConfigMap.mock.calls[0];
+
+        expect(applyParams).toEqual(expect.objectContaining({
+          namespace: 'default',
+          name:      'vm-create-dialog-draft',
+          force:     true,
+          body:      expect.objectContaining({
+            metadata: { name: 'vm-create-dialog-draft', namespace: 'default', labels: { 'lima.rancherdesktop.io/template-draft': 'true' } },
+            data:     { template: 'base: template:fedora\n' },
+          }),
+        }));
+        expect(applyParams.fieldManager).toBeTruthy();
+        expect(middlewareEffects(applyOptions)).toEqual({
+          headers: [['Content-Type', 'application/apply-patch+yaml']],
+          signals: [[signal]],
+        });
+
+        const [dryRunParams, dryRunOptions] = fakes.createNamespacedLimaVM.mock.calls[0];
+
+        expect(dryRunParams).toEqual({
+          namespace: 'work',
+          dryRun:    'All',
+          body:      expect.objectContaining({
+            metadata: { name: 'vm-create-dialog-draft' },
+            spec:     { templateRef: { name: 'vm-create-dialog-draft', namespace: 'default' }, running: false },
+          }),
+        });
+        expect(middlewareEffects(dryRunOptions).signals).toEqual([[signal]]);
+      });
+
+      it('does not dry-run when the signal aborts after the draft is applied', async() => {
+        const controller = new AbortController();
+        const { store, calls } = checkStore({
+          patchNamespacedConfigMap: () => {
+            controller.abort(new Error('newer check'));
+
+            return Promise.resolve({});
+          },
+        });
+
+        await expect(store.dispatch('rdd/limaVMTemplateCheck', { overlay: '', namespace: 'default', signal: controller.signal }))
+          .rejects.toThrow('newer check');
+        expect(calls).toEqual(['patchNamespacedConfigMap']);
+      });
+
+      it('throws the dry run\'s error', async() => {
+        const error = new RDDClient.ApiException(400, 'denied', '{}', {});
+        const { store } = checkStore({ createNamespacedLimaVM: () => Promise.reject(error) });
+
+        await expect(store.dispatch('rdd/limaVMTemplateCheck', { overlay: '', namespace: 'default', signal: new AbortController().signal }))
+          .rejects.toBe(error);
+      });
+    });
+
+    describe('limaVMTemplateDraftDelete', () => {
+      it('deletes the draft ConfigMap', async() => {
+        const deleteNamespacedConfigMap = jest.fn(() => Promise.resolve({}));
+        const { store } = makeStore({ deleteNamespacedConfigMap });
+
+        await store.dispatch('rdd/limaVMTemplateDraftDelete');
+        expect(deleteNamespacedConfigMap).toHaveBeenCalledWith({ namespace: 'default', name: 'vm-create-dialog-draft' });
+      });
+
+      it.each([
+        ['ignores a draft that is already gone', 404, false],
+        ['throws any other failure', 500, true],
+      ])('%s', async(_, code, thrown) => {
+        const error = new RDDClient.ApiException(code, 'failed', {}, {});
+        const { store } = makeStore({ deleteNamespacedConfigMap: () => Promise.reject(error) });
+        const result = store.dispatch('rdd/limaVMTemplateDraftDelete');
+
+        await (thrown ? expect(result).rejects.toBe(error) : expect(result).resolves.toBeUndefined());
       });
     });
   });

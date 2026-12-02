@@ -14,7 +14,20 @@ export interface VMCreateDialogOptions {
   otherVirtualMachines: LimaVMSizes;
   /** False where Lima cannot set a VM's sizes (WSL2). */
   supportsSizes:        boolean;
-  defaults?:            Partial<VMCreateDialogResult>;
+  defaults?:            VMCreateDialogDefaults;
+}
+
+/** The values that seed the Create VM dialog's form fields. */
+export interface VMCreateDialogDefaults {
+  namespace?: string;
+  name?:      string;
+  template?:  string;
+  cpus?:      number;
+  /** Memory size in GiB. */
+  memory?:    number;
+  /** Disk size in GiB. */
+  disk?:      number;
+  running?:   boolean;
 }
 
 /** The values the Create VM dialog returns; the `rdd/limaVMCreate` argument. */
@@ -23,12 +36,8 @@ export interface VMCreateDialogResult {
   /** True when `namespace` is a new namespace that creating the VM creates first. */
   createNamespace: boolean;
   name:            string;
-  template:        string;
-  cpus?:           number;
-  /** Memory size in GiB. */
-  memory?:         number;
-  /** Disk size in GiB. */
-  disk?:           number;
+  /** The Lima template overlay to store in the VM's ConfigMap. */
+  overlay:         string;
   running:         boolean;
 }
 
@@ -124,4 +133,38 @@ export function validateDiskSize(disk: number): VMCreateDialogError | undefined 
   if (!Number.isInteger(disk) || disk < 1) {
     return 'diskSize';
   }
+}
+
+/** A line of the code frame under a go-yaml error, such as `>  2 | cpus: abc`, `   3 | disk: 100GiB` or the caret line. */
+const codeFrameLine = /^\s*(?:(?:>\s*)?\d+ \||\^\s*$)/;
+
+/**
+ * The message of a failed template check: the `message` of the API error's
+ * JSON body, without the `admission webhook "<name>" denied the request: `
+ * prefixes that each webhook in the chain adds.  A go-yaml error from Lima
+ * quotes the overlay's lines under its first line.  This drops those
+ * lines, because the first line already gives the line and column, and
+ * the user can find that line in the YAML editor.
+ */
+export function templateCheckMessage(error: unknown): string {
+  let message = error instanceof Error ? error.message : String(error);
+  let body = (error as { body?: unknown } | undefined)?.body;
+
+  if (typeof body === 'string') {
+    try {
+      body = JSON.parse(body);
+    } catch {
+      // The body is not JSON; keep the error's own message.
+    }
+  }
+  if (typeof (body as { message?: unknown } | undefined)?.message === 'string') {
+    message = (body as { message: string }).message;
+  }
+
+  return message
+    .replace(/^(?:admission webhook "[^"]*" denied the request: )+/, '')
+    .split('\n')
+    .filter(line => !codeFrameLine.test(line))
+    .join('\n')
+    .trim();
 }

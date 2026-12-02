@@ -38,7 +38,7 @@ const state = {
 };
 
 const result = {
-  namespace: 'default', createNamespace: false, name: 'vm', template: 'fedora', running: true,
+  namespace: 'default', createNamespace: false, name: 'vm', overlay: 'base: template:fedora\n', running: true,
 };
 
 function mountButton(mocks: Record<string, unknown> = {}) {
@@ -55,11 +55,21 @@ describe('VirtualMachinesButtonCreate', () => {
     expect(mountButton().get('button').attributes('disabled')).toBeUndefined();
   });
 
-  it('opens the dialog with the store\'s templates, VMs, host sizes, VM sizes and namespaces, and creates the VM it returns', async() => {
-    const limaVMCreate = jest.fn(() => Promise.resolve());
+  it('opens the dialog with the store\'s templates, VMs, host sizes, VM sizes and namespaces, deletes the draft, then creates the VM it returns', async() => {
+    const calls: string[] = [];
+    const limaVMTemplateDraftDelete = jest.fn(() => {
+      calls.push('delete');
 
-    invoke.mockResolvedValue(result);
-    await mountButton({ limaVMCreate }).get('button').trigger('click');
+      return Promise.resolve();
+    });
+    const limaVMCreate = jest.fn(() => {
+      calls.push('create');
+
+      return Promise.resolve();
+    });
+
+    invoke.mockResolvedValue({ opened: true, result });
+    await mountButton({ limaVMCreate, limaVMTemplateDraftDelete }).get('button').trigger('click');
     await new Promise(resolve => setTimeout(resolve));
 
     expect(invoke).toHaveBeenCalledWith('vm-create-dialog', {
@@ -72,16 +82,48 @@ describe('VirtualMachinesButtonCreate', () => {
       supportsSizes:        process.platform !== 'win32',
     });
     expect(limaVMCreate).toHaveBeenCalledWith(result);
+    expect(calls).toEqual(['delete', 'create']);
   });
 
-  it('creates nothing when the dialog is cancelled', async() => {
+  it('deletes the draft and does not create a VM when the dialog is cancelled', async() => {
+    const limaVMTemplateDraftDelete = jest.fn(() => Promise.resolve());
     const limaVMCreate = jest.fn(() => Promise.resolve());
 
-    invoke.mockResolvedValue(undefined);
-    await mountButton({ limaVMCreate }).get('button').trigger('click');
+    invoke.mockResolvedValue({ opened: true });
+    await mountButton({ limaVMCreate, limaVMTemplateDraftDelete }).get('button').trigger('click');
     await new Promise(resolve => setTimeout(resolve));
 
-    expect(invoke).toHaveBeenCalled();
+    expect(limaVMTemplateDraftDelete).toHaveBeenCalled();
     expect(limaVMCreate).not.toHaveBeenCalled();
+  });
+
+  it('leaves the draft alone when the click only focuses the open dialog', async() => {
+    const limaVMTemplateDraftDelete = jest.fn(() => Promise.resolve());
+    const limaVMCreate = jest.fn(() => Promise.resolve());
+
+    invoke.mockResolvedValue({ opened: false });
+    await mountButton({ limaVMCreate, limaVMTemplateDraftDelete }).get('button').trigger('click');
+    await new Promise(resolve => setTimeout(resolve));
+
+    expect(limaVMTemplateDraftDelete).not.toHaveBeenCalled();
+    expect(limaVMCreate).not.toHaveBeenCalled();
+  });
+
+  it('logs a failed draft delete and still creates the VM', async() => {
+    const error = new Error('delete failed');
+    const limaVMTemplateDraftDelete = jest.fn(() => Promise.reject(error));
+    const limaVMCreate = jest.fn(() => Promise.resolve());
+    const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+
+    try {
+      invoke.mockResolvedValue({ opened: true, result });
+      await mountButton({ limaVMCreate, limaVMTemplateDraftDelete }).get('button').trigger('click');
+      await new Promise(resolve => setTimeout(resolve));
+
+      expect(consoleError).toHaveBeenCalledWith(expect.any(String), error);
+      expect(limaVMCreate).toHaveBeenCalledWith(result);
+    } finally {
+      consoleError.mockRestore();
+    }
   });
 });
