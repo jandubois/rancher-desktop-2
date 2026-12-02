@@ -231,7 +231,7 @@ EOF
 
     # The input ConfigMap holds the registration token, so rdd deletes it once
     # the node VM exists.
-    run_e -0 rdd ctl get configmap "${MACHINE}-source" --namespace="${RDD_APP_NAMESPACE}" \
+    run_e -0 rdd ctl get configmap "${MACHINE}-source" --namespace="${RDD_NODE_VM_NAMESPACE}" \
         --ignore-not-found --output=name
     refute_output
 }
@@ -247,7 +247,7 @@ EOF
 @test "stopping the App stops the node VM" {
     rdd set running=false
     rdd ctl wait --for=condition=Running=false limavm/"${MACHINE}" \
-        --namespace="${RDD_APP_NAMESPACE}" --timeout=300s
+        --namespace="${RDD_NODE_VM_NAMESPACE}" --timeout=300s
 }
 
 @test "the install script does not run again when the node VM restarts" {
@@ -257,7 +257,7 @@ EOF
     # reports Running once the boot scripts finish, or once it stops waiting
     # for them. So at 2, the restarted VM has usually finished them.
     rdd ctl wait --for=jsonpath='{.status.restartCount}'=2 limavm/"${MACHINE}" \
-        --namespace="${RDD_APP_NAMESPACE}" --timeout=600s
+        --namespace="${RDD_NODE_VM_NAMESPACE}" --timeout=600s
     assert_install_script_ran_once
 }
 
@@ -267,7 +267,7 @@ EOF
 
 @test "deleting the LimaMachine deletes its node VM" {
     guest_kubectl delete limamachine "${MACHINE}" --namespace="${GUEST_NAMESPACE}" --wait=false
-    rdd ctl wait --for=delete limavm/"${MACHINE}" --namespace="${RDD_APP_NAMESPACE}" --timeout=300s
+    rdd ctl wait --for=delete limavm/"${MACHINE}" --namespace="${RDD_NODE_VM_NAMESPACE}" --timeout=300s
     guest_kubectl wait --for=delete limamachine/"${MACHINE}" \
         --namespace="${GUEST_NAMESPACE}" --timeout=60s
     assert_dir_not_exists "${RDD_LIMA_HOME}/${MACHINE}"

@@ -6,6 +6,8 @@ export RDD_INSTANCE
 : "${RDD_NAMESPACE:=rdd-bats}"
 # Same as AppNamespace in rdd/pkg/apis/app/v1alpha1/app_types.go.
 RDD_APP_NAMESPACE=rancher-desktop
+# Same as nodeVMNamespace in rdd/pkg/controllers/app/capi/limamachine.go.
+RDD_NODE_VM_NAMESPACE=capi
 : "${RDD_KEEP_LOGS:=1}"
 export RDD_KEEP_LOGS
 
