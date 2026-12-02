@@ -77,6 +77,10 @@ export class IoRancherdesktopContainersV1alpha1ContainerStatus {
     */
     'ports'?: Array<IoRancherdesktopContainersV1alpha1ContainerStatusPortsInner>;
     /**
+    * ShellSessionOpen is true while rdd has a shell session open in this container, whether or not a client is attached to it. The engine\'s `exec` passthrough endpoint opens these sessions.
+    */
+    'shellSessionOpen'?: boolean;
+    /**
     * StartedAt is the time this container was started; unset if the container is stopped.
     */
     'startedAt'?: Date;
@@ -178,6 +182,12 @@ export class IoRancherdesktopContainersV1alpha1ContainerStatus {
             "name": "ports",
             "baseName": "ports",
             "type": "Array<IoRancherdesktopContainersV1alpha1ContainerStatusPortsInner>",
+            "format": ""
+        },
+        {
+            "name": "shellSessionOpen",
+            "baseName": "shellSessionOpen",
+            "type": "boolean",
             "format": ""
         },
         {
