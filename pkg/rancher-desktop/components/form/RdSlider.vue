@@ -159,6 +159,13 @@ export default defineComponent({
   max-width: 6rem;
 }
 
+// In native mode the field has a fixed width and a stepper beside it.
+// Together they are wider than 6rem, and the limit above would shrink the
+// field, so remove it.
+:root.native-controls .slider-input {
+  max-width: none;
+}
+
 .empty-content {
   display: none;
 }

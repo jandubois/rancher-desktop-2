@@ -132,3 +132,19 @@ $native-field-boxes: ".labeled-input, .unlabeled-input, .labeled-select, .unlabe
     }
   }
 }
+
+// RdStepper draws a macOS stepper beside a number field in place of
+// Chromium's spin button.  A number field without one keeps the spin button.
+:root.native-controls INPUT[type='number']:has(+ .rd-stepper)::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+// _basic.scss gives every field a margin as wide as classic mode's focus
+// outline.  Native mode draws its focus ring as a shadow, so it doesn't need
+// that margin.  With the margin gone on the stepper's side, RdInput's 0.5rem
+// gap (7px at the 14px root font size) is the whole space between the field's
+// border and the stepper, which matches the gap macOS leaves between them.
+:root.native-controls INPUT[type='number']:has(+ .rd-stepper) {
+  margin-right: 0;
+}
