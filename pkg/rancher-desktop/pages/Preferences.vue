@@ -182,7 +182,12 @@ onBeforeUnmount(() => {
     grid-area: nav;
   }
 
-  .preferences-body {
+  /*
+   * Only the grid cell scrolls.  The class also reaches the root element of
+   * each page and tab through $attrs.  If those roots could scroll as well,
+   * they would clip content that hangs below them, such as a slider's labels.
+   */
+  .modal-grid > .preferences-body {
     grid-area: body;
     max-height: 100%;
     overflow: auto;
