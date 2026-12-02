@@ -179,6 +179,7 @@ type RowItem = Container & {
   restartContainer:  (this: Container) => void;
   deleteContainer:   (containers?: Container[]) => Promise<void>;
   viewInfo:          (this: Container) => void;
+  viewSelectedInfo:  (containers: Container[]) => void;
   portList:          (readonly [number, number])[];
 };
 
@@ -280,6 +281,7 @@ export default defineComponent({
               }
             },
             viewInfo:         () => this.viewInfo(container),
+            viewSelectedInfo: (selection: Container[]) => this.viewSelectedInfo(selection),
             portList,
             portsSortKey:     portList.map(([hostPort]) => hostPort).sort((a, b) => a - b),
           };
@@ -333,7 +335,8 @@ export default defineComponent({
           label:      this.t('containers.manage.table.action.info'),
           action:     'viewInfo',
           enabled:    true,
-          bulkable:   false,
+          bulkable:   true,
+          bulkAction: 'viewSelectedInfo',
         },
         {
           label:      this.t('containers.manage.table.action.start'),
@@ -419,6 +422,15 @@ export default defineComponent({
     },
     viewInfo(container: Container) {
       this.openDetails(container);
+    },
+    /**
+     * Open the details page on whichever given container is nearest the top of the table.
+     */
+    viewSelectedInfo(containers: Container[]) {
+      const names = containers.map(container => container.metadata?.name);
+      const shown: RowItem[] = (this.$refs.sortableTableRef as any)?.shownRows ?? [];
+
+      this.openDetails(shown.find(row => names.includes(row.id)) ?? containers[0]);
     },
     openShell(container: Container) {
       this.openDetails(container, '#tab-shell');
