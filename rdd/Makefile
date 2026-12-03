@@ -190,14 +190,16 @@ $(GUESTAGENT_GZ): $(GUESTAGENT_BINARY)
 # recipe line's first word on PATH itself, so the recipe gets the first bash
 # on PATH. README.md is not a template, and experimental/fedora-rawhide.yaml
 # takes its base from Lima's limactl-url-fedora-rawhide URL plugin, which rdd
-# does not run.
-$(LIMA_TEMPLATES): go.mod go.sum
+# does not run. The target directory holds the copy in lima/, and the script
+# writes the list of restored aliases to aliases.txt.
+$(LIMA_TEMPLATES): go.mod go.sum scripts/restore-lima-template-aliases.sh
 	rm -rf $@ $@.tmp
+	mkdir -p $@.tmp
 	go$(EXE) mod download github.com/lima-vm/lima/v2
-	cp -R "$$(go$(EXE) list -m -f '{{.Dir}}' github.com/lima-vm/lima/v2)/templates" $@.tmp
+	cp -R "$$(go$(EXE) list -m -f '{{.Dir}}' github.com/lima-vm/lima/v2)/templates" $@.tmp/lima
 	chmod -R u+w $@.tmp
-	bash scripts/restore-lima-template-aliases.sh $@.tmp
-	rm -f $@.tmp/README.md $@.tmp/experimental/fedora-rawhide.yaml
+	bash scripts/restore-lima-template-aliases.sh $@.tmp/lima $@.tmp/aliases.txt
+	rm -f $@.tmp/lima/README.md $@.tmp/lima/experimental/fedora-rawhide.yaml
 	touch $@.tmp
 	mv $@.tmp $@
 

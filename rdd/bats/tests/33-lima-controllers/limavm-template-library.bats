@@ -74,6 +74,26 @@ assert_embedded_template() { # <vm> <namespace>
     refute_line --regexp '^template:_'
 }
 
+@test "limavm templates lists the unversioned template names" {
+    # An earlier test added my-image.yaml to the library. It isn't a stock
+    # template, so only the running library offers it.
+    run_e -0 rdd limavm templates
+    assert_line "default"
+    assert_line "fedora"
+    assert_line "my-image"
+    refute_line --regexp '^_'
+    refute_line --regexp '^fedora-[0-9]+$'
+}
+
+@test "limavm templates --all lists the versioned names instead of the aliases" {
+    # An earlier test added my-image.yaml to the library.
+    run_e -0 rdd limavm templates --all
+    assert_line --regexp '^fedora-[0-9]+$'
+    assert_line "my-image"
+    refute_line "fedora"
+    refute_line "ubuntu-lts"
+}
+
 @test "a relative base resolves to a library ConfigMap in the template's namespace" {
     create_library_configmap "library-ns" "common" "common.yaml"
     rdd ctl create configmap "relative" --namespace "library-ns" --from-literal="template=base: common.yaml"

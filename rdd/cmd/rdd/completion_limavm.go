@@ -108,15 +108,28 @@ func completeLimaVMTemplates(cmd *cobra.Command, args []string, _ string) ([]str
 func libraryTemplateNames() []string {
 	var paths []string
 	list := &corev1.ConfigMapList{}
-	if listForCompletion(list, client.InNamespace(limavm.TemplateLibraryNamespace),
-		client.MatchingLabels{limavm.TemplateLibraryLabel: "true"}) {
-		for _, configMap := range list.Items {
-			paths = append(paths, configMap.Annotations[limavm.TemplatePathAnnotation])
-		}
+	if listForCompletion(list, templateLibraryListOptions...) {
+		paths = templateLibraryPaths(list)
 	} else {
 		paths = filePaths(limatemplates.FS())
 	}
 	return templateNames(paths)
+}
+
+// templateLibraryListOptions select the ConfigMaps of the template library.
+var templateLibraryListOptions = []client.ListOption{
+	client.InNamespace(limavm.TemplateLibraryNamespace),
+	client.MatchingLabels{limavm.TemplateLibraryLabel: "true"},
+}
+
+// templateLibraryPaths returns the template path of each library ConfigMap in
+// list.
+func templateLibraryPaths(list *corev1.ConfigMapList) []string {
+	var paths []string
+	for _, configMap := range list.Items {
+		paths = append(paths, configMap.Annotations[limavm.TemplatePathAnnotation])
+	}
+	return paths
 }
 
 // filePaths returns the paths of the files in fsys.
@@ -131,17 +144,23 @@ func filePaths(fsys fs.FS) []string {
 	return paths
 }
 
-// templateNames turns library paths into `template:` names. As in Lima's
-// templatestore.Templates, only ".yaml" files are templates, and the name is
-// the path without the extension. It leaves out the internal base templates,
-// whose names start with "_", as `limactl create --list-templates` does.
+// templateNames turns library paths into `template:` names.
 func templateNames(paths []string) []string {
 	var names []string
 	for _, p := range paths {
-		name, ok := strings.CutSuffix(p, ".yaml")
-		if ok && !strings.HasPrefix(name, "_") {
+		if name, ok := templateName(p); ok {
 			names = append(names, "template:"+name)
 		}
 	}
 	return names
+}
+
+// templateName returns the name of the template at the library path p, and
+// false when p isn't a template or is an internal base template. As in Lima's
+// templatestore.Templates, only ".yaml" files are templates, and the name is
+// the path without the extension. Like `limactl create --list-templates`, it
+// leaves out the internal base templates, whose names start with "_".
+func templateName(p string) (string, bool) {
+	name, ok := strings.CutSuffix(p, ".yaml")
+	return name, ok && !strings.HasPrefix(name, "_")
 }

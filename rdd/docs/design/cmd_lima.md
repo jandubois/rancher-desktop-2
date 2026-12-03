@@ -12,11 +12,19 @@ Create a new `LimaVM` instance `NAME` in `NAMESPACE` (or `default`) using `TEMPL
 
 The `create` command will treat `TEMPLATE` as a local filename if it isn't a valid ConfigMap name (a DNS-1123 subdomain), for example because it contains a `/` or an uppercase letter. So a file such as `ubuntu.yaml` in the current directory needs the path `./ubuntu.yaml`; otherwise the command takes `ubuntu.yaml` as the name of a ConfigMap. For a file, the `create` command will create a ConfigMap in `NAMESPACE` called `NAME`. It will store the file's content unchanged inside that ConfigMap and use it as the `spec.templateRef`. When rdd creates the `LimaVM`, it stores the template, with every reference embedded, in a separate `NAME-template` ConfigMap (see [LimaVM](api_lima.md#limavm)). If a ConfigMap called `NAME` already exists, then the `create` command will fail. If `LimaVM` creation succeeds, then ownership of this ConfigMap is transferred to the `LimaVM` resource, and it will be deleted when the `LimaVM` instance is deleted. But when the command fails, then any ConfigMap created from a file is deleted immediately.
 
-But if `TEMPLATE` starts with `template:`, such as `template:default`, the `create` command doesn't read a file. The ConfigMap called `NAME` then holds the single line `base: TEMPLATE`, and rdd resolves that name against Lima's stock templates in the `lima-templates` namespace when it creates the `LimaVM`. Ownership and cleanup of the ConfigMap work as for a file.
+But if `TEMPLATE` starts with `template:`, such as `template:default`, the `create` command doesn't read a file. The ConfigMap called `NAME` then holds the single line `base: TEMPLATE`, and rdd resolves that name against Lima's stock templates in the `lima-templates` namespace when it creates the `LimaVM`. `rdd limavm templates` lists the names. Ownership and cleanup of the ConfigMap work as for a file.
 
 - `--start` (default `false`): Set `spec.running=true` to start the VM immediately after creation.
 - `--wait` (default `true`): When used with `--start`, wait until the Running condition becomes True before returning.
 - `--timeout` (default `5m`): Maximum time to wait. A value of `0` waits indefinitely. Accepts Go duration strings (e.g., `30s`, `5m`). If the deadline expires, `rdd` exits with code 4.
+
+### `rdd limavm templates [--all]`
+
+List the names of the Lima templates, one per line and without the `template:` prefix. `rdd limavm create NAME template:NAME` accepts each of them. Like `limactl create --list-templates`, the list leaves out the internal base templates, whose names start with `_`.
+
+By default, the list leaves out the names that end in a version number, such as `fedora-45` and `ubuntu-24.04`. Most distributions also have a name without a version, such as `fedora`, which is an alias of one of the versioned templates. With `--all`, the list includes the versioned names and leaves out the aliases, because each alias is a copy of another template in the list.
+
+The names come from the template library in the `lima-templates` namespace, which holds Lima's stock templates and any library ConfigMaps that users added. The command doesn't start the control plane. While the control plane is stopped, it lists only the stock templates that rdd embeds, and says so on stderr.
 
 ### `rdd limavm start NAME`
 

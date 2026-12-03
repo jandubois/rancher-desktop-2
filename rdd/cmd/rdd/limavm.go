@@ -60,6 +60,7 @@ func newLimaVMCommand() *cobra.Command {
 		newLimaVMLogsCommand(),
 		newLimaVMShellCommand(),
 		newLimaVMEditCommand(),
+		newLimaVMTemplatesCommand(),
 	)
 	return command
 }
@@ -174,7 +175,7 @@ func newLimaVMCreateCommand() *cobra.Command {
 		Long: `Create a new LimaVM resource with the specified template.
 
 TEMPLATE can be one of:
-- A Lima template name with the "template:" prefix, such as template:default - creates a ConfigMap with the VM name whose template is "base: TEMPLATE"
+- A Lima template name with the "template:" prefix, such as template:default - creates a ConfigMap with the VM name whose template is "base: TEMPLATE"; "rdd limavm templates" lists the names
 - A ConfigMap name (if it's a valid Kubernetes DNS-1123 subdomain) in the namespace specified by --namespace
 - A file path (if it's not a valid ConfigMap name) - creates a ConfigMap with the VM name`,
 		Args:              cobra.ExactArgs(2),

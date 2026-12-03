@@ -11,16 +11,22 @@
 # target. The content always comes from the copy, and go.sum verifies the copy.
 # The commit only supplies the link names and targets.
 #
-# Usage: restore-lima-template-aliases.sh TEMPLATES_COPY_DIR
+# It also writes ALIAS_FILE, one line per restored link. Each line holds the
+# link's path and its final target's path, separated by a tab, both relative
+# to the templates directory. rdd reads the file to tell each alias from its
+# target.
+#
+# Usage: restore-lima-template-aliases.sh TEMPLATES_COPY_DIR ALIAS_FILE
 # Run it from the directory holding go.mod.
 
 set -o errexit -o nounset -o pipefail
 
-if [[ $# -ne 1 ]]; then
-    echo "Usage: $0 TEMPLATES_COPY_DIR" >&2
+if [[ $# -ne 2 ]]; then
+    echo "Usage: $0 TEMPLATES_COPY_DIR ALIAS_FILE" >&2
     exit 1
 fi
 copy=$1
+alias_file=$2
 lima=github.com/lima-vm/lima/v2
 
 die() {
@@ -98,6 +104,8 @@ resolve() {
     die "too many levels of symlinks at $1"
 }
 
+: >"${alias_file}"
+
 # Each link's own path must be under templates/ and must not exist in the copy
 # yet. The module zip drops every symlink, so a link from the module's own
 # commit is never at a path that the copy already holds.
@@ -111,4 +119,5 @@ while IFS= read -r link; do
     [[ ${final} == templates/* ]] || die "${link} points outside templates/: ${final}"
     [[ -f "${copy}/${final#templates/}" ]] || die "${link} points to ${final}, which is not in ${copy}"
     cp "${copy}/${final#templates/}" "${copy}/${alias#templates/}"
+    printf '%s\t%s\n' "${alias#templates/}" "${final#templates/}" >>"${alias_file}"
 done <<<"${links}"
