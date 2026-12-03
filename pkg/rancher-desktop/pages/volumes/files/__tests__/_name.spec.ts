@@ -3,8 +3,10 @@
 // SPDX-FileCopyrightText: The Rancher Desktop Authors
 
 import { jest } from '@jest/globals';
-import { shallowMount } from '@vue/test-utils';
+import { flushPromises, shallowMount } from '@vue/test-utils';
 import { nextTick } from 'vue';
+import { createMemoryHistory, createRouter } from 'vue-router';
+import { createStore } from 'vuex';
 
 import mockModules from '@pkg/utils/testUtils/mockModules';
 import { switchableT, t } from '@pkg/utils/testUtils/translations';
@@ -29,9 +31,10 @@ describe('volume files', () => {
     return shallowMount(VolumeFiles, {
       global: {
         mocks: {
-          $route: { params: { name }, query: {} },
-          $store: { dispatch: jest.fn() },
-          t:      translate,
+          $route:  { params: { name }, query: {} },
+          $router: { currentRoute: { value: { path: `/volumes/files/${ name }` } }, replace: jest.fn() },
+          $store:  { state: { 'container-engine': { volumes: [] } }, dispatch: jest.fn(() => Promise.resolve()) },
+          t:       translate,
         },
         stubs: { Banner: { template: '<div class="banner"><slot /></div>' } },
       },
@@ -64,6 +67,68 @@ describe('volume files', () => {
     expect(wrapper.getComponent(viewTableStub).props('headers'))
       .toContainEqual(expect.objectContaining({ label: tt('volumes.files.table.header.modified') }));
     wrapper.unmount();
+  });
+});
+
+describe('volume files for a deleted volume', () => {
+  const volume = (name: string) => ({ status: { name } });
+
+  /** Mount the page for the volume "data" */
+  async function mountPage({ listed = true, loaded = undefined as ReturnType<typeof volume>[] | undefined } = {}) {
+    const store = createStore({
+      state:   { 'container-engine': { volumes: listed ? [volume('data')] : [] } },
+      actions: {
+        'container-engine/watchResources':   () => Promise.resolve(),
+        'container-engine/unwatchResources': () => Promise.resolve(),
+        // Like the real watch, replace the list in the store with the loaded one.
+        'container-engine/waitForResources': ({ state }) => {
+          state['container-engine'].volumes = loaded ?? state['container-engine'].volumes;
+
+          return Promise.resolve();
+        },
+        'page/setHeader': () => {},
+      },
+    });
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes:  [
+        { path: '/volumes/files/:name', component: VolumeFiles, name: 'volumes-files-name' },
+        { path: '/Volumes', component: { template: '<div />' } },
+      ],
+    });
+
+    await router.push('/volumes/files/data');
+    const wrapper = shallowMount(VolumeFiles, { global: { plugins: [store, router], mocks: { t } } });
+
+    await flushPromises();
+
+    return { wrapper, router, store };
+  }
+
+  it('opens the Volumes list when the volume is missing', async() => {
+    const { router } = await mountPage({ listed: false });
+
+    expect(router.currentRoute.value.path).toBe('/Volumes');
+  });
+
+  it('stays when the volume is listed', async() => {
+    const { router } = await mountPage({ loaded: [volume('data')] });
+
+    expect(router.currentRoute.value.name).toBe('volumes-files-name');
+  });
+
+  it('ignores a stale list that still has the volume', async() => {
+    const { router } = await mountPage({ loaded: [] });
+
+    expect(router.currentRoute.value.path).toBe('/Volumes');
+  });
+
+  it('stays when the volume is deleted while the page is open', async() => {
+    const { router, store } = await mountPage();
+
+    store.state['container-engine'].volumes = [];
+    await flushPromises();
+    expect(router.currentRoute.value.name).toBe('volumes-files-name');
   });
 });
 

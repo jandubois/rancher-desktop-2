@@ -21,6 +21,7 @@
       <rd-tabbed
         :key="containerId"
         :flat="true"
+        @changed="onTabChanged"
       >
         <!--
           Tab components are used only to register headers and emit @active events; their slots
@@ -140,7 +141,7 @@
             :is-running="isRunning"
           />
           <banner
-            v-if="activeTab === 'tab-shell' && currentContainer && !isRunning"
+            v-if="activeTab === 'tab-shell' && listLoaded && currentContainer && !isRunning"
             data-testid="shell-not-running"
           >
             <span class="shell-notice-message">{{ t('terminalSession.notice.notRunning', { name: containerName }) }}</span>
@@ -154,7 +155,7 @@
             </button>
           </banner>
           <banner
-            v-if="activeTab === 'tab-shell' && isRunning && shellTarget && shellActivatedFor !== shellTarget"
+            v-if="activeTab === 'tab-shell' && listLoaded && isRunning && shellTarget && shellActivatedFor !== shellTarget"
             data-testid="shell-no-session"
           >
             <span class="shell-notice-message">{{ t('terminalSession.notice.noSession', { name: containerName }) }}</span>
@@ -203,6 +204,8 @@ import Tab from '@pkg/components/Tabbed/Tab.vue';
 import TerminalSession from '@pkg/components/TerminalSession.vue';
 import { containerGroupLabel, containerProjectGroup, isListedContainer } from '@pkg/utils/containerList';
 import { isSwitcherOpen, selectedIds, type ResourceSwitcherItem } from '@pkg/utils/resourceSwitcher';
+import { watchDetailsResource } from '@pkg/utils/sectionPages';
+import { takeShellRequest } from '@pkg/utils/shellRequest';
 
 import type { IoRancherdesktopContainersV1alpha1Container as Container } from '@rdd-client';
 
@@ -221,9 +224,10 @@ const searchInput = ref<HTMLInputElement | null>(null);
 const searchTerm = ref('');
 const activeTab = ref<'tab-info' | 'tab-stats' | 'tab-logs' | 'tab-shell'>('tab-info');
 // The terminal mounts only for this shell target. It is set when the user
-// opens the Shell tab, clicks Start or "Open a shell" on it, or switches to a
-// container that already has a shell session. A switch to a container
-// without a shell session clears it.
+// opens the page with the list's Shell action, clicks the Shell tab, clicks
+// Start or "Open a shell" on it, or arrives at or switches to a container that
+// already has a shell session. A switch to a container without a shell
+// session clears it.
 const shellActivatedFor = ref('');
 // The pending start or unpause request: the shell target of its container,
 // the action, and that container's last action when the request went out.
@@ -325,6 +329,19 @@ const switcherItems = computed<ResourceSwitcherItem[]>(() => {
     }));
 });
 
+// The user can ask for a shell in a container before this page's watch has
+// loaded the containers, with the list's Shell action or a click on the Shell
+// tab. This holds that container.
+let shellAskedFor = takeShellRequest(containerId.value) ? containerId.value : '';
+
+const containersWatch = watchDetailsResource(store, router, {
+  module:    'container-engine',
+  resource:  'containers',
+  isMissing: () => !currentContainer.value,
+  onError:   error => store.commit('container-engine/SET_ERROR', { source: 'containers', error }),
+});
+const listLoaded = containersWatch.loaded;
+
 const errorMessage = computed(() => {
   if (['containers', 'namespaces'].includes(error.value?.source || '')) {
     return String(error.value?.error?.message ?? error.value?.error ?? error.value);
@@ -348,28 +365,57 @@ const openShell = () => {
   nextTick(() => containerShell.value?.focus());
 };
 
-// Opening the Shell tab, by a click or by loading the page with #tab-shell,
-// opens a shell. A container switch remounts rd-tabbed, and its Shell tab then
+// A click on the Shell tab opens a shell. Loading the page with #tab-shell
+// selects the tab too, but that happens before this page's watch has loaded
+// the containers. Until then, this watcher ignores a selection of the Shell
+// tab, whether it comes from the hash or from a click. onTabChanged records
+// such a click, and the listLoaded watcher below then decides whether to
+// open a shell. A container switch remounts rd-tabbed, and its Shell tab then
 // sets activeTab to 'tab-shell' again. The value doesn't change, so this
 // watcher doesn't run on a switch.
 watch(activeTab, (tab) => {
-  if (tab === 'tab-shell' && shellTarget.value) {
+  if (tab === 'tab-shell' && shellTarget.value && listLoaded.value) {
+    openShell();
+  }
+});
+
+// rd-tabbed selects the tab named in the route's hash when it mounts. When the
+// user selects a tab, rd-tabbed sends `changed` before the route's hash
+// updates. So a selection of the Shell tab while the hash doesn't name it
+// comes from the user. If that happens before the list loads, the user has
+// asked for a shell in the current container.
+const onTabChanged = ({ selectedName }: { selectedName: string }) => {
+  if (selectedName === 'tab-shell' && route.hash !== '#tab-shell' && !listLoaded.value) {
+    shellAskedFor = containerId.value;
+  }
+};
+
+// Once this page's watch has loaded the containers, the Shell tab opens a
+// shell if the user asked for one in the current container. Otherwise, as
+// after a switch, it attaches only to an open shell session.
+watch(listLoaded, (loaded) => {
+  const sessionOpen = !!currentContainer.value?.status?.shellSessionOpen;
+
+  if (loaded && activeTab.value === 'tab-shell' && shellTarget.value && (shellAskedFor === shellTarget.value || sessionOpen)) {
     openShell();
   }
 });
 
 // Clicking through containers in the switcher must not leave a shell in each
 // of them. So a switch opens the terminal only when rdd already holds a shell
-// session for the new container. When the container list first loads, the
-// target goes from empty to set. That isn't a switch, and the user opened the
-// Shell tab for this container, so it gets a shell. A switch to a container
-// without a shell session clears shellActivatedFor. If it still named the
-// earlier container, a switch back would mount the terminal for that
-// container again, and mounting starts a new shell when the old one has ended.
+// session for the new container. A switch to a container without a shell
+// session clears shellActivatedFor. If it still named the earlier container,
+// a switch back would mount the terminal for that container again, and
+// mounting starts a new shell when the old one has ended. Until this page's
+// watch has loaded the containers, the listLoaded watcher above decides
+// instead.
 watch(shellTarget, (target, previous) => {
   const sessionOpen = !!currentContainer.value?.status?.shellSessionOpen;
 
-  if (activeTab.value === 'tab-shell' && target && (!previous || sessionOpen)) {
+  if (!listLoaded.value) {
+    return;
+  }
+  if (activeTab.value === 'tab-shell' && target && previous && sessionOpen) {
     openShell();
   } else if (previous && !sessionOpen) {
     shellActivatedFor.value = '';
@@ -460,16 +506,13 @@ const clearError = () => {
 // Event handlers
 // Lifecycle hooks
 onMounted(() => {
-  store.dispatch('container-engine/watchResources', ['containers']).catch(err =>
-    store.commit('container-engine/SET_ERROR', { source: 'containers', error: err }));
   window.addEventListener('keydown', handleGlobalKeydown);
 });
 
 onBeforeUnmount(() => {
   store.dispatch('page/setAction', { action: '' });
   store.dispatch('page/setLeading', { leading: '' });
-  store.dispatch('container-engine/unwatchResources', ['containers']).catch(err =>
-    console.error(err));
+  containersWatch.stop();
 
   window.removeEventListener('keydown', handleGlobalKeydown);
 });

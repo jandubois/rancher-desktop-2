@@ -87,6 +87,7 @@ import { showDeleteConfirmation } from '@pkg/utils/deleteConfirmation';
 import { LimaVMStatus, isAppOwned, limaVMStatus } from '@pkg/utils/limaVMStatus';
 import parseQuantity from '@pkg/utils/parseQuantity';
 import { switcherQuery } from '@pkg/utils/resourceSwitcher';
+import { requestShell } from '@pkg/utils/shellRequest';
 import { formatSi } from '@pkg/utils/units';
 
 import type { IoRancherdesktopLimaV1alpha1LimaVM as LimaVM } from '@rdd-client';
@@ -284,6 +285,7 @@ export default defineComponent({
       const selected: RowItem[] = (this.$refs.virtualMachinesTable as any)?.selectedRows ?? [];
       const query = switcherQuery(selected.map(row => `${ row.metadata.namespace }/${ row.metadata.name }`), `${ namespace }/${ name }`);
 
+      requestShell(`${ namespace }/${ name }`);
       this.$router.push({ name: 'virtual-machine-shell', params: { namespace, name }, query });
     },
     /**

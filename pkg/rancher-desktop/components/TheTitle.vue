@@ -2,6 +2,8 @@
 import { defineComponent, markRaw } from 'vue';
 import { mapState } from 'vuex';
 
+import { isInSection, sectionOf } from '@pkg/utils/sectionPages';
+
 const componentCache: Record<string, any> = {};
 
 async function loadComponent(componentName: string) {
@@ -61,8 +63,19 @@ export default defineComponent({
     },
   },
   methods: {
+    // A nav link can open a remembered details page straight from another
+    // section, and Back would then return to that other section. So when the
+    // previous page is in another section, or there is no previous page, Back
+    // opens this section's list instead.
     routeBack() {
-      this.$router.back();
+      const section = sectionOf(this.$route.path);
+      const previous = this.$router.options.history.state.back;
+
+      if (!section || (typeof previous === 'string' && isInSection(previous, section))) {
+        this.$router.back();
+      } else {
+        this.$router.push(section);
+      }
     },
   },
 });

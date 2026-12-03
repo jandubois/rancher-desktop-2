@@ -8,6 +8,7 @@ import { reactive } from 'vue';
 import { createMemoryHistory, createRouter } from 'vue-router';
 import { createStore } from 'vuex';
 
+import { requestShell } from '@pkg/utils/shellRequest';
 import mockModules from '@pkg/utils/testUtils/mockModules';
 import { t } from '@pkg/utils/testUtils/translations';
 
@@ -40,9 +41,10 @@ function container(name: string, status: string) {
 
 async function mountPage(status: string, {
   hash = '#tab-shell', query = '', others = [] as TestContainer[], requestError = undefined as Error | undefined,
+  listed = true, loaded = undefined as TestContainer[] | undefined, shellAction = false, listArrives = Promise.resolve(),
 } = {}) {
   const current = container('web', status);
-  const containers = [current, ...others];
+  const containers = listed ? [current, ...others] : others;
   const requestAction = jest.fn((_payload: unknown) => Promise.resolve());
   const store = createStore({
     state:     { 'container-engine': { containers, error: undefined } },
@@ -53,13 +55,18 @@ async function mountPage(status: string, {
     },
     getters: {
       'i18n/t':                               () => t,
-      'container-engine/containerById':       () => (id: string) => containers.find(c => c.metadata.name === id),
+      'container-engine/containerById':       state => (id: string) => state['container-engine'].containers.find((c: TestContainer) => c.metadata.name === id),
       'container-engine/supportsNamespaces':  () => true,
       'container-engine/currentNamespace':    () => 'default',
     },
     actions: {
       'container-engine/watchResources':         () => Promise.resolve(),
       'container-engine/unwatchResources':       () => Promise.resolve(),
+      // Like the real watch, replace the list in the store with the loaded one.
+      'container-engine/waitForResources':       async({ state }) => {
+        await listArrives;
+        state['container-engine'].containers = loaded ?? state['container-engine'].containers;
+      },
       // Like the real action, report a failed request through the store and resolve.
       'container-engine/containerRequestAction': ({ commit }, payload) => {
         if (requestError) {
@@ -75,9 +82,15 @@ async function mountPage(status: string, {
   });
   const router = createRouter({
     history: createMemoryHistory(),
-    routes:  [{ path: '/containers/info/:id', component: ContainerInfo, name: 'container-info' }],
+    routes:  [
+      { path: '/containers/info/:id', component: ContainerInfo, name: 'container-info' },
+      { path: '/Containers', component: componentStub },
+    ],
   });
 
+  if (shellAction) {
+    requestShell(current.metadata.name);
+  }
   await router.push(`/containers/info/${ current.metadata.name }${ query }${ hash }`);
   const wrapper = mount(ContainerInfo, {
     global: {
@@ -91,7 +104,7 @@ async function mountPage(status: string, {
   await flushPromises();
 
   return {
-    wrapper, requestAction, current, router,
+    wrapper, requestAction, current, router, store,
   };
 }
 
@@ -172,8 +185,9 @@ describe('ContainerInfo Shell tab', () => {
   });
 
   it('replaces the terminal with the notice when the container stops', async() => {
-    const { wrapper, current } = await mountPage('running');
+    const { wrapper, current } = await mountPage('running', { shellAction: true });
 
+    expect(wrapper.findComponent({ name: 'TerminalSession' }).exists()).toBe(true);
     current.status.status = 'exited';
     await flushPromises();
     expect(wrapper.findComponent({ name: 'TerminalSession' }).exists()).toBe(false);
@@ -214,7 +228,7 @@ describe('ContainerInfo Shell tab', () => {
   });
 
   it('doesn\'t open a shell on a switch back to the first container once its shell has ended', async() => {
-    const { wrapper, router } = await mountPage('running', { others: [container('db', 'running')] });
+    const { wrapper, router } = await mountPage('running', { others: [container('db', 'running')], shellAction: true });
 
     await switchTo(router, 'db-id');
     await switchTo(router, 'web-id');
@@ -243,10 +257,63 @@ describe('ContainerInfo Shell tab', () => {
     expect(wrapper.findComponent({ name: 'TerminalSession' }).props('target')).toBe('db-id');
   });
 
-  it('mounts the terminal for a running container', async() => {
-    const { wrapper } = await mountPage('running');
+  it('opens a shell for the list\'s Shell action', async() => {
+    const { wrapper } = await mountPage('running', { shellAction: true });
 
     expect(wrapper.find('[data-testid="shell-not-running"]').exists()).toBe(false);
+    expect(wrapper.findComponent({ name: 'TerminalSession' }).props('target')).toBe('web-id');
+  });
+
+  it('opens a shell for a click on the Shell tab before the list arrives', async() => {
+    const list = Promise.withResolvers<void>();
+    const { wrapper } = await mountPage('running', { hash: '#tab-logs', listArrives: list.promise });
+
+    await wrapper.findAll('li.tab').find(tab => tab.text() === t('containerInfo.shell'))!.get('a').trigger('click');
+    list.resolve();
+    await flushPromises();
+    expect(wrapper.findComponent({ name: 'TerminalSession' }).props('target')).toBe('web-id');
+  });
+});
+
+describe('ContainerInfo restored on its Shell tab', () => {
+  it('offers to open a shell when the container has no shell session', async() => {
+    const { wrapper } = await mountPage('running');
+
+    expect(wrapper.find('[data-testid="shell-no-session"]').exists()).toBe(true);
+    expect(wrapper.findComponent({ name: 'TerminalSession' }).exists()).toBe(false);
+  });
+
+  it('attaches to an open shell session', async() => {
+    const web = container('web', 'running');
+
+    web.status.shellSessionOpen = true;
+    const { wrapper } = await mountPage('running', { loaded: [web] });
+
+    expect(wrapper.findComponent({ name: 'TerminalSession' }).props('target')).toBe('web-id');
+  });
+
+  it('doesn\'t open the requested shell in a container the user switched to before the list arrived', async() => {
+    const list = Promise.withResolvers<void>();
+    const { wrapper, router } = await mountPage('running', {
+      others: [container('db', 'running')], shellAction: true, listArrives: list.promise,
+    });
+
+    await switchTo(router, 'db-id');
+    list.resolve();
+    await flushPromises();
+    expect(wrapper.findComponent({ name: 'TerminalSession' }).exists()).toBe(false);
+    expect(wrapper.find('[data-testid="shell-no-session"]').exists()).toBe(true);
+  });
+
+  it('doesn\'t mount the terminal until its own list arrives', async() => {
+    const list = Promise.withResolvers<void>();
+    const { wrapper, current } = await mountPage('running', { shellAction: true, listArrives: list.promise });
+
+    current.status.shellSessionOpen = true;
+    await flushPromises();
+    expect(wrapper.findComponent({ name: 'TerminalSession' }).exists()).toBe(false);
+    list.resolve();
+    await flushPromises();
     expect(wrapper.findComponent({ name: 'TerminalSession' }).props('target')).toBe('web-id');
   });
 });
@@ -294,5 +361,33 @@ describe('ContainerInfo switcher list', () => {
     await flushPromises();
     expect(replace).toHaveBeenCalled();
     expect(router.currentRoute.value.fullPath).toBe(`/containers/info/db-id${ query }#tab-logs`);
+  });
+});
+
+describe('ContainerInfo for a deleted container', () => {
+  it('opens the Containers list when the container is missing', async() => {
+    const { router } = await mountPage('running', { listed: false });
+
+    expect(router.currentRoute.value.path).toBe('/Containers');
+  });
+
+  it('stays when the container is listed', async() => {
+    const { router } = await mountPage('running', { loaded: [container('web', 'running')] });
+
+    expect(router.currentRoute.value.name).toBe('container-info');
+  });
+
+  it('ignores a stale list that still has the container', async() => {
+    const { router } = await mountPage('running', { loaded: [] });
+
+    expect(router.currentRoute.value.path).toBe('/Containers');
+  });
+
+  it('stays when the container is deleted while the page is open', async() => {
+    const { router, store } = await mountPage('running');
+
+    store.state['container-engine'].containers = [];
+    await flushPromises();
+    expect(router.currentRoute.value.name).toBe('container-info');
   });
 });

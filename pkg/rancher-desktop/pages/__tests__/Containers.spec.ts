@@ -5,6 +5,7 @@ import relativeTime from 'dayjs/plugin/relativeTime';
 import { createStore } from 'vuex';
 
 import * as actionMenu from '@pkg/store/action-menu';
+import { takeShellRequest } from '@pkg/utils/shellRequest';
 import { fieldsFor } from '@pkg/utils/table-views/fields';
 import { applyQueryExpression } from '@pkg/utils/table-views/filter-rows';
 import { parseQueryExpression } from '@pkg/utils/table-views/query';
@@ -302,6 +303,7 @@ describe('Containers methods', () => {
 
         await (await shellButtons(push)).attached.trigger('click');
         expect(push).toHaveBeenCalledWith({ path: '/containers/info/attached-id', query: {}, hash: '#tab-shell' });
+        expect(takeShellRequest('attached-id')).toBe(true);
       });
     });
 

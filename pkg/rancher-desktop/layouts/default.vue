@@ -39,6 +39,7 @@ import TheTitle from '@pkg/components/TheTitle.vue';
 import { mapTypedActions, mapTypedGetters, mapTypedState } from '@pkg/entry/store';
 import initExtensions from '@pkg/preload/extensions';
 import { ipcRenderer } from '@pkg/utils/ipcRenderer';
+import { sectionLink, sectionOf, trackSectionPages } from '@pkg/utils/sectionPages';
 import { mainRoutes } from '@pkg/window/constants';
 
 export default {
@@ -105,6 +106,8 @@ export default {
 
     ipcRenderer.send('backend-state-check');
 
+    this.stopTrackingSectionPages = trackSectionPages(this.$router);
+
     this.watchResources(['apps', 'rancherManagers']).then(() => {
       return this.ensureAppStarted();
     }).catch(error => {
@@ -141,6 +144,7 @@ export default {
   },
 
   beforeUnmount() {
+    this.stopTrackingSectionPages?.();
     ipcRenderer.off('extensions/getContentArea');
     ipcRenderer.removeAllListeners('backend-locked');
     ipcRenderer.removeAllListeners('backend-unlocked');
@@ -165,17 +169,23 @@ export default {
     goToRoute(args) {
       const { path, direction } = args;
 
+      const current = this.$route.path;
+
       if (path) {
-        this.$router.push({ path });
+        this.$router.push(sectionLink(path, current));
 
         return;
       }
 
       if (direction) {
         const dir = (direction === 'forward' ? 1 : -1);
-        const idx = (this.paths.length + this.paths.indexOf(this.$router.currentRoute.path) + dir) % this.paths.length;
+        const section = sectionOf(current);
+        // From a page outside the sections, forward goes to the first section and back to the last.
+        const idx = section
+          ? (this.paths.length + this.paths.indexOf(section) + dir) % this.paths.length
+          : (dir > 0 ? 0 : this.paths.length - 1);
 
-        this.$router.push({ path: this.paths[idx] });
+        this.$router.push(sectionLink(this.paths[idx], current));
       }
     },
     showCreatingSnapshotDialog(action) {

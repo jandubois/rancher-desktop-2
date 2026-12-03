@@ -105,6 +105,7 @@ import { ContainerEngine } from '@pkg/config/settings';
 import { mapTypedState } from '@pkg/entry/store';
 import { ipcRenderer } from '@pkg/utils/ipcRenderer';
 import Latch from '@pkg/utils/latch';
+import { watchDetailsResource } from '@pkg/utils/sectionPages';
 
 interface fileEntry {
   name:        string;
@@ -135,14 +136,16 @@ export default defineComponent({
     const queryPath = this.$route.query.path || this.$route.query.initialPath;
 
     return {
-      ddClient:        null as typeof window.ddClient | null,
-      isLoading:       true,
-      error:           null as errorMessage | null,
-      volumeExists:    false,
-      currentPath:     Array.isArray(queryPath) ? queryPath.join('/') : queryPath || '/',
-      files:           [] as fileEntry[],
-      refreshInterval: null as ReturnType<typeof setInterval> | null,
-      process:         undefined as ExecProcess | undefined,
+      ddClient:         null as typeof window.ddClient | null,
+      isLoading:        true,
+      error:            null as errorMessage | null,
+      volumeExists:     false,
+      currentPath:      Array.isArray(queryPath) ? queryPath.join('/') : queryPath || '/',
+      files:            [] as fileEntry[],
+      refreshInterval:  null as ReturnType<typeof setInterval> | null,
+      process:          undefined as ExecProcess | undefined,
+      /** Stops the volumes watch, if the page started one */
+      stopVolumesWatch: undefined as (() => void) | undefined,
     };
   },
   computed: {
@@ -228,6 +231,13 @@ export default defineComponent({
       description: this.volumeName,
     });
 
+    this.stopVolumesWatch = watchDetailsResource(this.$store, this.$router, {
+      module:    'container-engine',
+      resource:  'volumes',
+      isMissing: () => !this.$store.state['container-engine'].volumes?.some((volume: { status?: { name?: string } }) => volume.status?.name === this.volumeName),
+      onError:   (error: unknown) => console.error(error),
+    }).stop;
+
     ipcRenderer.on('settings-read', this.onSettingsRead);
     ipcRenderer.send('settings-read');
 
@@ -238,6 +248,7 @@ export default defineComponent({
     }, 30000);
   },
   beforeUnmount() {
+    this.stopVolumesWatch?.();
     ipcRenderer.removeListener('settings-read', this.onSettingsRead);
     if (this.refreshInterval) {
       clearInterval(this.refreshInterval);

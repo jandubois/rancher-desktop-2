@@ -6,6 +6,7 @@ import { jest } from '@jest/globals';
 import { flushPromises, mount } from '@vue/test-utils';
 
 import { limaVMStatus } from '@pkg/utils/limaVMStatus';
+import { takeShellRequest } from '@pkg/utils/shellRequest';
 import { fieldsFor } from '@pkg/utils/table-views/fields';
 import { applyQueryExpression } from '@pkg/utils/table-views/filter-rows';
 import { parseQueryExpression } from '@pkg/utils/table-views/query';
@@ -125,6 +126,7 @@ describe('VirtualMachines', () => {
 
       await shellButtons(push).attached.trigger('click');
       expect(push).toHaveBeenCalledWith({ name: 'virtual-machine-shell', params: { namespace: 'a', name: 'attached' }, query: {} });
+      expect(takeShellRequest('a/attached')).toBe(true);
     });
 
     it('opens the switcher on the selected VMs and the opened one', async() => {

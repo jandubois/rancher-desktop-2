@@ -8,6 +8,7 @@ import { reactive } from 'vue';
 import { createMemoryHistory, createRouter } from 'vue-router';
 import { createStore } from 'vuex';
 
+import { requestShell } from '@pkg/utils/shellRequest';
 import mockModules from '@pkg/utils/testUtils/mockModules';
 import { t } from '@pkg/utils/testUtils/translations';
 
@@ -50,8 +51,11 @@ function vmIn(namespace: string, name: string, state: 'Running' | 'Starting' | '
   return vm;
 }
 
-async function mountPage(current: TestVM, { others = [] as TestVM[], query = '' } = {}) {
-  const limaVMs = [current, ...others];
+async function mountPage(current: TestVM, {
+  others = [] as TestVM[], query = '', listed = true, loaded = undefined as TestVM[] | undefined,
+  shellAction = false, listArrives = Promise.resolve(),
+} = {}) {
+  const limaVMs = listed ? [current, ...others] : others;
   const setRunning = jest.fn((_payload: unknown) => Promise.resolve());
   const setHeader = jest.fn((_payload: unknown) => {});
   const setLeading = jest.fn((_payload: unknown) => {});
@@ -62,6 +66,11 @@ async function mountPage(current: TestVM, { others = [] as TestVM[], query = '' 
     actions:   {
       'rdd/watchResources':   () => Promise.resolve(),
       'rdd/unwatchResources': () => Promise.resolve(),
+      // Like the real watch, replace the list in the store with the loaded one.
+      'rdd/waitForResources': async({ state }) => {
+        await listArrives;
+        state.rdd.limaVMs = loaded ?? state.rdd.limaVMs;
+      },
       'rdd/limaVMSetRunning': (_, payload) => setRunning(payload),
       'page/setHeader':       (_, payload) => setHeader(payload),
       'page/setAction':       () => {},
@@ -70,9 +79,15 @@ async function mountPage(current: TestVM, { others = [] as TestVM[], query = '' 
   });
   const router = createRouter({
     history: createMemoryHistory(),
-    routes:  [{ path: '/VirtualMachines/shell/:namespace/:name', component: VirtualMachineShell, name: 'virtual-machine-shell' }],
+    routes:  [
+      { path: '/VirtualMachines/shell/:namespace/:name', component: VirtualMachineShell, name: 'virtual-machine-shell' },
+      { path: '/VirtualMachines', component: { template: '<div />' } },
+    ],
   });
 
+  if (shellAction) {
+    requestShell(`${ current.metadata.namespace }/${ current.metadata.name }`);
+  }
   await router.push(`/VirtualMachines/shell/${ current.metadata.namespace }/${ current.metadata.name }${ query }#here`);
   const wrapper = mount(VirtualMachineShell, {
     global: {
@@ -86,7 +101,7 @@ async function mountPage(current: TestVM, { others = [] as TestVM[], query = '' 
   await flushPromises();
 
   return {
-    wrapper, router, setRunning, setHeader, setLeading,
+    wrapper, router, store, setRunning, setHeader, setLeading,
   };
 }
 
@@ -111,8 +126,8 @@ describe('VirtualMachineShell', () => {
     expect(setLeading).toHaveBeenCalledWith({ leading: '' });
   });
 
-  it('opens a shell in the route\'s VM', async() => {
-    const { wrapper } = await mountPage(vmIn('a', 'web', 'Running'));
+  it('opens a shell for the list\'s Shell action', async() => {
+    const { wrapper } = await mountPage(vmIn('a', 'web', 'Running'), { shellAction: true });
 
     expect(terminalTarget(wrapper)).toBe('a/web');
     expect(wrapper.find('[data-testid="shell-no-session"]').exists()).toBe(false);
@@ -184,9 +199,25 @@ describe('VirtualMachineShell', () => {
       expect(terminalTarget(wrapper)).toBe('a/db');
     });
 
-    it('doesn\'t open a shell on a switch back to the first VM once its shell has ended', async() => {
-      const { wrapper } = await mountPage(vmIn('a', 'web', 'Running'), { others: [vmIn('a', 'db', 'Running')], query: '?switcher=open' });
+    it('doesn\'t open the requested shell in a VM the user switched to before the list arrived', async() => {
+      const list = Promise.withResolvers<void>();
+      const { wrapper } = await mountPage(vmIn('a', 'web', 'Running'), {
+        others: [vmIn('a', 'db', 'Running')], query: '?switcher=open', shellAction: true, listArrives: list.promise,
+      });
 
+      await switchTo(wrapper, 'db');
+      list.resolve();
+      await flushPromises();
+      expect(terminalTarget(wrapper)).toBeUndefined();
+      expect(wrapper.find('[data-testid="shell-no-session"]').exists()).toBe(true);
+    });
+
+    it('doesn\'t open a shell on a switch back to the first VM once its shell has ended', async() => {
+      const { wrapper } = await mountPage(vmIn('a', 'web', 'Running'), {
+        others: [vmIn('a', 'db', 'Running')], query: '?switcher=open', shellAction: true,
+      });
+
+      expect(terminalTarget(wrapper)).toBe('a/web');
       await switchTo(wrapper, 'db');
       await switchTo(wrapper, 'web');
       expect(terminalTarget(wrapper)).toBeUndefined();
@@ -241,8 +272,9 @@ describe('VirtualMachineShell', () => {
 
     it('replaces the terminal with the notice while the VM is stopped, and opens a shell once it runs again', async() => {
       const vm = vmIn('a', 'web', 'Running');
-      const { wrapper } = await mountPage(vm);
+      const { wrapper } = await mountPage(vm, { shellAction: true });
 
+      expect(terminalTarget(wrapper)).toBe('a/web');
       setState(vm, 'Stopped');
       await flushPromises();
       expect(terminalTarget(wrapper)).toBeUndefined();
@@ -252,5 +284,64 @@ describe('VirtualMachineShell', () => {
       expect(terminalTarget(wrapper)).toBe('a/web');
       expect(wrapper.find('[data-testid="shell-not-running"]').exists()).toBe(false);
     });
+  });
+});
+
+describe('VirtualMachineShell restored', () => {
+  it('offers to open a shell when the VM has no shell session', async() => {
+    const { wrapper } = await mountPage(vmIn('a', 'web', 'Running'));
+
+    expect(wrapper.find('[data-testid="shell-no-session"]').exists()).toBe(true);
+    expect(terminalTarget(wrapper)).toBeUndefined();
+  });
+
+  it('attaches to an open shell session', async() => {
+    const web = vmIn('a', 'web', 'Running');
+
+    web.status.shellSessionOpen = true;
+    const { wrapper } = await mountPage(vmIn('a', 'web', 'Running'), { loaded: [web] });
+
+    expect(terminalTarget(wrapper)).toBe('a/web');
+  });
+
+  it('doesn\'t mount the terminal until its own list arrives', async() => {
+    const list = Promise.withResolvers<void>();
+    const vm = vmIn('a', 'web', 'Running');
+
+    vm.status.shellSessionOpen = true;
+    const { wrapper } = await mountPage(vm, { shellAction: true, listArrives: list.promise });
+
+    expect(terminalTarget(wrapper)).toBeUndefined();
+    list.resolve();
+    await flushPromises();
+    expect(terminalTarget(wrapper)).toBe('a/web');
+  });
+});
+
+describe('VirtualMachineShell for a deleted VM', () => {
+  it('opens the Virtual Machines list when the VM is missing', async() => {
+    const { router } = await mountPage(vmIn('a', 'web', 'Running'), { listed: false });
+
+    expect(router.currentRoute.value.path).toBe('/VirtualMachines');
+  });
+
+  it('stays when the VM is listed', async() => {
+    const { router } = await mountPage(vmIn('a', 'web', 'Running'), { loaded: [vmIn('a', 'web', 'Running')] });
+
+    expect(router.currentRoute.value.name).toBe('virtual-machine-shell');
+  });
+
+  it('ignores a stale list that still has the VM', async() => {
+    const { router } = await mountPage(vmIn('a', 'web', 'Running'), { loaded: [] });
+
+    expect(router.currentRoute.value.path).toBe('/VirtualMachines');
+  });
+
+  it('stays when the VM is deleted while the page is open', async() => {
+    const { router, store } = await mountPage(vmIn('a', 'web', 'Running'));
+
+    store.state.rdd.limaVMs = [];
+    await flushPromises();
+    expect(router.currentRoute.value.name).toBe('virtual-machine-shell');
   });
 });

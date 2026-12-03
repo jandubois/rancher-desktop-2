@@ -40,16 +40,25 @@ export default createRouter({
       path: '/Containers', component: Containers, name: 'Containers',
     },
     {
-      path: '/containers/info/:id', component: ContainerInfo, name: 'container-info',
+      path:      '/containers/info/:id',
+      component: ContainerInfo,
+      name:      'container-info',
+      meta:      { rememberInSection: true },
     },
     {
-      path: '/VirtualMachines/shell/:namespace/:name', component: VirtualMachineShell, name: 'virtual-machine-shell',
+      path:      '/VirtualMachines/shell/:namespace/:name',
+      component: VirtualMachineShell,
+      name:      'virtual-machine-shell',
+      meta:      { rememberInSection: true },
     },
     {
       path: '/Volumes', component: Volumes, name: 'Volumes',
     },
     {
-      path: '/volumes/files/:name', component: VolumeFiles, name: 'volumes-files-name',
+      path:      '/volumes/files/:name',
+      component: VolumeFiles,
+      name:      'volumes-files-name',
+      meta:      { rememberInSection: true },
     },
     {
       path: '/PortForwarding', component: PortForwarding, name: 'Port Forwarding',

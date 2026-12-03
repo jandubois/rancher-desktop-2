@@ -8,7 +8,7 @@
       >
         <RouterLink
           :class="{ 'rd-link-active': isRouteActive(item.route) }"
-          :to="item.route"
+          :to="sectionLink(item.route, $route.path)"
         >
           {{ routeLabel(item.route) }}
           <badge-state
@@ -87,6 +87,7 @@ import PreferencesButton from '@pkg/components/Preferences/ButtonOpen.vue';
 import router from '@pkg/entry/router';
 import { mapTypedGetters } from '@pkg/entry/store';
 import type { ExtensionState } from '@pkg/store/extensions';
+import { isInSection, sectionLink } from '@pkg/utils/sectionPages';
 import { hexEncode } from '@pkg/utils/string-encode';
 
 type ExtensionWithUI = ExtensionState & {
@@ -166,6 +167,7 @@ export default defineComponent({
     },
   },
   methods: {
+    sectionLink,
     routeLabel(route: keyof typeof routeLabelKeys): string {
       const key = routeLabelKeys[route];
 
@@ -191,7 +193,7 @@ export default defineComponent({
         return false;
       }
 
-      return this.$route.path.toLowerCase().startsWith(route.toLowerCase());
+      return isInSection(this.$route.path, route);
     },
     openPreferences(): void {
       this.$emit('open-preferences');

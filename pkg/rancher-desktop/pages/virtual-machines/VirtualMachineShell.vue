@@ -20,7 +20,7 @@
       />
       <div class="virtual-machine-shell-content">
         <banner
-          v-if="vm && !isRunning"
+          v-if="listLoaded && vm && !isRunning"
           data-testid="shell-not-running"
         >
           <span class="shell-notice-message">{{ t('terminalSession.notice.notRunning', { name }) }}</span>
@@ -35,7 +35,7 @@
           </button>
         </banner>
         <banner
-          v-if="isRunning && shellActivatedFor !== target"
+          v-if="listLoaded && isRunning && shellActivatedFor !== target"
           data-testid="shell-no-session"
         >
           <span class="shell-notice-message">{{ t('terminalSession.notice.noSession', { name }) }}</span>
@@ -68,7 +68,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeMount, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useStore } from 'vuex';
 
@@ -77,6 +77,8 @@ import ResourceSwitcher from '@pkg/components/ResourceSwitcher.vue';
 import TerminalSession from '@pkg/components/TerminalSession.vue';
 import { isAppOwned, limaVMStatus } from '@pkg/utils/limaVMStatus';
 import { isSwitcherOpen, selectedIds, type ResourceSwitcherItem } from '@pkg/utils/resourceSwitcher';
+import { watchDetailsResource } from '@pkg/utils/sectionPages';
+import { takeShellRequest } from '@pkg/utils/shellRequest';
 
 import type { IoRancherdesktopLimaV1alpha1LimaVM as LimaVM } from '@rdd-client';
 
@@ -99,11 +101,32 @@ const vm = computed(() => {
 
 const isRunning = computed(() => !!vm.value && limaVMStatus(vm.value).state === 'Running');
 
-// The terminal mounts only for this target. The user opened the page with the
-// VM's Shell action, so it starts as the route's VM. It is set again when the
-// user clicks Start or "Open a shell", or switches to a VM that already has a
-// shell session. A switch to any other VM clears it.
-const shellActivatedFor = ref(target.value);
+// The terminal mounts only for this target. It is set when the user opens the
+// page with the list's Shell action, clicks Start or "Open a shell", or
+// arrives at or switches to a VM that already has a shell session. A switch
+// to any other VM clears it.
+const shellActivatedFor = ref('');
+
+// Only the list's Shell action asks for a shell on arrival, and only for the
+// VM it opened the page for.
+const shellRequestedFor = takeShellRequest(target.value) ? target.value : '';
+
+const vmsWatch = watchDetailsResource(store, router, {
+  module:    'rdd',
+  resource:  'limaVMs',
+  isMissing: () => !vm.value,
+  onError:   error => store.commit('rdd/SET_ERROR', error),
+});
+const listLoaded = vmsWatch.loaded;
+
+// Once this page's watch has loaded the VMs, the page opens a shell if the
+// list's Shell action asked for one in the current VM. Otherwise, as after a
+// switch, it attaches only to an open shell session.
+watch(listLoaded, (loaded) => {
+  if (loaded && (shellRequestedFor === target.value || vm.value?.status?.shellSessionOpen)) {
+    shellActivatedFor.value = target.value;
+  }
+});
 
 const startButtonLabel = computed(() => {
   if (vm.value && limaVMStatus(vm.value).state === 'Starting') {
@@ -149,8 +172,12 @@ const openShell = () => {
 
 // Clicking through VMs in the switcher must not leave a shell in each of
 // them. So a switch opens the terminal only when rdd already holds a shell
-// session for the new VM.
+// session for the new VM. Until this page's watch has loaded the VMs, the
+// listLoaded watcher above decides instead.
 watch(target, () => {
+  if (!listLoaded.value) {
+    return;
+  }
   shellActivatedFor.value = vm.value?.status?.shellSessionOpen ? target.value : '';
 });
 
@@ -170,14 +197,10 @@ const switchVM = (id: string) => {
   });
 };
 
-onBeforeMount(() => {
-  store.dispatch('rdd/watchResources', ['limaVMs']).catch(error => store.commit('rdd/SET_ERROR', error));
-});
-
 onBeforeUnmount(() => {
   store.dispatch('page/setAction', { action: '' });
   store.dispatch('page/setLeading', { leading: '' });
-  store.dispatch('rdd/unwatchResources', ['limaVMs']).catch(error => console.error(error));
+  vmsWatch.stop();
 });
 </script>
 

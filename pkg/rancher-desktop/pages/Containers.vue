@@ -155,6 +155,7 @@ import { showDeleteConfirmation } from '@pkg/utils/deleteConfirmation';
 import { hasField } from '@pkg/utils/iterator';
 import { isSelectionClick } from '@pkg/utils/platform';
 import { switcherQuery } from '@pkg/utils/resourceSwitcher';
+import { requestShell } from '@pkg/utils/shellRequest';
 import { defined } from '@pkg/utils/typeUtils';
 import { IoRancherdesktopContainersV1alpha1Container as Container } from '@rdd-client';
 
@@ -433,6 +434,7 @@ export default defineComponent({
       this.openDetails(shown.find(row => names.includes(row.id)) ?? containers[0]);
     },
     openShell(container: Container) {
+      requestShell(container.metadata!.name!);
       this.openDetails(container, '#tab-shell');
     },
     /**
