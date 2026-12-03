@@ -9,8 +9,10 @@ package tail
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 
 	"github.com/sirupsen/logrus"
 
@@ -21,11 +23,13 @@ import (
 //
 // If follow is true, it waits for a missing file or directory to appear and
 // for new lines at EOF. It also reopens filePath when the file is renamed, so
-// it keeps reading across a log rotation. Otherwise it returns at EOF.
+// it keeps reading across a log rotation. Otherwise it returns at EOF, or at
+// once if the file is missing.
 func File(ctx context.Context, writer io.Writer, filePath string, follow bool) error {
 	config := nxadmtail.Config{
 		ReOpen:        follow,
 		Follow:        follow,
+		MustExist:     !follow,
 		CompleteLines: true,
 		Logger:        logrus.StandardLogger(),
 		// nxadm/tail's file notification watcher gives all tails of a file
@@ -36,15 +40,11 @@ func File(ctx context.Context, writer io.Writer, filePath string, follow bool) e
 		Poll: true,
 	}
 	t, err := nxadmtail.File(filePath, config)
+	if !follow && errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
 	if err != nil {
 		return err
-	}
-
-	if !follow {
-		// Signal that we want to stop tailing at EOF.
-		go func() {
-			_ = t.StopAtEOF()
-		}()
 	}
 	go func() {
 		<-ctx.Done()
@@ -54,5 +54,8 @@ func File(ctx context.Context, writer io.Writer, filePath string, follow bool) e
 	for line := range t.Lines {
 		fmt.Fprintln(writer, line.Text)
 	}
-	return nil
+	// The tail closes Lines before it records why it stopped, so at this
+	// point Err can still report that the tail is running. Wait returns after
+	// the reason is recorded.
+	return t.Wait()
 }

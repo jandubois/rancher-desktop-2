@@ -8,8 +8,11 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
+	"runtime"
+	"strings"
 	"testing"
 	"time"
 
@@ -131,6 +134,19 @@ func TestFile(t *testing.T) {
 	}
 }
 
+func TestFileFollowUnreadableDirectory(t *testing.T) {
+	if runtime.GOOS == "windows" || os.Geteuid() == 0 {
+		t.Skip("file permissions don't stop this user from reading the directory")
+	}
+	dir := t.TempDir()
+	assert.NilError(t, os.Chmod(dir, 0))
+	t.Cleanup(func() { _ = os.Chmod(dir, 0o700) })
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	err := File(ctx, io.Discard, filepath.Join(dir, "output.log"), true)
+	assert.ErrorIs(t, err, fs.ErrPermission)
+}
+
 func TestFileFollowsAfterAnotherTailOfTheFileStops(t *testing.T) {
 	n := filepath.Join(t.TempDir(), "output.log")
 	f, err := os.Create(n)
@@ -156,4 +172,15 @@ func TestFileFollowsAfterAnotherTailOfTheFileStops(t *testing.T) {
 	assert.Equal(t, line, "written after the other tail stopped\n")
 	cancel()
 	assert.NilError(t, <-errs)
+}
+
+func TestFileMissingWithoutFollow(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	var output strings.Builder
+	start := time.Now()
+	err := File(ctx, &output, filepath.Join(t.TempDir(), "missing.log"), false)
+	assert.NilError(t, err)
+	assert.Equal(t, "", output.String())
+	assert.Assert(t, time.Since(start) < time.Second, "File took %s", time.Since(start))
 }
