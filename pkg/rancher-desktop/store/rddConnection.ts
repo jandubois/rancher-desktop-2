@@ -291,7 +291,7 @@ interface ResourceWatchActionsReturn<T extends readonly ResourceTypeLike[]> {
    * Start watching the specified resources.  This is expected to be called in a
    * component's onBeforeMount() hook.  The promise is resolved once the watch
    * has started, possibly before the initial list has returned; use
-   * `waitForResources` to wait for the initial list to be loaded.
+   * `waitForResources` to wait for the watch's first list.
    */
   watchResources(actionContext: ActionContext<ResourceStateReturn<T[number]>>, resources: readonly ResourceNames<T>[]): Promise<void>;
 
@@ -309,7 +309,8 @@ interface ResourceWatchActionsReturn<T extends readonly ResourceTypeLike[]> {
   unwatchResources(actionContext: ActionContext<ResourceStateReturn<T[number]>>, resources: readonly ResourceNames<T>[]): Promise<void>;
 
   /**
-   * Block until the specified resources have been loaded at least once.
+   * Block until the specified resources have been loaded since their watch
+   * last started.
    */
   waitForResources(actionContext: ActionContext<ResourceStateReturn<T[number]>>, resources: readonly ResourceNames<T>[]): Promise<void>;
 }
@@ -577,6 +578,12 @@ class Watcher<
   start() {
     // Stop any existing watcher before starting a new one.
     this.#watcher?.stop(errorManuallyStopped);
+    // `close()` resets `loaded`, but the stopped watcher stays in `#watcher`
+    // until this call replaces it.  So its error handler resolves `loaded`
+    // again, while the store still holds its old list.  Reset `loaded` here,
+    // so that it waits for the new watcher's first list.
+    this.#loaded.reset();
+    this.#loaded.catch(() => { /* ignore */ });
     // ListWatch only tells us when items are added, changed or removed.
     // Each `start()` creates a new ListWatch that starts out empty, so if the
     // list is empty too, there is no change, and ListWatch doesn't tell us

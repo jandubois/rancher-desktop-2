@@ -54,9 +54,14 @@ function makeStore(methods: Record<string, unknown> = {}) {
   const config = markRaw({ makeApiClient: () => client });
   const watch = markRaw({
     watch: (path: string, queryParams: any, callback: any, done: any) => {
-      watches.push({ callback, done });
+      const request = new AbortController();
 
-      return Promise.resolve(new AbortController());
+      watches.push({ callback, done });
+      // The real watch calls `done` with the abort's reason when the aborted
+      // request fails, after `abort()` has returned.
+      request.signal.addEventListener('abort', () => setTimeout(() => done(request.signal.reason)));
+
+      return Promise.resolve(request);
     },
   });
   const store = createStore<any>({
@@ -186,6 +191,33 @@ describe('rdd store', () => {
     await jest.advanceTimersByTimeAsync(0);
     expect(store.state.rdd.apps).toEqual([]);
     expect(loaded).toBe(true);
+  });
+
+  it('waits for a new list when a stopped watch starts again', async() => {
+    const { store, lists } = await watchApps();
+    const debug = jest.spyOn(console, 'debug').mockImplementation(() => {});
+
+    lists[0].resolve(appList([app]));
+    await jest.advanceTimersByTimeAsync(0);
+    await store.dispatch('rdd/unwatchResources', ['apps']);
+    // The stopped watch reports its end, which marks the list as loaded.
+    await jest.advanceTimersByTimeAsync(0);
+    expect(debug.mock.calls).toEqual([['apps: Closing connection without error']]);
+    debug.mockRestore();
+
+    await store.dispatch('rdd/watchResources', ['apps']);
+    let appsWhenLoaded: unknown;
+
+    store.dispatch('rdd/waitForResources', ['apps']).then(() => {
+      appsWhenLoaded = store.state.rdd.apps;
+    });
+    await jest.advanceTimersByTimeAsync(5_000);
+    expect(lists).toHaveLength(2);
+    expect(appsWhenLoaded).toBeUndefined();
+
+    lists[1].resolve(appList([]));
+    await jest.advanceTimersByTimeAsync(0);
+    expect(appsWhenLoaded).toEqual([]);
   });
 
   it('merges the given fields into the RancherManager spec', async() => {
