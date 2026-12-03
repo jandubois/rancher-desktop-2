@@ -546,6 +546,26 @@ describe('SystemPreferences.vue', () => {
       expect(wrapper.emitted('update:memory')).toBeUndefined();
     });
 
+    it('leaves the arrow keys to the box after a press on the rail', async() => {
+      const wrapper = createWrappedPage(baseProps);
+      const rail = wrapper.get('#memoryInGBWrapper .vue-slider-rail');
+      const input = wrapper.getComponent('#memoryInGBWrapper').get('input');
+
+      // Press the rail at the knob, as the test above does, so that the press
+      // doesn't emit `change`.  After the press, vue-slider takes the arrow
+      // keys.
+      Object.defineProperty(rail.element, 'offsetWidth', { value: 600 });
+      for (const type of ['mousedown', 'mouseup', 'click']) {
+        rail.element.dispatchEvent(new window.MouseEvent(type, { bubbles: true, clientX: 200 }));
+      }
+      await pause(wrapper, 0);
+      await input.trigger('focus');
+      document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowUp', keyCode: 38, bubbles: true }));
+      await wrapper.vm.$nextTick();
+
+      expect(wrapper.emitted('update:memory')).toBeUndefined();
+    });
+
     it('emits neither warning nor error events', async() => {
       const wrapper = createWrappedPage(baseProps);
 

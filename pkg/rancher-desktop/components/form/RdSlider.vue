@@ -164,6 +164,14 @@ export default defineComponent({
         input.blur();
       }
     },
+    // After a press on the rail, vue-slider handles the arrow keys pressed
+    // anywhere in the window, until the next mouse press outside the rail.  So
+    // after tabbing into the box, an arrow key moves the knob instead of
+    // stepping the box.  Take the arrow keys back from vue-slider when the box
+    // gets focus.
+    focused() {
+      (this.$refs.slider as InstanceType<typeof VueSlider>).blur();
+    },
   },
 });
 </script>
@@ -190,6 +198,7 @@ export default defineComponent({
         @input="edited($event)"
         @keydown.enter="commitTyped()"
         @blur="blur($event)"
+        @focus="focused()"
       >
         <template #after>
           <div class="empty-content" />
