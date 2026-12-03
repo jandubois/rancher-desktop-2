@@ -213,6 +213,15 @@ describe('ContainerInfo Shell tab', () => {
     expect(wrapper.findComponent({ name: 'TerminalSession' }).props('target')).toBe('db-id');
   });
 
+  it('doesn\'t open a shell on a switch back to the first container once its shell has ended', async() => {
+    const { wrapper, router } = await mountPage('running', { others: [container('db', 'running')] });
+
+    await switchTo(router, 'db-id');
+    await switchTo(router, 'web-id');
+    expect(wrapper.findComponent({ name: 'TerminalSession' }).exists()).toBe(false);
+    expect(wrapper.find('[data-testid="shell-no-session"]').exists()).toBe(true);
+  });
+
   it('opens a shell when Start is clicked after a switch', async() => {
     const db = container('db', 'exited');
     const { wrapper, router } = await mountPage('running', { others: [db] });
