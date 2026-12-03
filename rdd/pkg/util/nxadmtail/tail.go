@@ -18,6 +18,10 @@
 //
 // We copied the patched code from pulumi to avoid depending on the full
 // pulumi SDK for this single package.
+//
+// Unlike upstream, waitForChanges sends the rest of a renamed or deleted file
+// to Lines before it reopens the path or stops. So the lines written just
+// before a log rotation still reach the caller.
 package nxadmtail
 
 import (
@@ -412,6 +416,11 @@ func (tail *Tail) waitForChanges() error {
 		return nil
 	case <-tail.changes.Deleted:
 		tail.changes = nil
+		// The path no longer names the open file, and both reopening the
+		// path and stopping close that file. So send the rest of it first.
+		if err := tail.readRest(); err != nil {
+			return err
+		}
 		if tail.ReOpen {
 			// XXX: we must not log from a library.
 			tail.Logger.Printf("Re-opening moved/deleted file %s ...", tail.Filename)
@@ -435,6 +444,29 @@ func (tail *Tail) waitForChanges() error {
 		return nil
 	case <-tail.Dying():
 		return ErrStop
+	}
+}
+
+// readRest sends the lines left in the open file, an unfinished last line
+// included.
+func (tail *Tail) readRest() error {
+	for {
+		line, err := tail.readLine()
+		if err == nil {
+			tail.sendLine(line)
+			continue
+		}
+		if !errors.Is(err, io.EOF) {
+			return fmt.Errorf("error reading %s: %w", tail.Filename, err)
+		}
+		if tail.CompleteLines {
+			line = tail.lineBuf.String()
+			tail.lineBuf.Reset()
+		}
+		if line != "" {
+			tail.sendLine(line)
+		}
+		return nil
 	}
 }
 

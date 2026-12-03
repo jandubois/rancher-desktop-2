@@ -283,6 +283,39 @@ func TestFileFollowsAfterAnotherTailOfTheFileStops(t *testing.T) {
 	assert.NilError(t, <-errs)
 }
 
+func TestFileFollowPrintsTheRestOfARenamedFile(t *testing.T) {
+	n := filepath.Join(t.TempDir(), "output.log")
+	assert.NilError(t, os.WriteFile(n, nil, 0o644))
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	r, w := io.Pipe()
+	errs := make(chan error, 1)
+	go func() {
+		errs <- File(ctx, w, n, true, AllLines)
+		w.Close()
+	}()
+	// Let the tail reach the end of the file and its watcher poll once. On
+	// Windows, the watcher reads the file's identity at its first poll, so it
+	// would miss a rename before then. Then write to the file and rotate it
+	// between two polls, so that the watcher reports only the rename.
+	time.Sleep(300 * time.Millisecond)
+	f, err := os.OpenFile(n, os.O_APPEND|os.O_WRONLY, 0)
+	assert.NilError(t, err)
+	_, err = f.WriteString("last line\nunfinished line")
+	assert.NilError(t, err)
+	assert.NilError(t, f.Close())
+	assert.NilError(t, os.Rename(n, n+".1"))
+	assert.NilError(t, os.WriteFile(n, []byte("first line of the new file\n"), 0o644))
+	reader := bufio.NewReader(r)
+	for _, expected := range []string{"last line\n", "unfinished line\n", "first line of the new file\n"} {
+		line, err := reader.ReadString('\n')
+		assert.NilError(t, err, "File returned before it printed %q", expected)
+		assert.Equal(t, line, expected)
+	}
+	cancel()
+	assert.NilError(t, <-errs)
+}
+
 func TestFileMissingWithoutFollow(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 	defer cancel()
