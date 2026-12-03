@@ -17,14 +17,23 @@ import (
 	"github.com/rancher-sandbox/rancher-desktop-daemon/pkg/util/nxadmtail"
 )
 
-// File prints the contents of filePath to writer. If follow is true, it waits
-// for new lines at EOF; otherwise it returns at EOF.
+// File prints filePath to writer.
+//
+// If follow is true, it waits for a missing file or directory to appear and
+// for new lines at EOF. It also reopens filePath when the file is renamed, so
+// it keeps reading across a log rotation. Otherwise it returns at EOF.
 func File(ctx context.Context, writer io.Writer, filePath string, follow bool) error {
 	config := nxadmtail.Config{
 		ReOpen:        follow,
 		Follow:        follow,
 		CompleteLines: true,
 		Logger:        logrus.StandardLogger(),
+		// nxadm/tail's file notification watcher gives all tails of a file
+		// in a process one event channel, and closes it when any of them
+		// stops. A polling tail doesn't use that channel, so it keeps
+		// reading when another tail of the file stops, such as Lima's host
+		// agent watcher inside rdd.
+		Poll: true,
 	}
 	t, err := nxadmtail.File(filePath, config)
 	if err != nil {

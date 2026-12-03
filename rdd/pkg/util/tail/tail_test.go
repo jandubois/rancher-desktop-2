@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	upstream "github.com/nxadm/tail"
 	"golang.org/x/sync/errgroup"
 	"gotest.tools/v3/assert"
 )
@@ -99,13 +100,13 @@ func TestFile(t *testing.T) {
 					lines <- scanner.Text()
 				}
 			}()
-			// waitForStuck will run until there has been half a second without
-			// any lines being emitted.
+			// waitForStuck returns once File has stopped printing lines. Its
+			// timeout has to be longer than nxadm/tail's polling interval.
 			waitForStuck := func() {
 				for {
 					select {
 					case lastLine = <-lines:
-					case <-time.After(100 * time.Millisecond):
+					case <-time.After(500 * time.Millisecond):
 						return
 					}
 				}
@@ -128,4 +129,31 @@ func TestFile(t *testing.T) {
 			assert.Equal(t, expected, lastLine)
 		})
 	}
+}
+
+func TestFileFollowsAfterAnotherTailOfTheFileStops(t *testing.T) {
+	n := filepath.Join(t.TempDir(), "output.log")
+	f, err := os.Create(n)
+	assert.NilError(t, err)
+	defer f.Close()
+	other, err := upstream.TailFile(n, upstream.Config{Follow: true, Logger: upstream.DiscardingLogger})
+	assert.NilError(t, err)
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	r, w := io.Pipe()
+	errs := make(chan error, 1)
+	go func() {
+		errs <- File(ctx, w, n, true)
+		w.Close()
+	}()
+	// Let both tails reach the end of the file and wait there.
+	time.Sleep(200 * time.Millisecond)
+	assert.NilError(t, other.Stop())
+	_, err = f.WriteString("written after the other tail stopped\n")
+	assert.NilError(t, err)
+	line, err := bufio.NewReader(r).ReadString('\n')
+	assert.NilError(t, err, "File returned before it printed the line")
+	assert.Equal(t, line, "written after the other tail stopped\n")
+	cancel()
+	assert.NilError(t, <-errs)
 }
