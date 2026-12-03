@@ -31,11 +31,12 @@ const theme = {
  * @param options Terminal options; `theme` entries override the app's theme.
  */
 export async function useXterm(element: HTMLElement, options: ITerminalOptions, signal: AbortSignal) {
+  const terminalTheme = { ...theme, ...options.theme };
   const terminal = new Terminal({
     fontSize:   14,
     fontFamily: '"Courier New", "Monaco", monospace',
     ...options,
-    theme:      { ...theme, ...options.theme },
+    theme:      terminalTheme,
   });
   const fitAddon = new FitAddon();
 
@@ -52,6 +53,16 @@ export async function useXterm(element: HTMLElement, options: ITerminalOptions, 
   // Expose the terminal for e2e tests.
   (element as any).__xtermTerminal = terminal;
   terminal.open(element);
+  // xterm 6 paints the theme's background only behind the rows. The fit addon
+  // fits only whole rows into the element, so up to a row's height is left
+  // below the last row. That space shows the viewport, and xterm.css paints
+  // the viewport black. So paint the viewport with the theme's background
+  // too (https://github.com/xtermjs/xterm.js/issues/5781).
+  const viewport = element.querySelector<HTMLElement>('.xterm-viewport');
+
+  if (viewport) {
+    viewport.style.backgroundColor = terminalTheme.background;
+  }
 
   await nextTick();
   if (!signal.aborted) {
