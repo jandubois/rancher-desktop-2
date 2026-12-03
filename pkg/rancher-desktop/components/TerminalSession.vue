@@ -37,7 +37,11 @@ import type { Terminal } from '@xterm/xterm';
 
 defineOptions({ name: 'TerminalSession' });
 
-const { endpoint, target, targetRunning } = defineProps<{
+const {
+  controller, endpoint, target, targetRunning,
+} = defineProps<{
+  /** The controller that serves the passthrough endpoint, such as `engine`. */
+  controller:    string;
   /** The passthrough endpoint, such as `exec`. */
   endpoint:      string;
   /** The path after the endpoint that names the session's target. */
@@ -59,7 +63,7 @@ const ended = ref<TerminalSessionEnd>();
 const aborter = new AbortController();
 let connection: TerminalConnection | undefined;
 
-const endpointURL = usePassthroughURL(endpoint);
+const endpointURL = usePassthroughURL(controller, endpoint);
 const sessionURL = computed(() => {
   if (!endpointURL.value || !target) {
     return undefined;

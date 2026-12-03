@@ -19,7 +19,7 @@ mockModules({
   '@pkg/components/ContainerLogs.vue':    { methods: { performSearch() {} }, template: '<div />' },
   '@pkg/components/ContainerStats.vue':   componentStub,
   '@pkg/components/TerminalSession.vue':  {
-    name: 'TerminalSession', props: ['target'], methods: { focus() {} }, template: '<div />',
+    name: 'TerminalSession', props: ['controller', 'target'], methods: { focus() {} }, template: '<div />',
   },
 });
 
@@ -262,6 +262,7 @@ describe('ContainerInfo Shell tab', () => {
 
     expect(wrapper.find('[data-testid="shell-not-running"]').exists()).toBe(false);
     expect(wrapper.findComponent({ name: 'TerminalSession' }).props('target')).toBe('web-id');
+    expect(wrapper.findComponent({ name: 'TerminalSession' }).props('controller')).toBe('engine');
   });
 
   it('opens a shell for a click on the Shell tab before the list arrives', async() => {

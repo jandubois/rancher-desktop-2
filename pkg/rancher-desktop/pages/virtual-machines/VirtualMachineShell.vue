@@ -58,6 +58,7 @@
           ref="vmShell"
           :key="target"
           class="virtual-machine-shell-component"
+          controller="limavm"
           endpoint="shell"
           :target="target"
           :target-running="isRunning"

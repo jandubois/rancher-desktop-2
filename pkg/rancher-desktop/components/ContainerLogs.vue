@@ -81,7 +81,7 @@ const container = computed(() => {
  */
 let revealTimeout: ReturnType<typeof setTimeout> | undefined;
 
-const genericLogURL = usePassthroughURL('logs');
+const genericLogURL = usePassthroughURL('engine', 'logs');
 const logURL = computed(() => {
   if (!genericLogURL.value || !container.value?.metadata?.name) {
     return undefined;

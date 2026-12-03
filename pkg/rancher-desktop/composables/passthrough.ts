@@ -19,9 +19,10 @@ interface ControllerManagerInfo {
 let systemConfigMapsWatched = false;
 
 /**
- * usePassthroughURL calculates the URL for a given passthrough endpoint.
+ * usePassthroughURL calculates the URL for the given controller's passthrough
+ * endpoint.
  */
-export function usePassthroughURL(endpoint: string) {
+export function usePassthroughURL(controller: string, endpoint: string) {
   const store = useStore();
 
   // Ensure that we're watching the systemConfigMaps.  We never unwatch it.
@@ -48,25 +49,22 @@ export function usePassthroughURL(endpoint: string) {
       }
     }).map(info => info?.enabledPassthroughs ?? {}));
   const passthroughs = computed(() => Object.assign({}, ...info.value) as typeof info.value[number]);
-  const controller = computed(() => {
-    // Find the controllers that have the endpoint enabled.
-    const controllers = new Set(
-      Object.entries(passthroughs.value ?? {})
-        .filter(([_, endpoints]) => endpoints.includes(endpoint))
-        .map(([controller, _]) => controller));
-
-    // If the mock controller is enabled, use it.
-    if (controllers.has('mock')) {
+  const servingController = computed(() => {
+    // The mock controller serves some of the engine controller's endpoints,
+    // under the same names, for its mock containers. So when it serves this
+    // endpoint, use it in place of the engine controller.
+    if (controller === 'engine' && passthroughs.value.mock?.includes(endpoint)) {
       return 'mock';
     }
-
-    // Otherwise, pick a random one.
-    return controllers.values().next().value;
+    if (passthroughs.value[controller]?.includes(endpoint)) {
+      return controller;
+    }
+    return undefined;
   });
   return computed(() => {
-    if (!serverURL.value || !controller.value) {
+    if (!serverURL.value || !servingController.value) {
       return undefined;
     }
-    return new URL(`/passthrough/${ controller.value }/${ endpoint }/`, serverURL.value).href;
+    return new URL(`/passthrough/${ servingController.value }/${ endpoint }/`, serverURL.value).href;
   });
 }

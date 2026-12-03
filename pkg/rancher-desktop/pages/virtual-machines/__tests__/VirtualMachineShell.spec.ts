@@ -14,7 +14,7 @@ import { t } from '@pkg/utils/testUtils/translations';
 
 mockModules({
   '@pkg/components/TerminalSession.vue': {
-    name: 'TerminalSession', props: ['target'], methods: { focus() {} }, template: '<div />',
+    name: 'TerminalSession', props: ['controller', 'target'], methods: { focus() {} }, template: '<div />',
   },
 });
 
@@ -130,6 +130,7 @@ describe('VirtualMachineShell', () => {
     const { wrapper } = await mountPage(vmIn('a', 'web', 'Running'), { shellAction: true });
 
     expect(terminalTarget(wrapper)).toBe('a/web');
+    expect(wrapper.findComponent({ name: 'TerminalSession' }).props('controller')).toBe('limavm');
     expect(wrapper.find('[data-testid="shell-no-session"]').exists()).toBe(false);
   });
 

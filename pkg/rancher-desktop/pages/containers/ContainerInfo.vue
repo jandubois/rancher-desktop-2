@@ -179,6 +179,7 @@
             ref="containerShell"
             :key="shellTarget"
             class="container-shell-component"
+            controller="engine"
             endpoint="exec"
             :target="shellTarget"
             :target-running="isRunning"
