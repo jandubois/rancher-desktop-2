@@ -26,9 +26,7 @@ local_teardown_file() {
     # Clean up any WSL2 distros created by tests.
     # Use a timeout because wsl.exe --unregister can hang.
     if is_windows; then
-        for vm in "${VM_NAME}" "stopped-vm"; do
-            timeout 30 bash -c "MSYS_NO_PATHCONV=1 wsl.exe --unregister 'lima-${vm}'" 2>/dev/null || true
-        done
+        timeout 30 bash -c "MSYS_NO_PATHCONV=1 wsl.exe --unregister 'lima-${VM_NAME}'" 2>/dev/null || true
     fi
 }
 
@@ -82,12 +80,6 @@ get_hostagent_pid() {
     cat "${RDD_LIMA_HOME}/${name}/ha.pid"
 }
 
-assert_shell_succeeds() {
-    local name=$1
-    shift
-    rdd lima shell "${name}" "$@"
-}
-
 # On Windows, rdd.exe can't execute MSYS2 paths directly. Use "bash <path>"
 # so the editor command is resolved by bash, and convert the path for Win32.
 editor_cmd() {
@@ -96,21 +88,6 @@ editor_cmd() {
         echo "bash '$(cygpath -m "${script}")'"
     else
         echo "${script}"
-    fi
-}
-
-delete_test_vm() {
-    rdd ctl delete limavm "${VM_NAME}" --namespace "${NAMESPACE}"
-    # Wrap with an outer timeout because rdd ctl wait --timeout may not be
-    # enforced when the reconciler is stalled. On WSL2, a failed
-    # wsl.exe --unregister can deadlock wslservice.exe, blocking all
-    # subsequent wsl.exe calls (including store.Inspect in the reconciler).
-    # If the wait hangs, kill wslservice.exe to recover.
-    if ! timeout 90 rdd ctl wait --for=delete "limavm/${VM_NAME}" --namespace "${NAMESPACE}" --timeout=60s; then
-        if is_windows; then
-            MSYS_NO_PATHCONV=1 taskkill.exe /F /IM wslservice.exe || true
-        fi
-        false
     fi
 }
 
@@ -166,9 +143,16 @@ delete_test_vm() {
 }
 
 @test "shell executes command in running VM" {
-    # SSH inside the guest may not be ready immediately after Running=True
-    try --max 12 --delay 5 -- assert_shell_succeeds "${VM_NAME}" uname -s
+    run -0 rdd lima shell "${VM_NAME}" uname -s
     assert_line "Linux"
+}
+
+@test "guest interface gets the name set in Lima's network-config" {
+    skip_on_windows "rd-init does not run in the WSL2 guest"
+    # The user-mode network interface's set-name in Lima's network-config is
+    # eth0. If rd-init doesn't rename it, the guest keeps the name that udev
+    # gave it, such as enp0s1.
+    rdd lima shell "${VM_NAME}" ip link show dev eth0
 }
 
 @test "shell propagates the remote exit code" {
@@ -182,30 +166,6 @@ delete_test_vm() {
     expected="/mnt/${drive,,}${output:2}"
     run -0 rdd lima shell "${VM_NAME}" pwd
     assert_line "${expected}"
-}
-
-@test "shell fails when VM is not running" {
-    # Create a stopped VM to test shell error
-    rdd ctl apply -f - <<EOF
-apiVersion: lima.rancherdesktop.io/v1alpha1
-kind: LimaVM
-metadata:
-  name: stopped-vm
-  namespace: ${NAMESPACE}
-spec:
-  templateRef:
-    name: source-template
-    namespace: ${NAMESPACE}
-  running: false
-EOF
-    rdd ctl wait --for=condition=Created \
-        "limavm/stopped-vm" --namespace "${NAMESPACE}" --timeout=120s
-
-    run -1 rdd lima shell "stopped-vm"
-    assert_output --partial "is not running"
-
-    # Cleanup
-    rdd ctl delete limavm "stopped-vm" --namespace "${NAMESPACE}" --grace-period=0
 }
 
 @test "stop the VM by setting running=false" {
@@ -224,6 +184,12 @@ EOF
 
 @test "verify hostagent PID file is removed" {
     try --max 30 --delay 1 --until-fail -- assert_instance_running "${VM_NAME}"
+}
+
+@test "shell starts a stopped VM and waits for ssh" {
+    run -0 rdd lima shell "${VM_NAME}" uname -s
+    assert_line "Linux"
+    assert_instance_running "${VM_NAME}"
 }
 
 # Crash recovery tests
@@ -426,6 +392,33 @@ EOF
     refute_output
 }
 
+@test "shell waits for a restart requested while the VM boots" {
+    rdd limavm stop "${VM_NAME}"
+    rdd limavm start --wait=false "${VM_NAME}"
+    rdd ctl wait-condition "limavm/${VM_NAME}" Running=False --namespace "${NAMESPACE}" \
+        --reason=Starting --timeout=60s
+    # The controller lets this boot finish, then stops the VM and boots it
+    # again.
+    rdd limavm restart --wait=false "${VM_NAME}"
+
+    # Lima writes a new instance ID to /run/lima-ssh-ready each time its host
+    # agent starts the VM.
+    run_e -0 rdd limavm shell "${VM_NAME}" cat /run/lima-ssh-ready
+    # shellcheck disable=SC2030
+    SHELL_IID="${output}"
+    save_var SHELL_IID
+    assert_info "Waiting for ssh to LimaVM \"${VM_NAME}\": a restart is pending"
+}
+
+@test "shell ran on the boot after the restart" {
+    rdd ctl wait --for=condition=Running=True \
+        "limavm/${VM_NAME}" --namespace "${NAMESPACE}" --timeout=300s
+    load_var SHELL_IID
+    run_e -0 rdd limavm shell "${VM_NAME}" cat /run/lima-ssh-ready
+    # shellcheck disable=SC2031
+    assert_output "${SHELL_IID}"
+}
+
 @test "stop VM for stopped-restart test" {
     rdd ctl patch limavm "${VM_NAME}" --namespace "${NAMESPACE}" \
         --type=merge --patch '{"spec":{"running":false}}'
@@ -529,8 +522,7 @@ assert_guest_env_var() {
 }
 
 @test "verify guest applied template change" {
-    # SSH may not be ready immediately after Running=True
-    try --max 12 --delay 5 -- assert_guest_env_var "${VM_NAME}" "TEMPLATE_CHANGE_MARKER" "applied"
+    assert_guest_env_var "${VM_NAME}" "TEMPLATE_CHANGE_MARKER" "applied"
 }
 
 @test "stop VM for stopped-template-change test" {
@@ -568,7 +560,7 @@ env:
 }
 
 @test "cleanup LimaVM running test" {
-    delete_test_vm
+    delete_limavm "${VM_NAME}" "${NAMESPACE}"
 }
 
 @test "limavm edit command updates template ConfigMap" {
@@ -652,5 +644,5 @@ SCRIPT
 }
 
 @test "cleanup LimaVM edit test" {
-    delete_test_vm
+    delete_limavm "${VM_NAME}" "${NAMESPACE}"
 }

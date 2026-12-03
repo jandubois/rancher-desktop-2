@@ -19,7 +19,9 @@ updates:
 
 # Maintain dependencies for npm
 - package-ecosystem: "npm"
-  directory: "/"
+  directories:
+  - "/"
+  - "/.github/actions/setup-yarn"
   schedule:
     interval: "daily"
   cooldown:
@@ -52,7 +54,7 @@ updates:
     # These pin shared @jest/* packages exactly, so separate bumps break the
     # lockfile.
     jest:
-      patterns: ["jest", "babel-jest", "jest-environment-jsdom"]
+      patterns: ["jest", "babel-jest", "@jest/environment-jsdom-abstract"]
 
 # Maintain dependencies for Golang
 - package-ecosystem: "gomod"
@@ -96,11 +98,20 @@ updates:
   - dependency-name: sigs.k8s.io/controller-tools
     dependency-type: indirect
   ignore:
-  - # etcd 3.7 regenerated its protobuf API, which kine and the embedded k8s
-    # apiserver do not yet implement, so the build breaks. Allow 3.6.x patch
-    # updates; drop this once kine and k8s move to 3.7.
+  - # A new etcd minor can change the gRPC API that kine implements, as 3.7
+    # did, so etcd moves to a new minor only together with Kubernetes and
+    # kine.
     dependency-name: go.etcd.io/etcd/*
     update-types: [version-update:semver-minor, version-update:semver-major]
+  - # Steve moves only with the dashboard's RANCHER_TAG, as dashboard/Makefile
+    # explains.
+    dependency-name: github.com/rancher/steve
+  - # The Go module proxy still lists kine v1.14.2, a tag that kine's
+    # repository no longer has. It sorts above the maintained v0.x line, so
+    # Dependabot would offer it as an upgrade, and it does not build against
+    # etcd 3.7.
+    dependency-name: github.com/k3s-io/kine
+    versions: [">= 1.0.0"]
   - { dependency-name: k8s.io/api }
   - { dependency-name: k8s.io/apiextensions-apiserver }
   - { dependency-name: k8s.io/apimachinery }
@@ -139,3 +150,37 @@ updates:
       patterns: [ go.etcd.io/etcd/* ]
     golang-x:
       patterns: [ golang.org/x/* ]
+
+# A limit of 0 turns off version updates for the nerdctl parse-table generator
+# and the WSL guest agent, so they get security updates only. Dependabot
+# applies the ignore rules below to security updates too.
+- package-ecosystem: gomod
+  directories:
+  - /rdd/pkg/nerdctlstub/generate
+  - /rdd/src/wsl-guestagent
+  schedule:
+    interval: daily
+  open-pull-requests-limit: 0
+  ignore:
+  - # containerd 2.2 requires runtime-spec 1.3, which turns LinuxPids.Limit
+    # into a pointer. The generator compiles the guest's nerdctl, 2.1.2, and
+    # that does not build against runtime-spec 1.3. Drop this rule once the
+    # guest's nerdctl moves past 2.1.2 (#882).
+    dependency-name: github.com/containerd/containerd/v2
+    versions: [">= 2.2.0"]
+  - # CNI plugins 1.10 also pulls in runtime-spec 1.3, through hcsshim and
+    # cgroups. nerdctl 2.1.2 fails to build against it, and so does
+    # containerd 1.7 in the guest agent. Drop this rule once the guest's
+    # nerdctl moves past 2.1.2 (#882) and the guest agent moves to
+    # containerd 2.x.
+    dependency-name: github.com/containernetworking/plugins
+    versions: [">= 1.10.0"]
+
+# Pre-positioned: the fake-kube test fixtures are stdlib-only today, so this
+# scans for any dependency they grow later.
+- package-ecosystem: gomod
+  directory: /rdd/bats/tests/10-cli/fake-kube
+  schedule:
+    interval: daily
+  cooldown:
+    default-days: 7

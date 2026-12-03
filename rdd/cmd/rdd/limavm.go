@@ -66,10 +66,11 @@ func newLimaVMCommand() *cobra.Command {
 
 func newLimaVMEditCommand() *cobra.Command {
 	command := &cobra.Command{
-		Use:   "edit NAME",
-		Short: "Edit the Lima template ConfigMap for a VM",
-		Long:  "Open the LimaVM resource manifest in the default editor for editing.",
-		Args:  cobra.ExactArgs(1),
+		Use:               "edit NAME",
+		Short:             "Edit the Lima template ConfigMap for a VM",
+		Long:              "Open the LimaVM resource manifest in the default editor for editing.",
+		Args:              cobra.ExactArgs(1),
+		ValidArgsFunction: completeLimaVMNames,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return limaVMEditAction(cmd.Context(), args[0])
 		},
@@ -173,14 +174,17 @@ func newLimaVMCreateCommand() *cobra.Command {
 		Long: `Create a new LimaVM resource with the specified template.
 
 TEMPLATE can be one of:
+- A Lima template name with the "template:" prefix, such as template:default - creates a ConfigMap with the VM name whose template is "base: TEMPLATE"
 - A ConfigMap name (if it's a valid Kubernetes DNS-1123 subdomain) in the namespace specified by --namespace
 - A file path (if it's not a valid ConfigMap name) - creates a ConfigMap with the VM name`,
-		Args: cobra.ExactArgs(2),
+		Args:              cobra.ExactArgs(2),
+		ValidArgsFunction: completeLimaVMTemplates,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return limaVMCreateAction(cmd.Context(), args[0], args[1], namespace, dryRun, start, wait, timeout)
 		},
 	}
 	command.Flags().StringVarP(&namespace, "namespace", "n", metav1.NamespaceDefault, "Namespace for the LimaVM resource")
+	completeFlag(command, "namespace", completeNamespaces)
 	command.Flags().BoolVar(&dryRun, "dry-run", false, "If set, do not commit any changes to the cluster")
 	command.Flags().BoolVar(&start, "start", false, "Start the VM after creation")
 	command.Flags().BoolVar(&wait, "wait", true, "Wait for the operation to complete (only applies with --start)")
@@ -192,9 +196,10 @@ func newLimaVMStartCommand() *cobra.Command {
 	var wait bool
 	var timeout time.Duration
 	command := &cobra.Command{
-		Use:   "start NAME",
-		Short: "Start a LimaVM by setting running=true",
-		Args:  cobra.ExactArgs(1),
+		Use:               "start NAME",
+		Short:             "Start a LimaVM by setting running=true",
+		Args:              cobra.ExactArgs(1),
+		ValidArgsFunction: completeLimaVMNames,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return limaVMSetRunningAction(cmd.Context(), args[0], true, wait, timeout)
 		},
@@ -208,9 +213,10 @@ func newLimaVMStopCommand() *cobra.Command {
 	var wait bool
 	var timeout time.Duration
 	command := &cobra.Command{
-		Use:   "stop NAME",
-		Short: "Stop a LimaVM by setting running=false",
-		Args:  cobra.ExactArgs(1),
+		Use:               "stop NAME",
+		Short:             "Stop a LimaVM by setting running=false",
+		Args:              cobra.ExactArgs(1),
+		ValidArgsFunction: completeLimaVMNames,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return limaVMSetRunningAction(cmd.Context(), args[0], false, wait, timeout)
 		},
@@ -224,10 +230,11 @@ func newLimaVMRestartCommand() *cobra.Command {
 	var wait bool
 	var timeout time.Duration
 	command := &cobra.Command{
-		Use:   "restart NAME",
-		Short: "Restart a LimaVM instance",
-		Long:  "Set the restartRequested annotation and spec.running=true to restart the instance.",
-		Args:  cobra.ExactArgs(1),
+		Use:               "restart NAME",
+		Short:             "Restart a LimaVM instance",
+		Long:              "Set the restartRequested annotation and spec.running=true to restart the instance.",
+		Args:              cobra.ExactArgs(1),
+		ValidArgsFunction: completeLimaVMNames,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return limaVMRestartAction(cmd.Context(), args[0], wait, timeout)
 		},
@@ -280,9 +287,10 @@ func newLimaVMDeleteCommand() *cobra.Command {
 	var wait bool
 	var timeout time.Duration
 	command := &cobra.Command{
-		Use:   "delete NAME",
-		Short: "Delete a LimaVM resource",
-		Args:  cobra.ExactArgs(1),
+		Use:               "delete NAME",
+		Short:             "Delete a LimaVM resource",
+		Args:              cobra.ExactArgs(1),
+		ValidArgsFunction: completeLimaVMNames,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return limaVMDeleteAction(cmd.Context(), args[0], wait, timeout)
 		},
@@ -298,6 +306,12 @@ func getKubeClient(ctx context.Context) (client.WithWatch, error) {
 	if err := ensureServiceRunning(ctx); err != nil {
 		return nil, err
 	}
+	return newKubeClient()
+}
+
+// newKubeClient returns a client for the control plane, like getKubeClient,
+// but doesn't start the control plane and fails when it is not running.
+func newKubeClient() (client.WithWatch, error) {
 	config, err := service.GetKubeRestConfig()
 	if err != nil {
 		return nil, fmt.Errorf("failed to get kubeconfig: %w", err)
@@ -328,10 +342,24 @@ func findLimaVM(ctx context.Context, c client.Client, name string) (*limav1alpha
 	return &vmList.Items[0], nil
 }
 
-func createConfigMap(ctx context.Context, c client.Client, name, namespace, template string) (*corev1.ConfigMap, error) {
+// templateContent returns the template for the TEMPLATE argument. A `template:`
+// name becomes the single line "base: TEMPLATE", and the LimaVM defaulter
+// resolves that name when it admits the VM. Any other TEMPLATE is read as a file.
+func templateContent(template string) (string, error) {
+	if strings.HasPrefix(template, "template:") {
+		return "base: " + template + "\n", nil
+	}
 	content, err := os.ReadFile(template)
 	if err != nil {
-		return nil, fmt.Errorf("failed to read template file %q: %w", template, err)
+		return "", fmt.Errorf("failed to read template file %q: %w", template, err)
+	}
+	return string(content), nil
+}
+
+func createConfigMap(ctx context.Context, c client.Client, name, namespace, template string) (*corev1.ConfigMap, error) {
+	content, err := templateContent(template)
+	if err != nil {
+		return nil, err
 	}
 
 	// Check if ConfigMap already exists
@@ -349,13 +377,13 @@ func createConfigMap(ctx context.Context, c client.Client, name, namespace, temp
 		Name:      name,
 		Namespace: namespace,
 		Data: map[string]string{
-			limav1alpha1.TemplateConfigMapKey: string(content),
+			limav1alpha1.TemplateConfigMapKey: content,
 		},
 	}
 	if err := c.Create(ctx, configMap); err != nil {
 		return nil, fmt.Errorf("failed to create ConfigMap %q: %w", name, err)
 	}
-	logrus.Infof("ConfigMap %q created in namespace %q with template from file %q", name, namespace, template)
+	logrus.Infof("ConfigMap %q created in namespace %q with template from %q", name, namespace, template)
 	return configMap, nil
 }
 
@@ -389,6 +417,7 @@ func limaVMCreateAction(ctx context.Context, name, template, namespace string, d
 
 	// Check if template is a valid ConfigMap name (DNS-1123 subdomain)
 	// https://kubernetes.io/docs/concepts/configuration/configmap/#configmap-object
+	// A "template:" name is never one, because of the colon.
 	configMapName := template
 	validationErrs := validation.IsDNS1123Subdomain(configMapName)
 	if len(validationErrs) > 0 {
@@ -627,11 +656,12 @@ func limaVMDeleteAction(ctx context.Context, name string, wait bool, timeout tim
 
 func newLimaVMLogsCommand() *cobra.Command {
 	command := &cobra.Command{
-		Use:     "log INSTANCE",
-		Aliases: []string{"logs"},
-		Short:   "Show LimaVM logs",
-		Long:    "Show hostagent logs for a LimaVM instance.",
-		Args:    cobra.ExactArgs(1),
+		Use:               "log INSTANCE",
+		Aliases:           []string{"logs"},
+		Short:             "Show LimaVM logs",
+		Long:              "Show hostagent logs for a LimaVM instance.",
+		Args:              cobra.ExactArgs(1),
+		ValidArgsFunction: completeLimaVMDirs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			logrus.SetLevel(logrus.InfoLevel)
 

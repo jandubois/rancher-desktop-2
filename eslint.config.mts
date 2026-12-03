@@ -24,6 +24,7 @@ export default defineConfigWithVueTs(
   includeIgnoreFile(path.resolve('.gitignore')),
   globalIgnores([
     'pkg/rdd-client/gen/', // Ignore generated files
+    'dashboard/', // A separate Yarn project
   ]),
   {
     name:            'rancher-desktop',
@@ -120,6 +121,7 @@ export default defineConfigWithVueTs(
     rules: {
       '@typescript-eslint/no-require-imports': 'off',
       'import-x/first':                        'off', // Often needed for mocks
+      'vue/one-component-per-file':            'off', // Specs define stub components
     },
   },
   {

@@ -40,7 +40,13 @@ func newStartCommand() *cobra.Command {
 		`),
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			return setAction(cmd.Context(), []string{"running=true"}, true, false, wait, timeout)
+			if err := setAction(cmd.Context(), []string{"running=true"}, false, wait, timeout); err != nil {
+				return err
+			}
+			if wait {
+				_, _ = fmt.Fprintln(cmd.OutOrStdout(), "Rancher Desktop is running.")
+			}
+			return nil
 		},
 	}
 	command.Flags().BoolVar(&wait, "wait", true,
@@ -102,5 +108,5 @@ func stopAction(ctx context.Context, wait bool, timeout time.Duration) error {
 		}
 		return fmt.Errorf("failed to get App: %w", err)
 	}
-	return setAction(ctx, []string{"running=false"}, false, false, wait, timeout)
+	return setAction(ctx, []string{"running=false"}, false, wait, timeout)
 }

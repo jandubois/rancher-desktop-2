@@ -8,14 +8,18 @@ These variables control RDD behavior. Set them before running `rdd` commands.
 
 | Variable | Description | Default |
 | --- | --- | --- |
-| `RDD_INSTANCE` | Instance identifier. Determines which control plane and directories to use. Also settable via `rdd --instance`. | `2` |
+| `RDD_INSTANCE` | Instance identifier. Determines which control plane and directories to use. The `rdd --instance` flag and an `rdd-<instance>` command name override it; see [Side-by-Side Operation](README.md#side-by-side-operation). | `2` |
 | `RDD_DEVELOPER_MODE` | Enables developer mode: exposes hidden CLI flags, detects source tree for local builds. | unset |
 | `RDD_KEEP_LOGS` | Preserves logs for post-mortem debugging. See [Log Preservation](#log-preservation) for details. | unset |
 | `RDD_LOG_DIR` | Override the logging directory; usually used for tests. | unset |
 | `RDD_LOG_LEVEL` | Sets the log level (`fatal`, `error`, `warn`, `info`, `debug`, `trace`). Overridden by `--log-level` flag. When unset, defaults to `debug` in developer mode, `warn` otherwise. | unset |
 | `RDD_LOG_TITLE` | When set, writes this string as the first line of each new log file. Useful for identifying log files from specific test runs or sessions. | unset |
+| `RDD_CACHE_DIR` | Overrides the rdd-wide cache root. The kubectl resolver appends `kubectl/<os>-<arch>/` inside it. | `os.UserCacheDir()`/`rancher-desktop` (e.g. `~/Library/Caches/rancher-desktop` on macOS) |
+| `RDD_KUBECTL_MIRROR` | Overrides the Kubernetes release mirror for kubectl downloads. Must serve both the release binaries and the `stable-<major>.<minor>.txt` version markers (see [Version selection](cmd_other.md#version-selection)). | `https://dl.k8s.io` |
 | `RDD_TRACE_PACKETS` | Adds `--trace-packets` to the guest vm-switch network setup, logging every packet sent or received. Requires `RDD_KEEP_LOGS`, and affects throughput and timing, so use it only when diagnosing network failures. | unset |
 | `RDD_VM_CPUS` | Overrides the app VM's CPU count (the Lima template default is 2). Intended for CI, where runner sizing differs from user machines. A set-but-invalid value is an error, not a fallback. To be replaced by an App spec property. | unset |
+| `RDD_VM_TYPE` | Sets the app VM's type (`spec.virtualMachine.vmType`) when the App spec leaves it unset. Intended for running the BATS suites under another hypervisor, such as `qemu` or `krunkit` on macOS. The BATS helpers also add it to the templates of the LimaVMs that they create. The App webhook rejects a type that the host cannot run. | `vz` on macOS, `qemu` on Linux, `wsl2` on Windows |
+| `RDD_MOUNT_TYPE` | Sets the app VM's mount type (`spec.virtualMachine.mountType`) when the App spec leaves it unset. Intended for running the BATS suites with another mount type, such as `reverse-sshfs`. The BATS helpers also add it to the templates of the LimaVMs that they create. The App webhook rejects a type that the VM type does not accept. | The VM type's default (`virtiofs` for `vz` and `krunkit`, `9p` for `qemu`, `wsl2` for `wsl2`) |
 
 ### BATS Test Variables
 
@@ -25,13 +29,20 @@ These variables configure the BATS test framework. They have no effect on `rdd` 
 | --- | --- | --- |
 | `RDD_TRACE` | Enables verbose trace output in BATS tests. | `false` |
 | `RDD_NAMESPACE` | Default Kubernetes namespace for BATS controller tests. | `rdd-bats` |
-| `RDD_VM_TYPE` | Lima VM type for tests that boot a VM (`qemu` or `vz`). Useful for reproducing QEMU-specific failures on macOS. | Lima's default (`vz` on macOS, `qemu` on Linux) |
 | `RDD_CONTAINER_ENGINE` | Container engine the docker test suite drives (`moby` or `containerd`). | `moby` |
 | `RDD_KEEP_RUNNING` | Keeps the control plane running between test files instead of stopping it in `teardown_file`, so a VM-booting suite boots once per run. | unset |
 
+### Internal Variables
+
+`rdd` sets these variables itself; users should leave them alone. They appear here so a developer reading a process tree or strace output can identify them.
+
+| Variable | Description |
+| --- | --- |
+| `RDD_KUBECTL_RESOLVED` | Recursion guard for the kubectl version resolver. `rdd kubectl` sets it while it probes the cluster's version, so a `kubectl` command that a credential plugin runs skips resolution. The probe runs the credential plugin even for some command lines that kubectl runs without credentials, such as a kuberc alias of `config view`; without the guard, a credential plugin that runs such a command would probe and run itself again, without end. A credential plugin run as a top-level kubectl plugin, such as kubelogin's `kubectl oidc-login get-token`, never probes. `rdd ctl` skips resolution through the in-process `kuberlr.SkipResolver()` helper and does not set it. |
+
 ## Path Variables
 
-`rdd svc paths --output=shell` exports these variables. They reflect the paths RDD uses for the current instance; setting them has no effect on RDD's behavior, other than `RDD_LOG_DIR` as listed above.
+`rdd svc paths --output=shell` exports these variables. They reflect the paths RDD uses for the current instance and the caches that all instances share; setting them has no effect on RDD's behavior, other than `RDD_LOG_DIR` and `RDD_CACHE_DIR` as listed above.
 
 ```shell
 source <(rdd svc paths --output=shell)
@@ -41,12 +52,14 @@ source <(rdd svc paths --output=shell)
 | --- | --- | --- |
 | `RDD_ARGS_FILE` | Saved startup arguments | `~/Library/Application Support/rancher-desktop-2/args.json` |
 | `RDD_BIN_DIR` | Instance bin directory of user-facing executables | `~/.rd2/bin` |
+| `RDD_CACHE_DIR` | rdd-wide cache root (shared across instances) | `~/Library/Caches/rancher-desktop` |
 | `RDD_CONFIG` | RDD control plane kubeconfig | `~/Library/Application Support/rancher-desktop-2/config.yaml` |
 | `RDD_CONTAINERD_SOCKET` | containerd socket (a named pipe on Windows) | `~/.rd2/containerd.sock` |
 | `RDD_DIR` | Service instance directory | `~/Library/Application Support/rancher-desktop-2` |
 | `RDD_DOCKER_CLI_PLUGINS` | Directory of the bundled Docker CLI plugins | `~/.rd2/docker-cli-plugins` |
 | `RDD_DOCKER_SOCKET` | Docker socket (a named pipe on Windows) | `~/.rd2/docker.sock` |
 | `RDD_K3S_CONFIG` | Mirror of the in-VM k3s kubeconfig | `~/Library/Application Support/rancher-desktop-2/k3s.yaml` |
+| `RDD_KUBECTL_CACHE` | Cache directory for downloaded kubectl binaries (shared across instances) | `~/Library/Caches/rancher-desktop/kubectl/darwin-arm64` |
 | `RDD_LIMA_HOME` | Lima home directory | `~/.rd2/lima` |
 | `RDD_LOG_DIR` | Log directory | `~/Library/Logs/rancher-desktop-2` |
 | `RDD_PATH_MARKER` | File that records that rdd added the bin directory to the Windows user Path | `~/.rd2/.path-managed` |

@@ -2,19 +2,25 @@ import os from 'os';
 import path from 'path';
 
 import Electron, {
-  BrowserWindow, app, shell, ipcMain, nativeTheme, screen, WebContentsView,
+  BrowserWindow, app, dialog, shell, ipcMain, nativeTheme, screen, WebContentsView,
 } from 'electron';
 
 import { getSettings } from '@pkg/config/settingsImpl';
+import { t } from '@pkg/main/i18n';
 import mainEvents from '@pkg/main/mainEvents';
 import { IpcRendererEvents } from '@pkg/typings/electron-ipc';
 import { removeParenthesizedAccessKey } from '@pkg/utils/accessKeys';
 import { isDevBuild } from '@pkg/utils/environment';
+import Latch from '@pkg/utils/latch';
 import Logging from '@pkg/utils/logging';
 import paths from '@pkg/utils/paths';
 import { CommandOrControl, Shortcuts } from '@pkg/utils/shortcuts';
+import { markStartup, reportStartup } from '@pkg/utils/startupTiming';
 import { mainRoutes } from '@pkg/window/constants';
 import { openPreferences } from '@pkg/window/preferences';
+import {
+  closeSplash, hideSplash, raiseSplash, themeBackgroundColor,
+} from '@pkg/window/splash';
 
 const console = Logging[`window_${ process.type || 'unknown' }`];
 
@@ -23,6 +29,16 @@ const console = Logging[`window_${ process.type || 'unknown' }`];
  * assigned by electron).
  */
 export const windowMapping: Record<string, number> = {};
+
+let firstWindowCreated = false;
+let startupFinished = false;
+
+/**
+ * Windows that have shown at least once.  On macOS, `isVisible()` is false
+ * for a minimized window, so it can't tell a window that never showed from a
+ * minimized one.
+ */
+const shownWindows = new WeakSet<Electron.BrowserWindow>();
 
 export const webRoot = `app://${ isDevBuild ? '' : '.' }`;
 
@@ -58,6 +74,51 @@ function isInternalURL(url: string) {
 }
 
 /**
+ * Record the event that ended startup and log the startup timing.
+ */
+function recordStartupEnd(mark: string) {
+  startupFinished = true;
+  markStartup(mark);
+  reportStartup(Logging.background);
+}
+
+/**
+ * Once the first app window is on screen, or has closed, log the startup timing
+ * and close the splash.
+ */
+function finishStartup(mark: string) {
+  recordStartupEnd(mark);
+  closeSplash();
+}
+
+/**
+ * Show a path under the home directory as `~/...`, so the narrow macOS error
+ * box fits the usual log directory on one line. Windows doesn't use `~` for
+ * the home directory, so Windows paths stay as they are.
+ */
+function shortenHomePath(filePath: string): string {
+  const home = os.homedir();
+
+  if (process.platform === 'win32' || !filePath.startsWith(`${ home }${ path.sep }`)) {
+    return filePath;
+  }
+
+  return `~${ filePath.slice(home.length) }`;
+}
+
+/**
+ * Show an error box and quit, because the first app window failed to load its
+ * page and the app has nothing usable on screen.
+ */
+function failStartup(errorCode: number, errorDescription: string, url: string) {
+  recordStartupEnd('first-window-failed');
+  console.error(`First window failed to load ${ url }: ${ errorCode } (${ errorDescription })`);
+  hideSplash();
+  dialog.showErrorBox(t('fatalError.title'), t('fatalError.windowLoadFailed', { error: errorDescription, logDir: shortenHomePath(paths.log_dir) }));
+  app.quit();
+}
+
+/**
  * Open a given window; if it is already open, focus it.
  * @param name The window identifier; this controls window re-use.
  * @param url The URL to load into the window.
@@ -70,7 +131,66 @@ export function createWindow(name: string, url: string, options: Electron.Browse
     return window;
   }
 
-  window = new BrowserWindow(options);
+  const newWindow = new BrowserWindow(options);
+
+  window = newWindow;
+  window.once('show', () => shownWindows.add(newWindow));
+  if (!firstWindowCreated) {
+    firstWindowCreated = true;
+    markStartup('first-window-created');
+    let cancelShow = () => {};
+
+    // A window created hidden, such as a dialog, shows itself when its page
+    // reports that it is ready, so its 'show' event is when the user first
+    // sees it.  The first-run dialog reports ready once its preferences load,
+    // so for that dialog this event includes the wait for rdd and the App
+    // object.  A page can keep retrying or hang without ever reporting ready,
+    // so the window also shows after 30 seconds.  A crashed page can never
+    // report ready, so the window shows at once in that case.
+    //
+    // The main window starts visible, so its first page load is the closest
+    // event.  A crashed page still leaves the main window on screen, so that
+    // ends startup too.
+    //
+    // When the first page fails to load, the window can only show an empty
+    // page, so the app shows an error box and quits.  A failed load also
+    // cancels the 30-second timer and the crash handler, so a hidden window
+    // stays hidden.
+    if (options.show === false) {
+      const hiddenWindow = window;
+      const { webContents } = window;
+      const showTimer = setTimeout(() => hiddenWindow.show(), 30_000);
+      const showAfterCrash = () => {
+        markStartup('first-window-crashed');
+        hiddenWindow.show();
+      };
+      // After the window has shown, a renderer crash would show it again and
+      // take focus, so stop listening for one along with the timer.
+      cancelShow = () => {
+        clearTimeout(showTimer);
+        webContents.off('render-process-gone', showAfterCrash);
+      };
+
+      window.once('show', () => {
+        cancelShow();
+        finishStartup('first-window-shown');
+      });
+      window.once('closed', cancelShow);
+      webContents.once('render-process-gone', showAfterCrash);
+    } else {
+      window.webContents.once('did-finish-load', () => finishStartup('first-window-loaded'));
+      window.webContents.once('render-process-gone', () => finishStartup('first-window-crashed'));
+    }
+    // Stopping a page that is still loading reports ERR_ABORTED (-3), which is
+    // not a failure of the page.
+    window.webContents.on('did-fail-load', (_event, errorCode, errorDescription, url, isMainFrame) => {
+      if (isMainFrame && !startupFinished && errorCode !== -3) {
+        cancelShow();
+        failStartup(errorCode, errorDescription, url);
+      }
+    });
+    window.once('closed', () => finishStartup('first-window-closed'));
+  }
   window.webContents.on('console-message', (event) => {
     const { level, sourceId, lineNumber, message } = event;
     const method = level === 'warning' ? 'warn' : level;
@@ -96,6 +216,13 @@ export function createWindow(name: string, url: string, options: Electron.Browse
   window.webContents.on('did-fail-load', (event, errorCode, errorDescription, url) => {
     Logging[`window_${ name }`].error(`Failed to load ${ url }: ${ errorCode } (${ errorDescription })`, event);
   });
+  if (process.platform === 'darwin' && options.parent && !options.modal) {
+    // macOS keeps the most recently opened child window of a parent on top,
+    // and clicking an older one doesn't bring it to the front. Without this
+    // handler, Preferences would stay behind a dialog opened after it, even
+    // after the user clicks Preferences.
+    window.on('focus', () => window?.moveTop());
+  }
   console.debug('createWindow() name:', name, ' url:', url);
   window.loadURL(url);
   windowMapping[name] = window.id;
@@ -104,6 +231,10 @@ export function createWindow(name: string, url: string, options: Electron.Browse
 }
 
 const mainUrl = process.env.RD_ENV_PLUGINS_DEV ? 'https://localhost:8888' : `${ webRoot }/index.html`;
+
+function updateMainBackground() {
+  getWindow('main')?.setBackgroundColor(themeBackgroundColor());
+}
 
 /**
  * Open the main window; if it is already open, focus it.
@@ -120,16 +251,19 @@ export function openMain() {
     'main',
     mainUrl,
     {
-      width:          defaultWidth,
-      height:         defaultHeight,
-      resizable:      !process.env.RD_MOCK_FOR_SCREENSHOTS, // remove window's shadows while taking screenshots
-      icon:           path.join(paths.resources, 'icons', 'logo-square-512.png'),
-      webPreferences: {
+      width:           defaultWidth,
+      height:          defaultHeight,
+      resizable:       !process.env.RD_MOCK_FOR_SCREENSHOTS, // remove window's shadows while taking screenshots
+      icon:            path.join(paths.resources, 'icons', 'logo-square-512.png'),
+      backgroundColor: themeBackgroundColor(),
+      webPreferences:  {
         devTools:         !app.isPackaged,
         nodeIntegration:  true,
         contextIsolation: false,
       },
     });
+  nativeTheme.off('updated', updateMainBackground);
+  nativeTheme.on('updated', updateMainBackground);
 
   if (!Shortcuts.isRegistered(window)) {
     Shortcuts.register(
@@ -548,15 +682,25 @@ export function openDialog(id: string, opts?: Electron.BrowserWindowConstructorO
   window.menuBarVisible = false;
 
   window.webContents.on('ipc-message', (_event, channel) => {
-    if (channel === 'dialog/ready') {
+    // The startup timeout in `createWindow()` may already have shown the
+    // window.  Showing it again would take focus from whatever app the user
+    // switched to, and on macOS it would also restore a minimized window.
+    if (channel === 'dialog/ready' && !shownWindows.has(window)) {
       window.show();
     }
   });
 
+  let hasInitialSize = false;
   window.webContents.on('preferred-size-changed', async(_event, { width, height }) => {
     switch (process.platform) {
     case 'linux':
-      resizeWindow(window, width, height);
+      if (!hasInitialSize) {
+        // On Linux, also attempt to center the window on initial resize.
+        // Do not do this if the user may have already moved the window.
+        resizeWindow(window, width, height);
+      } else {
+        window.setContentSize(width, height);
+      }
       break;
     case 'win32': {
       // On Windows, if the primary display DPI is not the same as the current
@@ -578,6 +722,9 @@ export function openDialog(id: string, opts?: Electron.BrowserWindowConstructorO
     default:
       window.setContentSize(width, height);
     }
+    // Allow size changes for a short time after the initial open, in case
+    // things need to be updated quickly.
+    setTimeout(() => { hasInitialSize = true }, 500);
   });
 
   if (!Shortcuts.isRegistered(window) && escapeKey) {
@@ -599,11 +746,36 @@ export function openDialog(id: string, opts?: Electron.BrowserWindowConstructorO
  * configuration required.
  */
 export async function openFirstRunDialog() {
-  const window = openDialog('FirstRun', { frame: true });
+  // When running under Playwright, `preferred-size-changed` doesn't seem to get
+  // triggered; supply a fixed fallback window size so we don't get a tiny window.
+  const sizes = process.env.PLAYWRIGHT_TEST ? { width: 450, height: 750 } : {};
+  const window = openDialog('FirstRun', { ...sizes, center: true, frame: true });
 
   await (new Promise<void>((resolve) => {
     window.on('closed', resolve);
   }));
+}
+
+/**
+ * Bring the first-run dialog to the front, or the launch splash if the dialog
+ * has not shown yet.
+ * @returns Whether the first-run dialog exists.
+ */
+export function focusFirstRunDialog(): boolean {
+  const window = getWindow('FirstRun');
+
+  if (!window) {
+    return false;
+  }
+  if (shownWindows.has(window)) {
+    Logging.background.log('Still processing first-run dialog; focusing');
+    restoreWindow(window);
+  } else {
+    Logging.background.log('First-run dialog has not shown yet; raising the splash');
+    raiseSplash();
+  }
+
+  return true;
 }
 
 /**
@@ -644,24 +816,38 @@ export async function openUnmetPrerequisitesDialog(reasonId: reqMessageId, ...ar
 /**
  * Open the error message window as a modal window.
  */
-export async function openKubernetesErrorMessageWindow(titlePart: string, mainMessage: string, failureDetails: any) {
-  const window = openDialog('KubernetesError', {
-    title:  `Rancher Desktop - Error`,
-    width:  800,
-    height: 494,
-    parent: getWindow('main') ?? undefined,
-    frame:  true,
+export async function openFatalErrorDialog(title: string, message: string, details?: string) {
+  // Update fatalErrorParams, in case this is called multiple times in quick succession.
+  fatalErrorParams = { title, message, details };
+  const windowID = 'FatalError';
+  const existingWindow = getWindow(windowID);
+  if (existingWindow) {
+    // The dialog is already open; update it, and focus.  Block until close.
+    existingWindow.webContents.send('dialog/populate', fatalErrorParams);
+    restoreWindow(existingWindow);
+    await fatalErrorClosed;
+    return;
+  }
+  const window = openDialog(windowID, {
+    title:     t('fatalError.title'),
+    parent:    getWindow('main') ?? undefined,
+    frame:     true,
+    resizable: true,
   });
 
-  window.webContents.on('ipc-message', (event, channel) => {
+  window.webContents.on('ipc-message', (_event, channel) => {
     if (channel === 'dialog/load') {
-      window.webContents.send('dialog/populate', titlePart, mainMessage, failureDetails);
+      window.webContents.send('dialog/populate', fatalErrorParams);
     }
   });
-  await (new Promise<void>((resolve) => {
-    window.on('closed', resolve);
-  }));
+  window.on('closed', () => fatalErrorClosed.resolve());
+  fatalErrorClosed.reset();
+  await fatalErrorClosed;
 }
+/** fatalErrorParams holds the latest parameters for the fatal error dialog. */
+let fatalErrorParams: Record<'title' | 'message' | 'details', string | undefined>;
+/** fatalErrorClosed blocks until the fatal error dialog is closed. */
+const fatalErrorClosed = Latch();
 
 /**
  * Show the prompt describing why we would like sudo permissions.
@@ -694,17 +880,14 @@ export async function openSudoPrompt(explanations: Record<string, string[]>): Pr
   return result;
 }
 
-export async function showMessageBox(options: Electron.MessageBoxOptions, couldBeModal = false) {
-  const mainWindow = couldBeModal ? getWindow('main') : null;
-
+export async function showMessageBox(options: Electron.MessageBoxOptions, parent: Electron.BrowserWindow | null = null) {
   // On macOS, normalizeAccessKeys removes only the "&", which would leave "削除(D)".
-  // Only dialogs shown through this function get the strip;
-  // window/preferences.ts calls Electron's dialog API directly.
+  // Only dialogs shown through this function get the strip.
   if (options.normalizeAccessKeys && process.platform === 'darwin') {
     options = { ...options, buttons: options.buttons?.map(removeParenthesizedAccessKey) };
   }
 
-  return await (mainWindow ? Electron.dialog.showMessageBox(mainWindow, options) : Electron.dialog.showMessageBox(options));
+  return await (parent ? Electron.dialog.showMessageBox(parent, options) : Electron.dialog.showMessageBox(options));
 }
 
 /**

@@ -22,6 +22,24 @@ type HostInfoStatus struct {
 	// (e.g. "16Gi").
 	// +optional
 	Memory *resource.Quantity `json:"memory,omitempty"`
+	// vmTypes lists the VM types that this host offers, with whether each
+	// can run now. The first entry is the platform default, which the VM
+	// uses when spec.virtualMachine.vmType is unset.
+	// +listType=map
+	// +listMapKey=name
+	// +optional
+	VMTypes []VMTypeStatus `json:"vmTypes,omitempty"`
+}
+
+// VMTypeStatus reports whether the host can run one VM type.
+type VMTypeStatus struct {
+	// name is the value of spec.virtualMachine.vmType that selects the type.
+	Name string `json:"name"`
+	// available is false when the host cannot run the type right now.
+	Available bool `json:"available"`
+	// reason says why the type is unavailable.
+	// +optional
+	Reason string `json:"reason,omitempty"`
 }
 
 // +kubebuilder:object:root=true

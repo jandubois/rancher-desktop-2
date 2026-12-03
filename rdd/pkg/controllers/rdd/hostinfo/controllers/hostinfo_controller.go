@@ -3,7 +3,8 @@
 // SPDX-FileCopyrightText: The Rancher Desktop Authors
 
 // Package controllers implements the HostInfo reconciler, which maintains a
-// cluster-scoped singleton that exposes host hardware limits in its Status.
+// cluster-scoped singleton that exposes the host limits and VM types in its
+// Status.
 package controllers
 
 import (
@@ -11,6 +12,7 @@ import (
 	"fmt"
 	"time"
 
+	apiequality "k8s.io/apimachinery/pkg/api/equality"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/api/resource"
 	"k8s.io/apimachinery/pkg/util/wait"
@@ -25,6 +27,10 @@ import (
 // SingletonName is the fixed name of the HostInfo singleton.
 const SingletonName = "system"
 
+// vmTypeRefreshInterval is how often Reconcile detects the VM types again. They
+// depend on tools that the user can install while rdd runs.
+const vmTypeRefreshInterval = 30 * time.Second
+
 // HostInfoReconciler reconciles the HostInfo singleton.
 type HostInfoReconciler struct {
 	client.Client
@@ -33,7 +39,8 @@ type HostInfoReconciler struct {
 // +kubebuilder:rbac:groups=rdd.rancherdesktop.io,resources=hostinfos,verbs=get;list;watch;create;update;patch;delete
 // +kubebuilder:rbac:groups=rdd.rancherdesktop.io,resources=hostinfos/status,verbs=get;update;patch
 
-// Reconcile reads the host hardware limits and writes them to HostInfo.Status.
+// Reconcile reads the host limits and VM types and writes them to
+// HostInfo.Status.
 func (r *HostInfoReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
 	log := logf.FromContext(ctx)
 
@@ -56,15 +63,28 @@ func (r *HostInfoReconciler) Reconcile(ctx context.Context, req ctrl.Request) (c
 	memory := resource.NewQuantity(info.Memory, resource.BinarySI)
 
 	patch := client.MergeFrom(hi.DeepCopy())
+	before := hi.Status.DeepCopy()
 	hi.Status.CPUs = info.CPUs
 	hi.Status.Memory = memory
+	hi.Status.VMTypes = nil
+	for _, t := range info.VMTypes {
+		hi.Status.VMTypes = append(hi.Status.VMTypes, rddv1alpha1.VMTypeStatus{
+			Name:      t.Name,
+			Available: t.Available,
+			Reason:    t.Reason,
+		})
+	}
+
+	if apiequality.Semantic.DeepEqual(*before, hi.Status) {
+		return ctrl.Result{RequeueAfter: vmTypeRefreshInterval}, nil
+	}
 
 	if err := r.Status().Patch(ctx, &hi, patch); err != nil {
 		log.Error(err, "Failed to update HostInfo status")
 		return ctrl.Result{}, err
 	}
 	log.Info("Updated HostInfo status", "cpus", info.CPUs, "memory", memory)
-	return ctrl.Result{}, nil
+	return ctrl.Result{RequeueAfter: vmTypeRefreshInterval}, nil
 }
 
 // bootstrapRetryInterval is how long Start waits between failed attempts to

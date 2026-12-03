@@ -102,6 +102,10 @@ export default defineComponent({
       return !!this.$slots.description;
     },
 
+    hasDescription(): boolean {
+      return this.hasDescriptionSlot || !!this.description || !!this.descriptionKey;
+    },
+
     hasLabelSlot(): boolean {
       return !!this.$slots.label;
     },
@@ -156,13 +160,11 @@ export default defineComponent({
       :tabindex="isDisabled ? -1 : 0"
       :aria-label="label"
       :aria-checked="isChecked"
+      :aria-describedby="hasDescription ? randomString + '-description' : undefined"
       role="radio"
     />
     <div class="labeling">
-      <label
-        :class="[muteLabel ? 'text-muted' : '', 'radio-label', 'm-0']"
-        :for="name"
-      >
+      <span :class="[muteLabel ? 'text-muted' : '', 'radio-label', 'm-0']">
         <slot
           v-if="hasLabelSlot"
           name="label"
@@ -173,9 +175,10 @@ export default defineComponent({
           v-else-if="label"
           v-clean-html="label"
         />
-      </label>
+      </span>
       <div
         v-if="descriptionKey || description"
+        :id="randomString + '-description'"
         class="radio-button-outer-container-description"
       >
         <t
@@ -188,6 +191,7 @@ export default defineComponent({
       </div>
       <div
         v-else-if="hasDescriptionSlot"
+        :id="randomString + '-description'"
         class="radio-button-outer-container-description"
       >
         <slot name="description" />
@@ -288,6 +292,38 @@ $fontColor: var(--input-label);
     flex-direction: column;
 
     margin: 3px 10px 0px 5px;
+  }
+}
+
+// A macOS radio button is a 16px disc with no border.  It has a faint fill
+// when unchecked, and an accent fill with a white dot when checked.  The 4px
+// margin keeps its centre on the same line as the 14px classic one.
+:root.native-controls .radio-container {
+  .radio-custom {
+    height: 16px;
+    width: 16px;
+    min-height: 16px;
+    min-width: 16px;
+    margin-top: 4px;
+    border: 0;
+    background-color: color-mix(in srgb, var(--body-text) 10%, transparent);
+    transition: none;
+
+    &[aria-checked="true"] {
+      border: 0;
+      background: radial-gradient(circle, #FFFFFF 2.5px, var(--primary) 3px);
+    }
+
+    &:focus-visible {
+      box-shadow: 0 0 0 3px var(--focus-ring);
+    }
+  }
+
+  // macOS draws a disabled radio button as a fainter fill, not a translucent
+  // one.
+  input:disabled ~ .radio-custom:not([aria-checked="true"]) {
+    background-color: color-mix(in srgb, var(--body-text) 5%, transparent);
+    opacity: 1;
   }
 }
 

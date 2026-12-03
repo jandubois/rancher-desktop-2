@@ -365,6 +365,8 @@ containerInfo:
   fallbackTitle: 容器信息
   # @source Info
   info: 信息
+  # @source Loading logs...
+  loadingLogs: 正在加载日志...
   # @source Logs
   logs: 日志
   search:
@@ -499,12 +501,16 @@ containers:
       action:
         # @source Info
         info: 信息
+        # @source Pause
+        pause: 暂停
         # @source Restart
         restart: 重启
         # @source Start
         start: 启动
         # @source Stop
         stop: 停止
+        # @source Unpause
+        unpause: 恢复
       group:
         # @source Standalone Containers
         standalone: 独立容器
@@ -808,15 +814,23 @@ integrations:
   windows:
     # @source Expose Rancher Desktop's Kubernetes configuration and Docker socket to Windows Subsystem for Linux (WSL) distros
     description: 将 Rancher Desktop 的 Kubernetes 配置和 Docker 套接字暴露给 Windows Subsystem for Linux (WSL) 发行版
-kubernetesError:
-  # @source Context:
-  context: 上下文：
-  # @source Last command run:
-  lastCommand: 上次运行的命令：
-  # @source Some recent <a href="#" data-action="showLogs">logfile</a> lines:
-  logLines: 最近的一些<a href="#" data-action="showLogs">日志文件</a>行：
-  # @source {appName} Error
-  title: '{appName} 错误'
+fatalError:
+  # @source {appName} Fatal Error
+  title: '{appName} 致命错误'
+  # @source Version {version} &mdash; {os} ({arch})
+  version: 版本：{version} &mdash; {os} ({arch})
+  # @source Unknown Error
+  titleUnknown: 未知错误
+  # @source An unknown error has occurred.
+  messageUnknown: 发生未知错误
+  # @source Additional details
+  details: 更多详情
+  # @source Show Logs
+  showLogs: 显示日志
+  # @source Error opening logs
+  showLogsError: 打开日志时出错
+  # @source Please manually open {logDir}
+  showLogsErrorDetail: 请手动打开 {logDir}
 kubernetesPrefs:
   kubernetes:
     # @source Enable Kubernetes
@@ -857,6 +871,9 @@ labelSelect:
     counts: '{count} / {totalCount} 项'
     # @source Load More...
     more: 加载更多...
+loadingIndicator:
+  # @source Loading
+  title: 正在加载
 locale:
   # @source German
   de: 德语
@@ -1008,18 +1025,23 @@ pathManagement:
   # @source Configure PATH
   label: 配置 PATH
   options:
+    back:
+      # @source Rancher Desktop will add '<code>'{binDir}'</code>' to the back of your PATH, and register bundled docker plugins.  Restart any open shells for changes to take effect.
+      description: Rancher Desktop 会将 '<code>'{binDir}'</code>' 添加到您 PATH 的末尾，并注册随附的 docker 插件。请重新启动所有已打开的 shell 以使更改生效。
+      # @source Append to back
+      label: 添加到末尾
+    front:
+      # @source Rancher Desktop will add '<code>'{binDir}'</code>' to the front of your PATH, and register bundled docker plugins.  Restart any open shells for changes to take effect.
+      description: Rancher Desktop 会将 '<code>'{binDir}'</code>' 添加到您 PATH 的开头，并注册随附的 docker 插件。请重新启动所有已打开的 shell 以使更改生效。
+      # @source Add to front
+      label: 添加到开头
     manual:
-      # @source Rancher Desktop does not change your PATH configuration; add <code>$HOME/.rd/bin</code> to your path manually.
-      description: Rancher Desktop 不会更改您的 PATH 配置；请手动将 <code>$HOME/.rd/bin</code> 添加到您的 PATH。
+      # @source Rancher Desktop does not change your PATH configuration and does not register bundled docker plugins; add '<code>'{binDir}'</code>' to your path manually.
+      description: Rancher Desktop 不会更改您的 PATH 配置，也不会注册随附的 docker 插件；请手动将 '<code>'{binDir}'</code>' 添加到您的 PATH。
       # @source Manual
       label: 手动
-    rcFiles:
-      # @source Rancher Desktop edits your shell profile for you. Restart any open shells for changes to take effect.
-      description: Rancher Desktop 会自动编辑您的 shell 配置文件。请重新启动所有已打开的 shell 以使更改生效。
-      # @source Automatic
-      label: 自动
-  # @source Rancher Desktop ships with tools, such as kubectl, nerdctl, helm and docker. In order to use these tools, <code>$HOME/.rd/bin</code> must be in your PATH.
-  tooltip: Rancher Desktop 附带 kubectl、nerdctl、helm 和 docker 等工具。要使用这些工具，<code>$HOME/.rd/bin</code> 必须在您的 PATH 中。
+  # @source Rancher Desktop ships with tools, such as kubectl, nerdctl, helm and docker, and various docker plugins. In order to use these tools, '<code>'{binDir}'</code>' must be in your PATH.
+  tooltip: Rancher Desktop 附带 kubectl、nerdctl、helm 和 docker 等工具，以及各种 docker 插件。要使用这些工具，'<code>'{binDir}'</code>' 必须在您的 PATH 中。
 portForwarding:
   # @source Include Kubernetes services
   includeKubernetesServices: 包含 Kubernetes 服务
@@ -1649,6 +1671,8 @@ volumes:
     noFiles: 此卷为空
     # @source Not Found
     notFound: 未找到
+    # @source root
+    root: 根目录
     table:
       header:
         # @source Modified

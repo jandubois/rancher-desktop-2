@@ -45,6 +45,7 @@ local_setup_file() {
     run -0 rdd set --help
     assert_output --partial "virtualMachine.cpus"
     assert_output --partial "virtualMachine.memory"
+    assert_output --partial "virtualMachine.vmType"
 }
 
 @test "rdd set virtualMachine.cpus stores the value" {
@@ -128,4 +129,67 @@ local_setup_file() {
     rdd ctl patch app "${APP_NAME}" \
         --type='merge' --dry-run=server \
         -p='{"spec":{"virtualMachine":{"cpus":0}}}'
+}
+
+@test "HostInfo lists the VM types of the host" {
+    run -0 rdd ctl get hostinfo system -o jsonpath='{.status.vmTypes[*].name}'
+    assert_output --partial "$(builtin_vm_type)"
+}
+
+@test "the App takes its VM type from RDD_VM_TYPE" {
+    run -0 get_app_field '.spec.virtualMachine.vmType'
+    assert_output "${RDD_VM_TYPE:-}"
+}
+
+@test "the App takes its mount type from RDD_MOUNT_TYPE" {
+    run -0 get_app_field '.spec.virtualMachine.mountType'
+    assert_output "${RDD_MOUNT_TYPE:-}"
+}
+
+@test "webhook rejects a mount type that the VM type does not accept" {
+    # Leave vmType alone, so the webhook checks only the mount type.
+    vm_type=${RDD_VM_TYPE:-$(builtin_vm_type)}
+    case ${vm_type} in
+    qemu) rejected=wsl2 ;;
+    *) rejected=9p ;;
+    esac
+
+    run -1 rdd ctl patch app "${APP_NAME}" \
+        --type='merge' --dry-run=server \
+        -p="{\"spec\":{\"virtualMachine\":{\"mountType\":\"${rejected}\"}}}"
+    assert_output --partial "denied the request"
+    assert_output --partial "spec.virtualMachine.mountType \"${rejected}\" is not supported by vmType \"${vm_type}\""
+}
+
+@test "webhook accepts a VM type that the host offers" {
+    # qemu is only listed as available when it is installed.
+    run -0 rdd ctl get hostinfo system \
+        -o jsonpath='{.status.vmTypes[?(@.available==true)].name}'
+    assert_output --partial "$(builtin_vm_type)" || skip "$(builtin_vm_type) is not available"
+
+    # Set the mount type too, since RDD_MOUNT_TYPE may have set one that the
+    # built-in VM type rejects. Clearing it would not help: the defaulter runs
+    # on update too and fills it from RDD_MOUNT_TYPE again.
+    rdd ctl patch app "${APP_NAME}" \
+        --type='merge' --dry-run=server \
+        -p="{\"spec\":{\"virtualMachine\":{\"vmType\":\"$(builtin_vm_type)\",\"mountType\":\"$(builtin_mount_type)\"}}}"
+}
+
+@test "webhook rejects a VM type that the host does not offer" {
+    # wsl2 exists only on Windows, and vz only on macOS.
+    unsupported=wsl2
+    is_windows && unsupported=vz
+
+    run -1 rdd ctl patch app "${APP_NAME}" \
+        --type='merge' --dry-run=server \
+        -p="{\"spec\":{\"virtualMachine\":{\"vmType\":\"${unsupported}\"}}}"
+    assert_output --partial "denied the request"
+    assert_output --partial "is not supported on this host"
+}
+
+@test "webhook rejects an unknown VM type" {
+    run -1 rdd ctl patch app "${APP_NAME}" \
+        --type='merge' --dry-run=server \
+        -p='{"spec":{"virtualMachine":{"vmType":"bogus"}}}'
+    assert_output --partial "Unsupported value"
 }

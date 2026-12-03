@@ -8,10 +8,10 @@ package controllers
 import (
 	"context"
 	"crypto/tls"
-	"crypto/x509"
 	"errors"
 	"fmt"
 	"net/http"
+	"net/http/httptrace"
 	"os"
 	"sync"
 	"syscall"
@@ -303,11 +303,12 @@ func (r *KubernetesReconciler) Reconcile(ctx context.Context, _ ctrl.Request) (c
 
 	case probeHealthy:
 		r.resetProbeFailures()
-		// Fall through to manageKubeContext / setReady below.
+		// Fall through to mergeKubeContext / setReady below.
 	}
 
-	// k3s is healthy — merge the context into ~/.kube/config.
-	if err := r.manageKubeContext(ctx); err != nil {
+	// k3s is healthy — merge the context into ~/.kube/config on every healthy
+	// reconcile, so the rancher-desktop-2 entry stays current.
+	if err := r.mergeKubeContext(ctx); err != nil {
 		if condErr := r.setKubeCondition(ctx, &app,
 			metav1.ConditionFalse,
 			appv1alpha1.AppKubernetesReasonMergeFailed,
@@ -332,6 +333,12 @@ func (r *KubernetesReconciler) Reconcile(ctx context.Context, _ ctrl.Request) (c
 			}
 			return ctrl.Result{RequeueAfter: kubeProbeRequeue}, nil
 		}
+		// This reconcile turns KubernetesReady True. Check the user's
+		// current-context once, here, and take it over only if its cluster is
+		// unreachable. While Kubernetes keeps running, later reconciles leave
+		// current-context alone, even when it is empty, because another cluster
+		// may be restarting.
+		r.checkCurrentKubeContext(ctx)
 	}
 
 	// Requeue periodically so a later k3s death surfaces even if no other
@@ -373,10 +380,12 @@ func (r *KubernetesReconciler) probeK3sAPI(ctx context.Context) (probeResult, er
 		return probeUnreachable, fmt.Errorf("parse instance kubeconfig: %w", err)
 	}
 
-	httpClient, err := newProbeHTTPClient(cfg)
+	// The kubeconfig's client certificate authenticates the probe to k3s.
+	transport, err := probeTransport(cfg)
 	if err != nil {
 		return probeUnreachable, err
 	}
+	httpClient := &http.Client{Transport: transport}
 
 	probeCtx, cancel := context.WithTimeout(ctx, kubeProbeTimeout)
 	defer cancel()
@@ -405,25 +414,34 @@ func (r *KubernetesReconciler) probeK3sAPI(ctx context.Context) (probeResult, er
 	return probeHealthy, nil
 }
 
-// newProbeHTTPClient builds the TLS-aware HTTP client for a one-shot healthz
-// probe; keep-alives are off so each probe closes its connection when done.
-func newProbeHTTPClient(cfg *rest.Config) (*http.Client, error) {
-	tlsCfg := &tls.Config{ServerName: cfg.ServerName}
-	if len(cfg.CAData) > 0 {
-		pool := x509.NewCertPool()
-		pool.AppendCertsFromPEM(cfg.CAData)
-		tlsCfg.RootCAs = pool
+// probeTransport returns a transport with the TLS settings that client-go
+// builds from cfg, as kubectl does. Keep-alives are off so each probe closes
+// its connection when done.
+func probeTransport(cfg *rest.Config) (*http.Transport, error) {
+	tlsCfg, err := rest.TLSConfigFor(cfg)
+	if err != nil {
+		return nil, fmt.Errorf("build TLS settings: %w", err)
 	}
-	// Load client cert for mTLS auth (k3s kubeconfig uses client cert, not bearer token).
-	if len(cfg.CertData) > 0 && len(cfg.KeyData) > 0 {
-		cert, err := tls.X509KeyPair(cfg.CertData, cfg.KeyData)
-		if err != nil {
-			return nil, fmt.Errorf("load client cert: %w", err)
-		}
-		tlsCfg.Certificates = []tls.Certificate{cert}
+	return &http.Transport{TLSClientConfig: tlsCfg, DisableKeepAlives: true}, nil
+}
+
+// reachabilityHTTPClient builds the client for the current-context reachability
+// probe. It goes through proxy-url or else the environment's proxy, but it does
+// not send credentials. It does not follow a redirect, whose target may be
+// another host. It returns an error for TLS settings that client-go refuses,
+// such as a certificate-authority together with insecure-skip-tls-verify.
+func reachabilityHTTPClient(cfg *rest.Config) (*http.Client, error) {
+	transport, err := probeTransport(rest.AnonymousClientConfig(cfg))
+	if err != nil {
+		return nil, err
+	}
+	transport.Proxy = cfg.Proxy
+	if transport.Proxy == nil {
+		transport.Proxy = http.ProxyFromEnvironment
 	}
 	return &http.Client{
-		Transport: &http.Transport{TLSClientConfig: tlsCfg, DisableKeepAlives: true},
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+		Transport:     transport,
 	}, nil
 }
 
@@ -440,12 +458,10 @@ func classifyProbeError(err error) probeResult {
 	return probeUnreachable
 }
 
-// manageKubeContext merges the instance kubeconfig into ~/.kube/config and
-// launches a goroutine to set current-context if the existing one is unhealthy.
-// Returns an error if the synchronous merge fails; failures from the async
-// current-context probe are logged but not returned.
-// At most one probe runs at a time.
-func (r *KubernetesReconciler) manageKubeContext(ctx context.Context) error {
+// mergeKubeContext merges the instance kubeconfig into ~/.kube/config and
+// writes the standalone instance kubeconfig. It runs on every healthy
+// reconcile and returns an error if either write fails.
+func (r *KubernetesReconciler) mergeKubeContext(ctx context.Context) error {
 	contextName := instance.Name()
 	log := logf.FromContext(ctx).WithName("kube-context")
 
@@ -458,6 +474,18 @@ func (r *KubernetesReconciler) manageKubeContext(ctx context.Context) error {
 		log.Error(err, "Failed to write instance kubeconfig", "context", contextName)
 		return fmt.Errorf("write instance kubeconfig for %q: %w", contextName, err)
 	}
+	return nil
+}
+
+// checkCurrentKubeContext launches a goroutine that probes the user's
+// current-context and switches it to the instance context when that cluster is
+// unreachable. Reconcile calls it only on the reconcile that turns
+// KubernetesReady True, so a running cluster never takes current-context over.
+// Failures from the async probe are logged but not returned. At most one probe
+// runs at a time.
+func (r *KubernetesReconciler) checkCurrentKubeContext(ctx context.Context) {
+	contextName := instance.Name()
+	log := logf.FromContext(ctx).WithName("kube-context")
 
 	r.contextMu.Lock()
 	if r.contextProbeCancel != nil {
@@ -491,20 +519,27 @@ func (r *KubernetesReconciler) manageKubeContext(ctx context.Context) error {
 
 		// Guard against writing after removeKubeContext cancelled probeCtx.
 		if !healthy && probeCtx.Err() == nil {
-			if err := setCurrentKubeContext(contextName); err != nil {
+			// switchCurrentKubeContext only writes if current-context still
+			// names the context we probed, so a context the user picked while
+			// the probe ran is left alone.
+			if err := switchCurrentKubeContext(current, contextName); err != nil {
 				log.Error(err, "Failed to set current Kubernetes context", "context", contextName)
 			}
 		}
 	})
-	return nil
 }
 
-// probeCurrentKubeContext returns true if the named context's API server is
-// healthy. Empty or "default" contexts are treated as unhealthy.
+// probeCurrentKubeContext returns true if the named context's cluster is
+// reachable. Empty or "default" contexts are treated as unreachable, as are a
+// missing context or cluster entry. The probe does not send credentials, so it
+// counts any HTTP response as reachable, a 401 included. An https cluster also
+// counts as reachable when it completes the TLS handshake, even if the request
+// then fails, and when the probe cannot verify its certificate. An http
+// cluster must answer before the probe times out.
 //
-// Returns true on unexpected internal errors (path lookup, kubeconfig parse,
-// TLS setup) to leave the user's current-context alone; each such path logs
-// the underlying error.
+// If a path lookup or kubeconfig parse fails, or client-go refuses the TLS
+// settings, it returns true to leave the user's current-context alone; each
+// such path logs the underlying error.
 func probeCurrentKubeContext(ctx context.Context, current string) bool {
 	log := logf.FromContext(ctx).WithName("kube-context-probe").WithValues("context", current)
 	if current == "" || current == "default" {
@@ -520,6 +555,11 @@ func probeCurrentKubeContext(ctx context.Context, current string) bool {
 		log.Error(err, "Failed to load kubeconfig", "path", destPath)
 		return true
 	}
+	// Read relative file paths from the kubeconfig's directory, as kubectl does.
+	if err := clientcmd.ResolveLocalPaths(cfg); err != nil {
+		log.Error(err, "Failed to resolve kubeconfig paths", "path", destPath)
+		return true
+	}
 	kctx, ok := cfg.Contexts[current]
 	if !ok {
 		return false
@@ -529,25 +569,19 @@ func probeCurrentKubeContext(ctx context.Context, current string) bool {
 		return false
 	}
 
-	// Build a REST config from the extracted cluster+user for the TLS probe.
-	merged := *cfg
-	merged.CurrentContext = current
-	data, err := clientcmd.Write(merged)
-	if err != nil {
-		log.Error(err, "Failed to serialize kubeconfig")
-		return true
-	}
-	restCfg, err := clientcmd.RESTConfigFromKubeConfig(data)
+	// Build a REST config for the context. Only its proxy and TLS settings are
+	// used; the probe does not send credentials.
+	restCfg, err := clientcmd.NewDefaultClientConfig(*cfg, &clientcmd.ConfigOverrides{CurrentContext: current}).ClientConfig()
 	if err != nil {
 		log.Error(err, "Failed to build REST config from kubeconfig")
 		return true
 	}
-
-	httpClient, err := newProbeHTTPClient(restCfg)
+	client, err := reachabilityHTTPClient(restCfg)
 	if err != nil {
-		log.Error(err, "Failed to build probe HTTP client")
+		log.Error(err, "Failed to build probe client")
 		return true
 	}
+
 	probeCtx, cancel := context.WithTimeout(ctx, kubeProbeTimeout)
 	defer cancel()
 
@@ -557,15 +591,34 @@ func probeCurrentKubeContext(ctx context.Context, current string) bool {
 		log.Error(err, "Failed to build healthz request", "url", url)
 		return true
 	}
-	if restCfg.BearerToken != "" {
-		req.Header.Set("Authorization", "Bearer "+restCfg.BearerToken)
+	// A reachable cluster answers the request whatever HTTP status it returns,
+	// so a 401 or 403 still proves the server is up. It is also up if it reached
+	// the request stage: a trusted certificate completed the handshake (GotConn
+	// fires only after the dial, any proxy CONNECT and the cluster's own
+	// handshake), or an untrusted one failed only the probe's own verification.
+	// A failure after that, such as a slow answer or a TLS 1.3 server that
+	// requires a client certificate, still proves the server is up. Over https,
+	// only a failure to connect counts as unreachable.
+	//
+	// A certificate error can also come from an https proxy, which Go checks
+	// with the cluster's TLS settings. The probe then cannot see the cluster
+	// behind the proxy, and neither can kubectl, so it leaves current-context
+	// alone.
+	var connected bool
+	req = req.WithContext(httptrace.WithClientTrace(req.Context(), &httptrace.ClientTrace{
+		GotConn: func(httptrace.GotConnInfo) { connected = true },
+	}))
+	resp, err := client.Do(req)
+	if err == nil {
+		_ = resp.Body.Close()
+		return true
 	}
-	resp, err := httpClient.Do(req)
-	if err != nil {
-		return false
+	var certErr *tls.CertificateVerificationError
+	if errors.As(err, &certErr) || (connected && req.URL.Scheme == "https") {
+		return true
 	}
-	defer resp.Body.Close()
-	return resp.StatusCode == http.StatusOK
+	log.V(1).Info("current-context cluster unreachable", "url", url, "err", err)
+	return false
 }
 
 // removeKubeContext cancels any in-flight probe, waits for it to finish, then

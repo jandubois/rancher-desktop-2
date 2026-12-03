@@ -288,6 +288,8 @@ containerInfo:
   fallbackTitle: Thông tin container
   # @source Info
   info: Thông tin
+  # @source Loading logs...
+  loadingLogs: Đang tải nhật ký...
   # @source Logs
   logs: Nhật ký
   search:
@@ -429,12 +431,16 @@ containers:
       action:
         # @source Info
         info: Thông tin
+        # @source Pause
+        pause: Tạm dừng
         # @source Restart
         restart: Khởi động lại
         # @source Start
         start: Khởi động
         # @source Stop
         stop: Dừng
+        # @source Unpause
+        unpause: Tiếp tục
       group:
         # @source Standalone Containers
         standalone: Container độc lập
@@ -752,15 +758,23 @@ integrations:
   windows:
     # @source Expose Rancher Desktop's Kubernetes configuration and Docker socket to Windows Subsystem for Linux (WSL) distros
     description: Chia sẻ cấu hình Kubernetes và Docker socket của Rancher Desktop với các bản phân phối Windows Subsystem for Linux (WSL)
-kubernetesError:
-  # @source Context:
-  context: 'Ngữ cảnh:'
-  # @source Last command run:
-  lastCommand: 'Lệnh chạy gần nhất:'
-  # @source Some recent <a href="#" data-action="showLogs">logfile</a> lines:
-  logLines: 'Một số dòng gần đây trong <a href="#" data-action="showLogs">tệp nhật ký</a>:'
-  # @source {appName} Error
-  title: Lỗi {appName}
+fatalError:
+  # @source {appName} Fatal Error
+  title: Lỗi nghiêm trọng {appName}
+  # @source Version {version} &mdash; {os} ({arch})
+  version: Phiên bản {version} &mdash; {os} ({arch})
+  # @source Unknown Error
+  titleUnknown: Lỗi không xác định
+  # @source An unknown error has occurred.
+  messageUnknown: Đã xảy ra lỗi không xác định.
+  # @source Additional details
+  details: Chi tiết bổ sung
+  # @source Show Logs
+  showLogs: Hiển thị nhật ký
+  # @source Error opening logs
+  showLogsError: Lỗi khi mở nhật ký
+  # @source Please manually open {logDir}
+  showLogsErrorDetail: Vui lòng mở {logDir} theo cách thủ công
 kubernetesPrefs:
   kubernetes:
     # @source Enable Kubernetes
@@ -801,6 +815,9 @@ labelSelect:
     counts: '{count} / {totalCount} mục'
     # @source Load More...
     more: Tải thêm...
+loadingIndicator:
+  # @source Loading
+  title: Đang tải
 locale:
   # @source German
   de: Tiếng Đức
@@ -947,18 +964,23 @@ pathManagement:
   # @source Configure PATH
   label: Cấu hình PATH
   options:
+    back:
+      # @source Rancher Desktop will add '<code>'{binDir}'</code>' to the back of your PATH, and register bundled docker plugins.  Restart any open shells for changes to take effect.
+      description: Rancher Desktop sẽ thêm '<code>'{binDir}'</code>' vào cuối PATH của bạn và đăng ký các plugin docker đi kèm. Hãy khởi động lại mọi shell đang mở để các thay đổi có hiệu lực.
+      # @source Append to back
+      label: Thêm vào cuối
+    front:
+      # @source Rancher Desktop will add '<code>'{binDir}'</code>' to the front of your PATH, and register bundled docker plugins.  Restart any open shells for changes to take effect.
+      description: Rancher Desktop sẽ thêm '<code>'{binDir}'</code>' vào đầu PATH của bạn và đăng ký các plugin docker đi kèm. Hãy khởi động lại mọi shell đang mở để các thay đổi có hiệu lực.
+      # @source Add to front
+      label: Thêm vào đầu
     manual:
-      # @source Rancher Desktop does not change your PATH configuration; add <code>$HOME/.rd/bin</code> to your path manually.
-      description: Rancher Desktop không thay đổi cấu hình PATH của bạn; hãy tự thêm <code>$HOME/.rd/bin</code> vào PATH.
+      # @source Rancher Desktop does not change your PATH configuration and does not register bundled docker plugins; add '<code>'{binDir}'</code>' to your path manually.
+      description: Rancher Desktop không thay đổi cấu hình PATH của bạn và không đăng ký các plugin docker đi kèm; hãy tự thêm '<code>'{binDir}'</code>' vào PATH.
       # @source Manual
       label: Thủ công
-    rcFiles:
-      # @source Rancher Desktop edits your shell profile for you. Restart any open shells for changes to take effect.
-      description: Rancher Desktop tự động chỉnh sửa tệp cấu hình shell (shell profile) của bạn. Hãy khởi động lại mọi shell đang mở để các thay đổi có hiệu lực.
-      # @source Automatic
-      label: Tự động
-  # @source Rancher Desktop ships with tools, such as kubectl, nerdctl, helm and docker. In order to use these tools, <code>$HOME/.rd/bin</code> must be in your PATH.
-  tooltip: Rancher Desktop đi kèm với các công cụ như kubectl, nerdctl, helm và docker. Để sử dụng các công cụ này, <code>$HOME/.rd/bin</code> phải nằm trong PATH của bạn.
+  # @source Rancher Desktop ships with tools, such as kubectl, nerdctl, helm and docker, and various docker plugins. In order to use these tools, '<code>'{binDir}'</code>' must be in your PATH.
+  tooltip: Rancher Desktop đi kèm với các công cụ như kubectl, nerdctl, helm và docker, cùng với nhiều plugin docker khác nhau. Để sử dụng các công cụ này, '<code>'{binDir}'</code>' phải nằm trong PATH của bạn.
 portForwarding:
   # @source Include Kubernetes services
   includeKubernetesServices: Bao gồm các dịch vụ Kubernetes
@@ -1562,6 +1584,8 @@ volumes:
     noFiles: Volume này trống
     # @source Not Found
     notFound: Không tìm thấy
+    # @source root
+    root: thư mục gốc
     table:
       header:
         # @source Modified

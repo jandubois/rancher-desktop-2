@@ -291,6 +291,8 @@ containerInfo:
   fallbackTitle: Informations sur le conteneur
   # @source Info
   info: Infos
+  # @source Loading logs...
+  loadingLogs: Chargement des journaux...
   # @source Logs
   logs: Journaux
   search:
@@ -440,12 +442,16 @@ containers:
       action:
         # @source Info
         info: Infos
+        # @source Pause
+        pause: Mettre en pause
         # @source Restart
         restart: Redémarrer
         # @source Start
         start: Démarrer
         # @source Stop
         stop: Arrêter
+        # @source Unpause
+        unpause: Reprendre
       group:
         # @source Standalone Containers
         standalone: Conteneurs autonomes
@@ -774,15 +780,23 @@ integrations:
   windows:
     # @source Expose Rancher Desktop's Kubernetes configuration and Docker socket to Windows Subsystem for Linux (WSL) distros
     description: Exposer la configuration Kubernetes et le socket Docker de Rancher Desktop aux distributions WSL (Windows Subsystem for Linux)
-kubernetesError:
-  # @source Context:
-  context: 'Contexte :'
-  # @source Last command run:
-  lastCommand: 'Dernière commande exécutée :'
-  # @source Some recent <a href="#" data-action="showLogs">logfile</a> lines:
-  logLines: 'Quelques lignes récentes du <a href="#" data-action="showLogs">fichier journal</a> :'
-  # @source {appName} Error
-  title: Erreur de {appName}
+fatalError:
+  # @source {appName} Fatal Error
+  title: Erreur fatale de {appName}
+  # @source Version {version} &mdash; {os} ({arch})
+  version: 'Version : {version} &mdash; {os} ({arch})'
+  # @source Unknown Error
+  titleUnknown: Erreur inconnue
+  # @source An unknown error has occurred.
+  messageUnknown: Une erreur inconnue s'est produite.
+  # @source Additional details
+  details: Détails supplémentaires
+  # @source Show Logs
+  showLogs: Afficher les journaux
+  # @source Error opening logs
+  showLogsError: Erreur lors de l'ouverture des journaux
+  # @source Please manually open {logDir}
+  showLogsErrorDetail: Veuillez ouvrir {logDir} manuellement
 kubernetesPrefs:
   kubernetes:
     # @source Enable Kubernetes
@@ -825,6 +839,9 @@ labelSelect:
     counts: '{count} / {totalCount} éléments'
     # @source Load More...
     more: Charger plus...
+loadingIndicator:
+  # @source Loading
+  title: Chargement
 locale:
   # @source German
   de: Allemand
@@ -981,19 +998,24 @@ pathManagement:
   # @source Configure PATH
   label: Configurer le PATH
   options:
+    back:
+      # @source Rancher Desktop will add '<code>'{binDir}'</code>' to the back of your PATH, and register bundled docker plugins.  Restart any open shells for changes to take effect.
+      description: Rancher Desktop ajoutera '<code>'{binDir}'</code>' à la fin de votre PATH et enregistrera les plugins docker fournis. Redémarrez tout shell ouvert pour que les modifications prennent effet.
+      # @source Append to back
+      label: Ajouter à la fin
+    front:
+      # @source Rancher Desktop will add '<code>'{binDir}'</code>' to the front of your PATH, and register bundled docker plugins.  Restart any open shells for changes to take effect.
+      description: Rancher Desktop ajoutera '<code>'{binDir}'</code>' au début de votre PATH et enregistrera les plugins docker fournis. Redémarrez tout shell ouvert pour que les modifications prennent effet.
+      # @source Add to front
+      label: Ajouter au début
     manual:
-      # @source Rancher Desktop does not change your PATH configuration; add <code>$HOME/.rd/bin</code> to your path manually.
-      description: Rancher Desktop ne modifie pas votre configuration du PATH ; ajoutez <code>$HOME/.rd/bin</code> à votre PATH manuellement.
+      # @source Rancher Desktop does not change your PATH configuration and does not register bundled docker plugins; add '<code>'{binDir}'</code>' to your path manually.
+      description: Rancher Desktop ne modifie pas votre configuration du PATH et n'enregistre pas les plugins docker fournis ; ajoutez '<code>'{binDir}'</code>' à votre PATH manuellement.
       # @reason Feminine, agreeing with "configuration" (the PATH configuration method).
       # @source Manual
       label: Manuelle
-    rcFiles:
-      # @source Rancher Desktop edits your shell profile for you. Restart any open shells for changes to take effect.
-      description: Rancher Desktop modifie votre profil de shell pour vous. Redémarrez tout shell ouvert pour que les modifications prennent effet.
-      # @source Automatic
-      label: Automatique
-  # @source Rancher Desktop ships with tools, such as kubectl, nerdctl, helm and docker. In order to use these tools, <code>$HOME/.rd/bin</code> must be in your PATH.
-  tooltip: Rancher Desktop est livré avec des outils tels que kubectl, nerdctl, helm et docker. Pour utiliser ces outils, <code>$HOME/.rd/bin</code> doit figurer dans votre PATH.
+  # @source Rancher Desktop ships with tools, such as kubectl, nerdctl, helm and docker, and various docker plugins. In order to use these tools, '<code>'{binDir}'</code>' must be in your PATH.
+  tooltip: Rancher Desktop est livré avec des outils tels que kubectl, nerdctl, helm et docker, ainsi que divers plugins docker. Pour utiliser ces outils, '<code>'{binDir}'</code>' doit figurer dans votre PATH.
 portForwarding:
   # @source Include Kubernetes services
   includeKubernetesServices: Inclure les services Kubernetes
@@ -1607,6 +1629,8 @@ volumes:
     noFiles: Ce volume est vide
     # @source Not Found
     notFound: Introuvable
+    # @source root
+    root: racine
     table:
       header:
         # @source Modified

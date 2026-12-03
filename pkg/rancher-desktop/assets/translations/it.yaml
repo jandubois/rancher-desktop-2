@@ -293,6 +293,8 @@ containerInfo:
   # @reason "Info" is standard Italian.
   # @source Info
   info: Info
+  # @source Loading logs...
+  loadingLogs: Caricamento dei log...
   # @reason "Log" is the standard term in Italian, invariable in the plural.
   # @source Logs
   logs: Log
@@ -442,12 +444,16 @@ containers:
         # @reason 'Info' is standard Italian shorthand for 'informazioni'; matches containerInfo.info
         # @source Info
         info: Info
+        # @source Pause
+        pause: Metti in pausa
         # @source Restart
         restart: Riavvia
         # @source Start
         start: Avvia
         # @source Stop
         stop: Arresta
+        # @source Unpause
+        unpause: Riprendi
       group:
         # @source Standalone Containers
         standalone: Container autonomi
@@ -778,15 +784,23 @@ integrations:
   windows:
     # @source Expose Rancher Desktop's Kubernetes configuration and Docker socket to Windows Subsystem for Linux (WSL) distros
     description: Espone la configurazione Kubernetes e il socket Docker di Rancher Desktop alle distribuzioni Windows Subsystem for Linux (WSL)
-kubernetesError:
-  # @source Context:
-  context: 'Contesto:'
-  # @source Last command run:
-  lastCommand: 'Ultimo comando eseguito:'
-  # @source Some recent <a href="#" data-action="showLogs">logfile</a> lines:
-  logLines: 'Alcune righe recenti del <a href="#" data-action="showLogs">file di log</a>:'
-  # @source {appName} Error
-  title: Errore di {appName}
+fatalError:
+  # @source {appName} Fatal Error
+  title: Errore fatale di {appName}
+  # @source Version {version} &mdash; {os} ({arch})
+  version: Versione {version} &mdash; {os} ({arch})
+  # @source Unknown Error
+  titleUnknown: Errore sconosciuto
+  # @source An unknown error has occurred.
+  messageUnknown: Si è verificato un errore sconosciuto.
+  # @source Additional details
+  details: Dettagli aggiuntivi
+  # @source Show Logs
+  showLogs: Mostra log
+  # @source Error opening logs
+  showLogsError: Errore durante l'apertura dei log
+  # @source Please manually open {logDir}
+  showLogsErrorDetail: Apri manualmente {logDir}
 kubernetesPrefs:
   kubernetes:
     # @source Enable Kubernetes
@@ -827,6 +841,9 @@ labelSelect:
     counts: '{count} / {totalCount} elementi'
     # @source Load More...
     more: Carica altri...
+loadingIndicator:
+  # @source Loading
+  title: Caricamento
 locale:
   # @source German
   de: Tedesco
@@ -985,19 +1002,23 @@ pathManagement:
   # @source Configure PATH
   label: Configura il PATH
   options:
+    back:
+      # @source Rancher Desktop will add '<code>'{binDir}'</code>' to the back of your PATH, and register bundled docker plugins.  Restart any open shells for changes to take effect.
+      description: Rancher Desktop aggiungerà '<code>'{binDir}'</code>' alla fine del PATH e registrerà i plugin docker inclusi. Riavvia le shell aperte affinché le modifiche abbiano effetto.
+      # @source Append to back
+      label: Aggiungi alla fine
+    front:
+      # @source Rancher Desktop will add '<code>'{binDir}'</code>' to the front of your PATH, and register bundled docker plugins.  Restart any open shells for changes to take effect.
+      description: Rancher Desktop aggiungerà '<code>'{binDir}'</code>' all'inizio del PATH e registrerà i plugin docker inclusi. Riavvia le shell aperte affinché le modifiche abbiano effetto.
+      # @source Add to front
+      label: Aggiungi all'inizio
     manual:
-      # @source Rancher Desktop does not change your PATH configuration; add <code>$HOME/.rd/bin</code> to your path manually.
-      description: Rancher Desktop non modifica la configurazione del PATH; aggiungi manualmente <code>$HOME/.rd/bin</code> al PATH.
+      # @source Rancher Desktop does not change your PATH configuration and does not register bundled docker plugins; add '<code>'{binDir}'</code>' to your path manually.
+      description: Rancher Desktop non modifica la configurazione del PATH e non registra i plugin docker inclusi; aggiungi manualmente '<code>'{binDir}'</code>' al PATH.
       # @source Manual
       label: Manuale
-    rcFiles:
-      # @source Rancher Desktop edits your shell profile for you. Restart any open shells for changes to take effect.
-      description: Rancher Desktop modifica il profilo della shell per te. Riavvia le shell aperte affinché le modifiche abbiano effetto.
-      # @reason Feminine, agreeing with the implied 'configurazione (del PATH)'; pairs with the invariant 'Manuale'.
-      # @source Automatic
-      label: Automatica
-  # @source Rancher Desktop ships with tools, such as kubectl, nerdctl, helm and docker. In order to use these tools, <code>$HOME/.rd/bin</code> must be in your PATH.
-  tooltip: Rancher Desktop include strumenti come kubectl, nerdctl, helm e docker. Per poterli utilizzare, <code>$HOME/.rd/bin</code> deve essere nel PATH.
+  # @source Rancher Desktop ships with tools, such as kubectl, nerdctl, helm and docker, and various docker plugins. In order to use these tools, '<code>'{binDir}'</code>' must be in your PATH.
+  tooltip: Rancher Desktop include strumenti come kubectl, nerdctl, helm e docker, oltre a diversi plugin docker. Per poterli utilizzare, '<code>'{binDir}'</code>' deve essere nel PATH.
 portForwarding:
   # @source Include Kubernetes services
   includeKubernetesServices: Includi i servizi Kubernetes
@@ -1620,6 +1641,8 @@ volumes:
     noFiles: Questo volume è vuoto
     # @source Not Found
     notFound: Non trovato
+    # @source root
+    root: radice
     table:
       header:
         # @source Modified

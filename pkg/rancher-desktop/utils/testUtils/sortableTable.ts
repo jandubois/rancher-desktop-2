@@ -7,6 +7,8 @@
  */
 
 import { jest } from '@jest/globals';
+import { Dropdown } from 'floating-vue';
+import { createStore } from 'vuex';
 
 import { t } from './translations';
 
@@ -16,6 +18,7 @@ import { t } from './translations';
  */
 export function sortableTableGlobal(mocks: Record<string, unknown> = {}) {
   return {
+    components: { VDropdown: Dropdown },
     directives: {
       'clean-html':      {},
       'clean-tooltip':   {},
@@ -24,9 +27,11 @@ export function sortableTableGlobal(mocks: Record<string, unknown> = {}) {
       tooltip:           {},
       'trim-whitespace': {},
     },
-    mocks: {
+    plugins: [createStore({ getters: { 'i18n/t': () => t } })],
+    mocks:   {
       $store: {
         getters:  {
+          'i18n/t':                                    t,
           'resource-fetch/isTooManyItemsToAutoUpdate': false,
           'resource-fetch/manualRefreshIsLoading':     false,
         },

@@ -259,8 +259,9 @@ dump_windows_vm_logs() {
         timeout --kill-after=1 10 wsl.exe -d "$distro" -- \
             ps auxf 2>&1 || true
 
-        # Dump the full journal for this boot. The VM lives only as
-        # long as the bats target, so the journal is naturally bounded.
+        # Dump the journal since WSL's kernel booted. Boots of a WSL
+        # distro share the kernel's boot ID, so -b also returns the
+        # distro's earlier boots since then.
         echo
         echo "--- ${distro}: journalctl -b ---"
         timeout --kill-after=1 30 wsl.exe -d "$distro" -- \
@@ -407,8 +408,8 @@ our_leaked_pids() {
 }
 
 # SIGQUIT the rdd service so its goroutine stacks land in rdd.stderr.log.
-# The service's cmdline does not carry the instance suffix (only env vars
-# do), so matches_our_instance cannot find it; we read the pidfile instead.
+# matches_our_instance does not match the service's --instance=<suffix>
+# argument, so we read the pidfile instead.
 # No-op if the pidfile is missing or the process is gone.
 sig_quit_rdd_service() {
     local pid_file pid

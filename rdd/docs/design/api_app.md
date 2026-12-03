@@ -32,6 +32,16 @@ All user data is stored on the `LimaDisk`. Which means all images and also all l
 
 Lightweight app snapshots only copy this data disk, and not the full VM image.
 
+#### Provisioning script
+
+The App spec field `virtualMachine.provisionScript` holds a script that runs as root on every VM start, before the container engine and Kubernetes start. The Lima template writes it to `/etc/rancher-desktop/user-provision.sh` in the guest, and `rancher-desktop-provision.service` runs it. On WSL that unit runs inside Rancher Desktop's network namespace, so the script can resolve host names there. A shebang line picks the interpreter, and bash runs a script without one. The App controller converts CRLF line endings to LF, so a script saved on Windows runs too.
+
+If the script fails, the VM still starts, and the unit's journal records the exit status. Changing the script restarts the VM.
+
+```shell
+rdd set "virtualMachine.provisionScript=$(cat provision.sh)"
+```
+
 ### Docker and Kube Contexts
 
 When the `App` is starting it sets up the kubeconfig in `~/.kube/config`, and on the moby backend it also creates the Docker context. containerd has no Docker endpoint to point a context at, so it creates none, and removes one an earlier moby session left behind.
@@ -42,7 +52,11 @@ A standalone kube config holding only the `rancher-desktop-2` context is also wr
 
 ### Docker CLI plugins
 
-The bundle ships Docker CLI plugins (`buildx`, `compose`, …) in a `docker-cli-plugins` directory beside its `bin` directory. Docker never discovers plugins via `PATH`. It searches the directories listed in `cliPluginsExtraDirs` in `~/.docker/config.json` first, then `~/.docker/cli-plugins`, then its system plugin directories. So the daemon mirrors the bundled plugins into a per-instance directory (`~/.rd2/docker-cli-plugins`) and registers that directory in `cliPluginsExtraDirs`.
+The bundle ships Docker CLI plugins (`buildx`, `compose`, …) in a `docker-cli-plugins` directory beside its `bin` directory.
+In developer mode, running from a checkout, `rdd` instead reads them from the checkout's `resources/<goos>/docker-cli-plugins` (`yarn`'s postinstall download target), rather than from a packaged bundle.
+Docker never discovers plugins via `PATH`.
+It searches the directories listed in `cliPluginsExtraDirs` in `~/.docker/config.json` first, then `~/.docker/cli-plugins`, then its system plugin directories.
+So the daemon mirrors the bundled plugins into a per-instance directory (`~/.rd2/docker-cli-plugins`) and registers that directory in `cliPluginsExtraDirs`.
 
 This registration is driven by [`spec.application.addPath`](#app-object), the same setting that manages `PATH`: `front`/`back` add the directory (prepended or appended), and `manual` removes it. Because `config.json`'s array has no fence to mark our entry (just like the Windows `Path`), the controller keeps a separate marker file in the short directory so, under `manual`, it only removes an entry it added and leaves a user-added one alone. Both the engine controller (which edits `currentContext`) and this one serialize their `config.json` read-modify-writes behind a cross-process lock so neither drops the other's edit. Docker searches every `cliPluginsExtraDirs` entry before `~/.docker/cli-plugins`, so even under `back` our plugins win over the user's own copies there; `back` yields only to other tools' entries in `cliPluginsExtraDirs`.
 
@@ -59,6 +73,8 @@ metadata:
 spec:
   application:
     locale: en-zz
+    theme: system
+    controlStyle: classic
     updates:
       enabled: true
     addPath: manual
@@ -94,6 +110,14 @@ status:
 - **spec.application.locale**: The display language to be used by the application; this may also
   affect other text for display.  Defaults to `en-us`.
 
+- **spec.application.theme**: The color scheme of the App's windows. Valid values: `system`
+  (follow the operating system; the **default**), `light` and `dark`.
+
+- **spec.application.controlStyle**: How the App draws its buttons and which highlight color it
+  uses. Valid values: `classic` (Rancher Desktop's own buttons and highlight color; the
+  **default**) and `native` (imitate the operating system's controls and use the system accent
+  color). It only takes effect where the App implements it, currently macOS.
+
 - **spec.application.updates.enabled**: For use by the Electron front end, to control whether the
   application will attempt to update itself.  Defaults to `true`.
 
@@ -102,20 +126,10 @@ status:
   user's shell startup files on Unix (`.bash_profile`/`.bash_login`/`.profile`, `.bashrc`,
   `.zshrc`, `.cshrc`/`.tcshrc`, and fish's `config.fish`) and the user `Environment` in the
   registry on Windows. Valide values:
-  - `unset`: nobody has picked a value yet. This is the **default**. rdd treats it exactly like
-    `manual` (it leaves `PATH` alone); the GUI uses it to decide whether to open its first-run
-    dialog. A CEL rule forbids changing the field back to `unset` once it holds another value (a
-    patch that deletes the field gets `unset` back from defaulting, so that is rejected too), and
-    `rdd set` replaces it with `manual` (see below).
   - `front`: prepend, so the bin directory takes precedence (`bin:$PATH`).
   - `back`: append, so existing `PATH` entries win (`$PATH:bin`).
-  - `manual`: do not manage `PATH`; remove any lines a previous `front`/`back` added.
-
-  The field defaults to `unset`, so the App can record that nobody has chosen yet. The GUI sends
-  `front`/`back`/`manual` when the user opts in. When `rdd set` runs without naming
-  `application.addPath` and the App is missing or still `unset`, it also writes
-  `application.addPath: manual`, so a CLI-created instance — including one started with
-  `rdd set running=true` — leaves `PATH` alone and never gets the first-run dialog.
+  - `manual`: do not manage `PATH`; remove any lines a previous `front`/`back` added.  This is the
+    **default**.
 
   On Unix, `manual` removes only the block between our start/end markers, so a hand-written
   `PATH` line survives anywhere. On Windows the user `Environment` `Path` is a plain
@@ -187,15 +201,15 @@ status:
     `False`/`PathManagementStale`, so `rdd set --wait` can't report success before the edit runs —
     this holds even for `manual`, which still removes a block a previous `front`/`back` left behind.
     A *failure* holds `Settled` at `False` under `front`/`back`: there the user asked us to edit
-    files, so a failed startup-file or user-Environment edit is surfaced. Under `manual` and the
-    default `unset` it depends on whether the failure is repairable. A *repairable* failure
-    (`PathManagementReasonFailed` — I/O, a read-only home, a full disk) over an intact block still
-    gates: the reconciler requeues and clears it, so `rdd set --wait` shouldn't report success over a
-    residue that's about to go away. A *permanent* failure (`PathManagementReasonMalformed` — a
-    startup file the user hand-edited into an unparseable state) does not gate `Settled` under
-    `manual`: the controller can't repair it and gating would wedge `Settled` forever. Either way the
-    failure is recorded on `PathManagementReady`, so consumers should surface that condition rather
-    than assume `Settled` covers it.
+    files, so a failed startup-file or user-Environment edit is surfaced. Under `manual` it depends
+    on whether the failure is repairable. A *repairable* failure (`PathManagementReasonFailed` — I/O,
+    a read-only home, a full disk) over an intact block still gates: the reconciler requeues and
+    clears it, so `rdd set --wait` shouldn't report success over a residue that's about to go away.
+    A *permanent* failure (`PathManagementReasonMalformed` — a startup file the user hand-edited
+    into an unparseable state) does not gate `Settled` under `manual`: the controller can't repair
+    it and gating would wedge `Settled` forever. Either way the failure is recorded on
+    `PathManagementReady`, so consumers should surface that condition rather than assume `Settled`
+    covers it.
 
   `Settled` carries its own `observedGeneration`: the App's generation observed when the reconciler computed the condition. `rdd set` therefore waits for `Settled=True` with `observedGeneration` at least the post-patch `metadata.generation`, so it settles on its own change rather than a stale snapshot from an earlier generation.
 

@@ -80,19 +80,19 @@ cheaper to get right before the string ships.
 ### Access keys in dialog buttons
 
 `&` before a letter in a button label marks that letter as the access key, but
-only where the code asks for it. The container and volume delete confirmations
-pass Electron's `normalizeAccessKeys`, which makes the letter selectable with
-Alt on Windows and Linux and removes the `&` on macOS. Every other dialog, the
-images delete confirmation included, shows its labels as written, so an `&`
-added there reaches the screen.
+only where the code asks for it. The container, volume and virtual machine
+delete confirmations pass Electron's `normalizeAccessKeys`, which makes the
+letter selectable with Alt on Windows and Linux and removes the `&` on macOS.
+Every other dialog, the images delete confirmation included, shows its labels as
+written, so an `&` added there reaches the screen.
 
 Mark a letter of your own translated word, as German does in `&Löschen` and
 French in `&Supprimer`. Where the label has no Latin letter to mark, as in
 Chinese, Japanese and Korean, append the English key in parentheses instead, as
 in `削除(&D)`. On macOS the key does nothing, so Rancher Desktop strips that
-suffix from the container and volume delete confirmations. Use half-width
-parentheses to match the `mainMenu` labels, which already use this form; Rancher
-Desktop leaves those to Electron.
+suffix from the container, volume and virtual machine delete confirmations. Use
+half-width parentheses to match the `mainMenu` labels, which already use this
+form; Rancher Desktop leaves those to Electron.
 
 Only the confirming button takes an access key. Cancel has none, because
 `generic.cancel` is one key that dialogs and buttons across the app share.
@@ -207,9 +207,25 @@ Without file arguments, it reads from stdin.
    `i18n-report merge --locale={code}`.
 5. Run `i18n-report check --locale=all` to verify the
    registration.
+6. Add the language to the Cluster Explorer dashboard as well, or the
+   dashboard stays in English. In `dashboard/pkg/rancher-deskboard/`:
+   - Run `make` in `dashboard/`, which extracts the shell's `en-us.yaml`
+     to `dashboard/vendor-shell/assets/translations/`. Translate that
+     file into `translations/{code}.yaml`. Also translate the `typeLabel`
+     and `nav.group` keys that the other files in `translations/` have and
+     en-us lacks.
+   - Put the header's product label in `l10n/{code}.yaml`.
+   - Add the code and the language's own name, such as `Deutsch`, to
+     `addedLocales` in `index.ts`, and import its `dayjs/locale/` file
+     there. When dayjs names the language differently (it calls zh-hans
+     `zh-cn`), also map the code to that name in `dayjsLocales`.
+   - To check the result, rebuild the dashboard and rdd as the
+     repository README's [Running](../../../../README.md#running) section
+     describes. Then set the app to the new language and open the Cluster
+     Dashboard. It should be in that language too.
 
-Webpack discovers new YAML files automatically — no other code changes are
-needed.
+Webpack discovers the app's new YAML files automatically, so the app does
+not need code changes beyond step 2.
 
 ## Maintenance workflow
 

@@ -19,6 +19,15 @@ RDD_VERSION := $(shell git$(EXE) describe --match 'v[0-9]*' --dirty='.m' --alway
 RDD_VERSION_TRIMMED := $(RDD_VERSION:v%=%)
 # A replace (a Lima fork) has its own version; a directory replace does not.
 LIMA_VERSION := $(shell go$(EXE) list -m -f '{{with .Replace}}{{or .Version $$.Version}}{{else}}{{.Version}}{{end}}' 'github.com/lima-vm/lima/v2')
+# $(shell) ignores the exit status. When go list fails, the version comes out
+# empty, and without these checks make would link the empty version into rdd
+# and the controllers. go list has already printed why it failed.
+ifeq ($(KUBE_VERSION),)
+$(error Cannot read the k8s.io/kubernetes module version)
+endif
+ifeq ($(LIMA_VERSION),)
+$(error Cannot read the github.com/lima-vm/lima/v2 module version)
+endif
 BUILD_DATE := $(shell date -u +'%Y-%m-%dT%H:%M:%SZ')
 PACKAGE := github.com/rancher-sandbox/rancher-desktop-daemon
 LDFLAGS := \
@@ -126,6 +135,10 @@ STAGE_DISTRO ?=
 GUESTAGENT_BINARY := pkg/guestagent/lima-guestagent.$(TARGET_ARCH)
 GUESTAGENT_GZ := $(GUESTAGENT_BINARY).gz
 
+# Lima's stock templates, copied from the pinned Lima module for
+# pkg/limatemplates to embed.
+LIMA_TEMPLATES := pkg/limatemplates/templates
+
 default: build-rdd
 .PHONY: default
 
@@ -162,6 +175,31 @@ $(GUESTAGENT_GZ): $(GUESTAGENT_BINARY)
 	gzip --to-stdout $< > $@
 
 .INTERMEDIATE: $(GUESTAGENT_BINARY)
+
+# Copy the stock templates out of the Lima module. The copy is redone from
+# scratch whenever go.mod or go.sum change, so a Lima bump also drops the
+# templates it removed. The copy is built next to the target and moved into
+# place last, so a failed build doesn't leave a directory that make would take
+# as up to date. Files in the module cache are read-only, so the copy is
+# made writable for the next rm. The module zip drops Lima's symlinked
+# templates, such as _images/ubuntu.yaml, so the script restores each one as a
+# copy of its target. The recipe runs the script through bash, because the
+# native Windows build of GNU make starts a script by passing the bare
+# interpreter name from its #! line to CreateProcess. CreateProcess searches
+# System32 before PATH, so it would find WSL's bash.exe. But make looks up a
+# recipe line's first word on PATH itself, so the recipe gets the first bash
+# on PATH. README.md is not a template, and experimental/fedora-rawhide.yaml
+# takes its base from Lima's limactl-url-fedora-rawhide URL plugin, which rdd
+# does not run.
+$(LIMA_TEMPLATES): go.mod go.sum
+	rm -rf $@ $@.tmp
+	go$(EXE) mod download github.com/lima-vm/lima/v2
+	cp -R "$$(go$(EXE) list -m -f '{{.Dir}}' github.com/lima-vm/lima/v2)/templates" $@.tmp
+	chmod -R u+w $@.tmp
+	bash scripts/restore-lima-template-aliases.sh $@.tmp
+	rm -f $@.tmp/README.md $@.tmp/experimental/fedora-rawhide.yaml
+	touch $@.tmp
+	mv $@.tmp $@
 
 # The downloader runs on every build, because the staged file names have no
 # architecture in them and only a rerun notices a build for a different one. It
@@ -245,17 +283,48 @@ $(DISTRO_IMAGE): $(WORKING_DISTRO)
 FORCE:
 .PHONY: FORCE
 
-# Only bin/rdd and bin/lima-controller embed the distro. Tests, lint and the
-# other standalone controllers build without with_distro and need no image.
-bin/rdd$(EXE): $(GOLANG_SOURCES) $(EMBEDDED_SOURCES) $(GUESTAGENT_GZ) $(DISTRO_IMAGE)
-	WSLENV=${WSLENV}:CGO_CFLAGS:CGO_ENABLED:GOOS:GOARCH \
-	CGO_CFLAGS="$(SQLITE_CFLAGS)" CGO_ENABLED=1 \
-	GOOS=$(TARGET_OS) GOARCH=$(TARGET_ARCH) \
-	go$(EXE) build -tags="$(TAGS) with_distro" -gcflags="all=${GCFLAGS}" -ldflags="$(LDFLAGS)" -o $@ ./cmd/rdd
-	$(call ATTACH_ENTITLEMENTS,$@)
-	ls -lh $@
+# bin/rdd embeds the dashboard only when it has been staged, so building rdd
+# doesn't need Node. `make --directory=dashboard` from the repo root stages it.
+DASHBOARD_INDEX := $(wildcard pkg/steve/dashboard/index.html)
+# The same make run also stages the Rancher UI extension for the capi
+# controller. rdd embeds the extension under a tag of its own,
+# with_uiextension, so rdd still builds when the dashboard is staged without
+# the extension.
+UIEXTENSION_FILES := $(wildcard pkg/controllers/app/capi/uiextension/files.txt)
+DASHBOARD_TAG := $(strip $(if $(DASHBOARD_INDEX),with_dashboard) $(if $(UIEXTENSION_FILES),with_uiextension))
+
+# The stamp changes only when DASHBOARD_TAG does, so bin/rdd rebuilds when the
+# dashboard or the UI extension appears or disappears, even if the staged
+# files are older than bin/rdd.
+bin/.dashboard-tag: FORCE
+	@mkdir -p $(@D)
+	@test -f $@ && test "$$(cat $@)" = '$(DASHBOARD_TAG)' || echo '$(DASHBOARD_TAG)' > $@
+
+# BUILD_RDD builds ./cmd/rdd with the distro into $(1), adding the tags in $(2).
+define BUILD_RDD
+WSLENV=${WSLENV}:CGO_CFLAGS:CGO_ENABLED:GOOS:GOARCH \
+CGO_CFLAGS="$(SQLITE_CFLAGS)" CGO_ENABLED=1 \
+GOOS=$(TARGET_OS) GOARCH=$(TARGET_ARCH) \
+go$(EXE) build -tags="$(strip $(TAGS) with_distro $(2))" -gcflags="all=${GCFLAGS}" -ldflags="$(LDFLAGS)" -o $(1) ./cmd/rdd
+$(call ATTACH_ENTITLEMENTS,$(1))
+ls -lh $(1)
+endef
+
+# Only the rdd builds and bin/lima-controller embed the distro. Tests, lint and
+# the other standalone controllers build without with_distro and do not need
+# the image.
+bin/rdd$(EXE): $(GOLANG_SOURCES) $(EMBEDDED_SOURCES) $(GUESTAGENT_GZ) $(LIMA_TEMPLATES) $(DISTRO_IMAGE) $(DASHBOARD_INDEX) $(UIEXTENSION_FILES) bin/.dashboard-tag
+	$(call BUILD_RDD,$@,$(DASHBOARD_TAG))
 build-rdd: bin/rdd$(EXE)
 .PHONY: build-rdd
+
+# Releases also publish rdd by itself. Only the app uses steve and the
+# dashboard, so this build always leaves them out.
+bin/standalone/rdd$(EXE): $(GOLANG_SOURCES) $(EMBEDDED_SOURCES) $(GUESTAGENT_GZ) $(LIMA_TEMPLATES) $(DISTRO_IMAGE)
+	@mkdir -p $(@D)
+	$(call BUILD_RDD,$@,)
+build-rdd-standalone: bin/standalone/rdd$(EXE)
+.PHONY: build-rdd-standalone
 
 # The rdd-forwarder is a small Win32 shim (vendored from ScoopInstaller/Shim,
 # see src/rdd-forwarder) that the instance bin directory publishes per tool on
@@ -288,10 +357,10 @@ ifeq ($(shell uname -s),Darwin)
 CGO_ENABLED_lima := 1
 endif
 
-# The lima controller embeds the guest agent, and the distro it extracts for
-# the App's VM.
+# The lima controller embeds the guest agent, Lima's stock templates, and the
+# distro it extracts for the App's VM.
 TAGS_lima := with_distro
-bin/lima-controller$(EXE): $(DISTRO_IMAGE) $(GUESTAGENT_GZ)
+bin/lima-controller$(EXE): $(DISTRO_IMAGE) $(GUESTAGENT_GZ) $(LIMA_TEMPLATES)
 
 # Generate build targets for API group controllers
 define CONTROLLER_TARGETS
@@ -304,7 +373,7 @@ bin/$(1)-controller$$(EXE): $$(GOLANG_SOURCES) $$(EMBEDDED_SOURCES)
 build-$(1)-controller: bin/$(1)-controller$$(EXE)
 .PHONY: build-$(1)-controller
 
-test-$(1)-controllers:
+test-$(1)-controllers: $(LIMA_TEMPLATES)
 	go$$(EXE) test -v ./pkg/controllers/$(1)/...
 .PHONY: test-$(1)-controllers
 
@@ -338,6 +407,12 @@ generate-crds:
 	scripts/generate-crds.sh
 .PHONY: generate-crds
 
+# We do not run this as part of `make generate`, because off Linux it needs a
+# container engine.
+generate-nerdctl:
+	scripts/generate-nerdctl.sh
+.PHONY: generate-nerdctl
+
 # We do not run this as part of `make generate` as this requires the service
 # to be buildable and runnable.
 generate-typescript: bin/rdd$(EXE)
@@ -347,10 +422,10 @@ generate-typescript: bin/rdd$(EXE)
 generate: generate-deepcopy generate-crds
 .PHONY: generate
 
-verify-generate: generate generate-typescript
+verify-generate: generate generate-nerdctl generate-typescript
 	@if [ -n "$$(git diff --name-only)" ]; then \
 		printf "ERROR: Generated files are out of date. Run '%s' and commit the result.\n" \
-			"make generate generate-typescript" >&2; \
+			"make generate generate-nerdctl generate-typescript" >&2; \
 		git diff --stat; \
 		exit 1; \
 	fi
@@ -360,7 +435,7 @@ run: bin/rdd$(EXE)
 	$< service start
 .PHONY: run
 
-test: $(GOLANG_SOURCES) $(GUESTAGENT_GZ)
+test: $(GOLANG_SOURCES) $(GUESTAGENT_GZ) $(LIMA_TEMPLATES)
 	CGO_CFLAGS="$(SQLITE_CFLAGS)" \
 	go$(EXE) test -tags="$(TAGS)" ./...
 .PHONY: test
@@ -371,7 +446,7 @@ lint-bats:
 
 # golangci-lint compiles the packages it analyses, so it fills the build cache
 # that the other jobs restore.
-lint-rdd: $(GUESTAGENT_GZ)
+lint-rdd: $(GUESTAGENT_GZ) $(LIMA_TEMPLATES)
 	CGO_CFLAGS="$(SQLITE_CFLAGS)" \
 	go$(EXE) tool golangci-lint run --build-tags="$(TAGS)"
 .PHONY: lint-rdd
@@ -394,6 +469,7 @@ check: test lint verify-generate
 clean:
 	-rm -r bin
 	-rm pkg/guestagent/lima-guestagent.*
+	-rm -rf $(LIMA_TEMPLATES) $(LIMA_TEMPLATES).tmp
 	-rm pkg/embedded/distro.*.xz
 	-rm -r $(OVERLAY_BUILD)
 .PHONY: clean

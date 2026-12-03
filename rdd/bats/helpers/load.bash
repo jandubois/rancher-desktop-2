@@ -65,8 +65,8 @@ source "${PATH_BATS_HELPERS}/paths.bash"
 # and PATH_* variables from paths.bash
 source "${PATH_BATS_HELPERS}/commands.bash"
 
-# docker.bash depends on defaults.bash, os.bash, and utils.bash, sourced above.
-source "${PATH_BATS_HELPERS}/docker.bash"
+# container_engine.bash depends on defaults.bash, os.bash, and utils.bash, sourced above.
+source "${PATH_BATS_HELPERS}/container_engine.bash"
 
 # Add repo-root/bin directory to the PATH. This is where the Makefile puts all compiled programs.
 export PATH="${PATH_BATS_ROOT}/../bin:${PATH}"
@@ -102,22 +102,29 @@ setup_file() {
 # Dump each VM's boot journal and unit timings while the control plane is
 # still up. The window between "Installing k3s to /usr/local/bin/k3s" and
 # "Started Lightweight Kubernetes" tells a slow runner apart from a change in
-# our own code. Opt-in, because it costs seconds per file.
+# our own code. On WSL, boots of a distro share the boot ID of WSL's kernel, so
+# the journal can also include lines from the distro's earlier boots. Opt-in,
+# because it costs seconds per file.
 capture_guest_metrics() {
     [[ "${RDD_METRICS_GUEST:-}" == 1 ]] || return 0
     local vm
-    while read -r vm; do
+    local running
+    # Skip stopped VMs, because rdd limavm shell would start them. Pass
+    # --wait=false, so that the shell does not wait for a VM that is still
+    # booting.
+    while read -r vm running; do
         [[ -n "${vm}" ]] || continue
+        [[ "${running}" == true ]] || continue
         {
             echo "=== ${vm}: systemd-analyze blame ==="
-            metrics_timeout 30 rdd limavm shell "${vm}" systemd-analyze blame
+            metrics_timeout 30 rdd limavm shell --wait=false "${vm}" systemd-analyze blame
             echo "=== ${vm}: journalctl -b ==="
-            metrics_timeout 60 rdd limavm shell "${vm}" journalctl -b --no-pager
+            metrics_timeout 60 rdd limavm shell --wait=false "${vm}" journalctl -b --no-pager
             echo "=== ${vm}: /proc/diskstats ==="
-            metrics_timeout 30 rdd limavm shell "${vm}" cat /proc/diskstats
+            metrics_timeout 30 rdd limavm shell --wait=false "${vm}" cat /proc/diskstats
         } >"${RDD_METRICS_DIR}/guest-$(basename "${BATS_TEST_FILENAME:-unknown}" .bats)-${vm}.txt" 2>&1 || true
     done < <(rdd ctl get limavms --all-namespaces \
-        --output=jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}' 2>/dev/null || true)
+        --output=jsonpath='{range .items[*]}{.metadata.name}{" "}{.spec.running}{"\n"}{end}' 2>/dev/null || true)
 }
 
 teardown_file() {
@@ -153,4 +160,9 @@ setup() {
 
 teardown() {
     call_local_function
+    # create_host_tmpdir's directory is under the home directory, which
+    # outlives the test run.
+    if [[ -n "${HOST_TMPDIR:-}" ]]; then
+        rm -rf "${HOST_TMPDIR}"
+    fi
 }

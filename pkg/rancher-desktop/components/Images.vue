@@ -7,8 +7,9 @@
       v-if="ready"
       ref="fullWindow"
     >
-      <SortableTable
+      <ViewTable
         ref="imagesTable"
+        table-id="images"
         class="imagesTable"
         data-test="imagesTableRows"
         key-field="_key"
@@ -62,11 +63,7 @@
             </span>
           </td>
         </template>
-        <!-- The SortableTable component puts the Filter box goes in the #header-right slot
-             Too bad, because it means we can't use a css grid to manage the relative
-             positions of these three widgets
-        -->
-      </SortableTable>
+      </ViewTable>
 
       <Card
         v-if="showImageManagerOutput"
@@ -109,7 +106,7 @@ import { defineComponent, PropType } from 'vue';
 
 import Card from '@pkg/components/Card.vue';
 import ImagesOutputWindow from '@pkg/components/ImagesOutputWindow.vue';
-import SortableTable from '@pkg/components/SortableTable';
+import ViewTable from '@pkg/components/TableViews/ViewTable.vue';
 import Checkbox from '@pkg/components/form/Checkbox.vue';
 import { mapTypedActions, mapTypedMutations, mapTypedState } from '@pkg/entry/store';
 import getImageOutputCuller, { ImageOutputCuller } from '@pkg/utils/imageOutputCuller';
@@ -168,7 +165,7 @@ export default defineComponent({
   components: {
     Card,
     Checkbox,
-    SortableTable,
+    ViewTable,
     ImagesOutputWindow,
   },
   props: {
@@ -211,9 +208,18 @@ export default defineComponent({
       notation:    'compact',
     });
     return {
-      currentCommand: undefined as string | undefined,
-      headers:
-      [
+      currentCommand:                   undefined as string | undefined,
+      keepImageManagerOutputWindowOpen: false,
+      imageOutputCuller:                undefined as ImageOutputCuller | undefined,
+      mainWindowScroll:                 -1,
+      selected:                         [] as RowItem[],
+      imageToPull:                      undefined as string | undefined,
+      sizeFormatter,
+    };
+  },
+  computed: {
+    headers() {
+      return [
         {
           name:  'name',
           label: this.t('images.manager.table.header.imageName'),
@@ -233,17 +239,10 @@ export default defineComponent({
           name:  'size',
           label: this.t('images.manager.table.header.size'),
           sort:  ['size', 'name', 'tag', 'id'],
+          value: (row: RowItem) => this.sizeFormatter.format(row.size),
         },
-      ],
-      keepImageManagerOutputWindowOpen: false,
-      imageOutputCuller:                undefined as ImageOutputCuller | undefined,
-      mainWindowScroll:                 -1,
-      selected:                         [] as RowItem[],
-      imageToPull:                      undefined as string | undefined,
-      sizeFormatter,
-    };
-  },
-  computed: {
+      ];
+    },
     ...mapTypedState('action-menu', { menuImages: state => state.resources?.map((i: RowItem) => i._key) ?? [] }),
     main() {
       return document.getElementsByTagName('main')[0];
@@ -510,9 +509,6 @@ export default defineComponent({
     margin-bottom: 12px;
   }
 
-  .imagesTable :deep(.search-box) {
-    align-self: flex-end;
-  }
   .imagesTable :deep(.bulk) {
     align-self: flex-end;
   }

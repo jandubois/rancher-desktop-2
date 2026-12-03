@@ -9,13 +9,14 @@ import (
 	"encoding/json"
 	"errors"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"time"
 
 	"github.com/go-logr/logr"
+	"github.com/lima-vm/lima/v2/pkg/cacheutil"
 	limainstance "github.com/lima-vm/lima/v2/pkg/instance"
 	"github.com/lima-vm/lima/v2/pkg/limatype"
 	"github.com/lima-vm/lima/v2/pkg/limatype/filenames"
@@ -43,11 +44,13 @@ func (r *LimaVMReconciler) handleDeletion(ctx context.Context, limaVM *v1alpha1.
 
 	r.stopWatcher(limaVM.Name)
 
-	// Stop and delete the Lima instance.
-	// Inspect may fail if the instance doesn't exist, which is fine during
-	// deletion - we just proceed to remove the finalizer.
+	// Stop and delete the Lima instance. Inspect fails with ErrNotExist when the
+	// instance is already gone, so there is nothing to stop or delete. After that
+	// or any other Inspect error, deletion still goes on to remove the finalizer.
 	existingInst, err := store.Inspect(ctx, limaVM.Name)
-	if err != nil {
+	if errors.Is(err, os.ErrNotExist) {
+		logger.V(1).Info("Lima instance already deleted", "instance", limaVM.Name)
+	} else if err != nil {
 		logger.Error(err, "Failed to inspect Lima instance for deletion")
 	}
 	if existingInst != nil {
@@ -128,6 +131,19 @@ func (r *LimaVMReconciler) handleRunningState(ctx context.Context, limaVM *v1alp
 	phase := r.getInstancePhase(limaVM.Name)
 
 	logger.Info("Checking running state", "shouldRun", shouldRun, "phase", phase)
+
+	// Sync the forwarded ports before the state machine, because most of its
+	// paths return early. getPortForwards returns nil unless the instance is
+	// starting or running, so the sync also clears a list written before an
+	// rdd restart. The list is only for display, so a failed write doesn't
+	// stop the state machine below from starting or stopping the instance.
+	if forwards := r.getPortForwards(limaVM.Name); !slices.Equal(forwards, limaVM.Status.PortForwards) {
+		patch := client.MergeFrom(limaVM.DeepCopy())
+		limaVM.Status.PortForwards = forwards
+		if err := r.Status().Patch(ctx, limaVM, patch); err != nil {
+			logger.Error(err, "Failed to update port forwards")
+		}
+	}
 
 	// After a controller restart, the Running condition may be stale (persisted
 	// in kine from the previous controller lifetime). Without a watcher, we
@@ -302,12 +318,14 @@ func (r *LimaVMReconciler) handleRestartNeeded(ctx context.Context, limaVM *v1al
 		r.shutdownHostagent(ctx, limaVM.Name, nil)
 		r.stopWatcher(limaVM.Name)
 
-		// Clear restartNeeded and set Stopped condition in one write.
-		// This is inlined (rather than calling stopInstance) so both changes
-		// land in a single patch — stopInstance's updateCondition would take
-		// its own DeepCopy and miss the RestartNeeded change.
+		// Clear restartNeeded and the port forwards, and set the Stopped
+		// condition, in one patch. This code doesn't call stopInstance,
+		// because stopInstance builds its patch from its own copy of limaVM.
+		// That copy already has restartNeeded cleared, so the patch would
+		// leave the change out.
 		patch := client.MergeFrom(limaVM.DeepCopy())
 		limaVM.Status.RestartNeeded = false
+		limaVM.Status.PortForwards = nil
 		r.setCondition(ctx, limaVM, ConditionRunning, metav1.ConditionFalse, ReasonStopped, "Stopped for restart")
 		return ctrl.Result{}, r.Status().Patch(ctx, limaVM, patch)
 
@@ -370,25 +388,26 @@ func (r *LimaVMReconciler) startInstance(ctx context.Context, limaVM *v1alpha1.L
 	if wsl2RegistrationIsOrphaned(inst) {
 		logger.Info("WSL2 distro is registered but its root disk is missing; unregistering to force re-import",
 			"instance", limaVM.Name, "disk", wsl2RootDisk)
-		if err := wsl.Unregister(ctx, wsl.DistroName(limaVM.Name)); err != nil {
-			// Booting now would hit ERROR_FILE_NOT_FOUND again, so fail the start
-			// and requeue to retry the unregister.
-			logger.Error(err, "Failed to unregister orphaned WSL2 distro", "instance", limaVM.Name)
+		// The re-imported distro generates new SSH host keys, so remove the key
+		// that Lima pinned for the old one and let the hostagent pin the new key
+		// on its first boot. Remove it before the unregister. Once the distro is
+		// unregistered, wsl2RegistrationIsOrphaned no longer reports it, so a
+		// retry after a failed removal would skip the heal and boot the new
+		// distro against the old key.
+		err := os.Remove(filepath.Join(inst.Dir, filenames.SSHKnownHosts))
+		if err == nil || errors.Is(err, os.ErrNotExist) {
+			err = wsl.Unregister(ctx, wsl.DistroName(limaVM.Name))
+		}
+		if err != nil {
+			// The distro is still registered without its root disk, so booting
+			// now would hit ERROR_FILE_NOT_FOUND again. Fail the start and
+			// requeue to retry the heal.
+			logger.Error(err, "Failed to heal orphaned WSL2 distro", "instance", limaVM.Name)
 			if updateErr := r.updateCondition(ctx, limaVM, ConditionRunning, metav1.ConditionFalse, ReasonStartFailed, err.Error()); updateErr != nil {
-				logger.Error(updateErr, "Failed to update status after unregister failure")
+				logger.Error(updateErr, "Failed to update status after heal failure")
 			}
 			return ctrl.Result{}, err
 		}
-	}
-
-	// Get the path to our own executable (rdd) to use as the hostagent launcher
-	rddPath, err := os.Executable()
-	if err != nil {
-		logger.Error(err, "Failed to get executable path")
-		if updateErr := r.updateCondition(ctx, limaVM, ConditionRunning, metav1.ConditionFalse, ReasonStartFailed, err.Error()); updateErr != nil {
-			logger.Error(updateErr, "Failed to update status after start failure")
-		}
-		return ctrl.Result{}, err
 	}
 
 	// Build hostagent command arguments
@@ -404,7 +423,32 @@ func (r *LimaVMReconciler) startInstance(ctx context.Context, limaVM *v1alpha1.L
 	if logger.V(1).Enabled() {
 		args = append(args, "--debug")
 	}
+	// The hostagent copies this archive onto the cidata disk, where the guest's
+	// containerd boot script expects it.
+	// Passing true says the instance already exists, so Lima reuses a cached
+	// download.
+	nerdctlArchive, err := cacheutil.EnsureNerdctlArchiveCache(ctx, inst.Config, true)
+	if err != nil {
+		logger.Error(err, "Failed to prepare nerdctl archive")
+		if updateErr := r.updateCondition(ctx, limaVM, ConditionRunning, metav1.ConditionFalse, ReasonStartFailed, err.Error()); updateErr != nil {
+			logger.Error(updateErr, "Failed to update status after start failure")
+		}
+		return ctrl.Result{}, err
+	}
+	if nerdctlArchive != "" {
+		args = append(args, "--nerdctl-archive", nerdctlArchive)
+	}
 	args = append(args, inst.Name)
+
+	// Our own executable is the hostagent launcher.
+	haCmd, err := instance.Command(ctx, args...)
+	if err != nil {
+		logger.Error(err, "Failed to get executable path")
+		if updateErr := r.updateCondition(ctx, limaVM, ConditionRunning, metav1.ConditionFalse, ReasonStartFailed, err.Error()); updateErr != nil {
+			logger.Error(updateErr, "Failed to update status after start failure")
+		}
+		return ctrl.Result{}, err
+	}
 
 	// Create rotated log files. The active names (ha.stdout.log, ha.stderr.log)
 	// match what Lima expects (e.g. StopForcibly, store.Inspect).
@@ -451,7 +495,6 @@ func (r *LimaVMReconciler) startInstance(ctx context.Context, limaVM *v1alpha1.L
 	// SetGroup makes the hostagent a new process-group leader (pgid == pid
 	// on Unix), which lets bats-with-timeout.sh attribute leaked qemu
 	// grandchildren back to their hostagent ancestor via pgid.
-	haCmd := exec.CommandContext(ctx, rddPath, args...)
 	process.SetGroup(haCmd)
 	haCmd.Stdout = haStdoutW
 	haCmd.Stderr = haStderrW
@@ -525,7 +568,12 @@ func (r *LimaVMReconciler) stopInstance(ctx context.Context, limaVM *v1alpha1.Li
 	}
 
 	logger.Info("Stopped Lima instance", "instance", limaVM.Name)
-	if err := r.updateCondition(ctx, limaVM, ConditionRunning, metav1.ConditionFalse, ReasonStopped, "Lima instance stopped successfully"); err != nil {
+	// Clear the port forwards in the same write that sets Running=False, so a
+	// stopped instance never lists them.
+	patch := client.MergeFrom(limaVM.DeepCopy())
+	limaVM.Status.PortForwards = nil
+	r.setCondition(ctx, limaVM, ConditionRunning, metav1.ConditionFalse, ReasonStopped, "Lima instance stopped successfully")
+	if err := r.Status().Patch(ctx, limaVM, patch); err != nil {
 		logger.Error(err, "Failed to update status after stop")
 		return ctrl.Result{}, err
 	}

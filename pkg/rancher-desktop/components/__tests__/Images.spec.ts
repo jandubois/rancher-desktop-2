@@ -3,9 +3,10 @@
 // SPDX-FileCopyrightText: The Rancher Desktop Authors
 
 import { jest } from '@jest/globals';
+import { mount } from '@vue/test-utils';
 
 import mockModules from '@pkg/utils/testUtils/mockModules';
-import { t } from '@pkg/utils/testUtils/translations';
+import { switchableT, t } from '@pkg/utils/testUtils/translations';
 
 const componentStub = { template: '<div />' };
 const showMessageBox = jest.fn<(channel: string, options: any) => Promise<{ response: number }>>();
@@ -29,6 +30,16 @@ mockModules({
 });
 
 const { default: Images } = await import('@pkg/components/Images.vue');
+
+describe('Images size column', () => {
+  it('gives the size that the cell shows', () => {
+    const { sizeFormatter } = (Images as any).data.call({ t });
+    const headers = (Images as any).computed.headers.call({ t, sizeFormatter });
+    const size = headers.find((header: { name: string }) => header.name === 'size');
+
+    expect(size.value({ size: 1536 })).toBe(sizeFormatter.format(1536));
+  });
+});
 
 describe('Images deleteImages', () => {
   const deleteButton = 0;
@@ -80,5 +91,23 @@ describe('Images deleteImages', () => {
     await (Images as any).methods.deleteImages.call(ctx);
 
     expect(ctx.imageDelete).not.toHaveBeenCalled();
+  });
+});
+
+describe('Images headers', () => {
+  it('follow a locale switch', async() => {
+    const { t: tt, switchLocale } = switchableT();
+    const wrapper = mount(Images, {
+      global: {
+        directives: { tooltip: {} },
+        mocks:      { t: tt },
+        stubs:      { ViewTable: true },
+      },
+      props: { images: [], imageNamespaces: [] },
+    });
+
+    await switchLocale();
+    expect(wrapper.getComponent({ name: 'ViewTable' }).props('headers'))
+      .toContainEqual(expect.objectContaining({ label: tt('images.manager.table.header.imageId') }));
   });
 });

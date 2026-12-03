@@ -38,6 +38,19 @@ spec:
 EOF
 }
 
+# assert_app_vm_status checks that the App's status names the VM type and a
+# mount type, and that they match RDD_VM_TYPE and RDD_MOUNT_TYPE when set.
+assert_app_vm_status() {
+    run -0 rdd ctl get app "${APP_NAME}" -o jsonpath='{.status.virtualMachine.vmType}'
+    assert_output "${RDD_VM_TYPE:-$(builtin_vm_type)}"
+    run -0 rdd ctl get app "${APP_NAME}" -o jsonpath='{.status.virtualMachine.mountType}'
+    if [[ -n ${RDD_MOUNT_TYPE:-} ]]; then
+        assert_output "${RDD_MOUNT_TYPE}"
+    else
+        assert_output
+    fi
+}
+
 local_setup_file() {
     setup_rdd_control_plane
 }
@@ -136,6 +149,11 @@ local_setup_file() {
         limavm/"${VM_NAME}" --namespace "${RDD_APP_NAMESPACE}" --timeout=5m
 }
 
+@test "App status reports the VM type and mount type" {
+    # The App controller writes them once the LimaVM has taken the template.
+    try assert_app_vm_status
+}
+
 @test "verify App status mirrors LimaVM Created condition" {
     run -0 rdd ctl get app "${APP_NAME}" -o json
     json="${output}"
@@ -161,6 +179,14 @@ local_setup_file() {
     rdd ctl patch app "${APP_NAME}" --type='merge' -p='{"spec":{"running":true}}'
     rdd ctl wait --for=jsonpath='{.spec.running}'=true \
         limavm/"${VM_NAME}" --namespace "${RDD_APP_NAMESPACE}" --timeout=30s
+}
+
+@test "shell waits for ssh while the App VM boots" {
+    run -0 rdd ctl get limavm "${VM_NAME}" --namespace "${RDD_APP_NAMESPACE}" \
+        -o jsonpath='{.status.conditions[?(@.type=="Running")].status}'
+    refute_output "True"
+    run_e -0 rdd limavm shell "${VM_NAME}" cat /run/lima-ssh-ready
+    assert_output --regexp '^iid-[0-9]+$'
 }
 
 @test "wait for LimaVM Running condition to become true after start" {
@@ -264,6 +290,14 @@ local_setup_file() {
     run -0 rdd ctl get app "${APP_NAME}" -o json
     run -0 jq_output '.status.conditions[] | select(.type == "Running") | .status'
     assert_output "False"
+}
+
+@test "shell does not start the stopped App VM" {
+    run -1 rdd limavm shell "${VM_NAME}" true
+    assert_output --partial 'is not running; run '
+    run -0 rdd ctl get limavm "${VM_NAME}" --namespace "${RDD_APP_NAMESPACE}" \
+        -o jsonpath='{.spec.running}'
+    assert_output "false"
 }
 
 @test "reject App resource with a name other than 'app'" {
@@ -380,7 +414,7 @@ EOF
 
 @test "wait for k3s nodes to be Ready" {
     skip_on_windows "Kubernetes tests require further setup on Windows"
-    # k3s.service goes active ~53s before the kubelet registers the node.
+    # k3s-rancher-desktop.service goes active ~53s before the kubelet registers the node.
     # Poll the apiserver directly so we don't race past node registration.
     try --max 36 --delay 10 -- \
         rdd limavm shell "${VM_NAME}" sudo k3s kubectl wait \

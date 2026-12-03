@@ -5,9 +5,6 @@ package base
 
 import (
 	"fmt"
-	"os"
-	"runtime"
-	"strings"
 	"testing"
 
 	"gotest.tools/v3/assert"
@@ -20,30 +17,14 @@ import (
 	"k8s.io/kubectl/pkg/scheme"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
-	"sigs.k8s.io/controller-runtime/pkg/envtest"
+	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 	ctrllog "sigs.k8s.io/controller-runtime/pkg/log"
+
+	"github.com/rancher-sandbox/rancher-desktop-daemon/pkg/util/testapiserver"
 )
 
 func TestDeleteOwnedResources(t *testing.T) {
-	env := &envtest.Environment{
-		DownloadBinaryAssets: true,
-	}
-	cfg, err := env.Start()
-	assert.NilError(t, err, "failed to start environment")
-
-	defer func() {
-		err := env.Stop()
-		// On Windows, `env.Stop()` will return an error because it can't kill
-		// etcd gracefully; this is not an issue for this test.
-		// Also, in CI only, ignore failure to stop kube-apiserver.
-		if runtime.GOOS != "windows" && err != nil {
-			checkError := os.Getenv("CI") == ""
-			checkError = checkError || !strings.Contains(err.Error(), "timeout waiting for process kube-apiserver to stop")
-			if checkError {
-				assert.NilError(t, err, "failed to stop environment")
-			}
-		}
-	}()
+	cfg := testapiserver.Start(t).Config
 
 	c, err := client.New(cfg, client.Options{})
 	assert.NilError(t, err, "failed to create client")
@@ -147,6 +128,41 @@ func TestDeleteOwnedResources(t *testing.T) {
 	}
 }
 
+func TestDeleteOwnedResourcesClusterScopedOwner(t *testing.T) {
+	cfg := testapiserver.Start(t).Config
+	c, err := client.New(cfg, client.Options{})
+	assert.NilError(t, err, "failed to create client")
+	mgr, err := ctrl.NewManager(cfg, ctrl.Options{})
+	assert.NilError(t, err, "failed to create manager")
+
+	// A Namespace stands in for any cluster-scoped owner.
+	owner := &corev1.Namespace{Name: "owner"}
+	assert.NilError(t, c.Create(t.Context(), owner), "failed to create owner namespace")
+	ownerRef := metav1.OwnerReference{APIVersion: "v1", Kind: "Namespace", Name: owner.Name, UID: owner.UID}
+
+	var owned []*corev1.ConfigMap
+	for i, ns := range []string{"first", "second"} {
+		assert.NilError(t, c.Create(t.Context(), &corev1.Namespace{Name: ns}), "failed to create namespace %s", ns)
+		cm := &corev1.ConfigMap{Name: fmt.Sprintf("owned-%d", i), Namespace: ns}
+		cm.SetOwnerReferences([]metav1.OwnerReference{ownerRef})
+		owned = append(owned, cm)
+	}
+	owned[1].SetFinalizers([]string{OwnedFinalizerFor("Namespace")})
+	for _, cm := range owned {
+		assert.NilError(t, c.Create(t.Context(), cm), "failed to create owned config map %s/%s", cm.Namespace, cm.Name)
+	}
+	unowned := &corev1.ConfigMap{Name: "unowned", Namespace: "first"}
+	assert.NilError(t, c.Create(t.Context(), unowned), "failed to create unowned config map")
+
+	assert.NilError(t, DeleteOwnedResources(t.Context(), c, owner, mgr), "failed to delete owned resources")
+
+	for _, cm := range owned {
+		err := c.Get(t.Context(), client.ObjectKeyFromObject(cm), cm)
+		assert.Check(t, apierrors.IsNotFound(err), "owned config map %s/%s was not deleted: %v", cm.Namespace, cm.Name, err)
+	}
+	assert.Check(t, c.Get(t.Context(), client.ObjectKeyFromObject(unowned), unowned), "unowned config map was deleted")
+}
+
 func TestOwnedFinalizerOwner(t *testing.T) {
 	testCases := []struct {
 		name       string
@@ -224,4 +240,22 @@ func TestOwnedDeletionGuardValidateDelete(t *testing.T) {
 		assert.NilError(t, err)
 		assert.Assert(t, warnings == nil)
 	})
+}
+
+func TestRemoveCleanupFinalizer(t *testing.T) {
+	c := fake.NewClientBuilder().Build()
+	live := &corev1.ConfigMap{
+		Name:       "test",
+		Namespace:  metav1.NamespaceDefault,
+		Finalizers: []string{CleanupFinalizerName},
+	}
+	assert.NilError(t, c.Create(t.Context(), live))
+	// stale stands for the copy that a second reconcile pass reads from the
+	// informer cache. It still has the finalizer, so RemoveCleanupFinalizer
+	// calls Update on an object that the API server has already deleted.
+	stale := live.DeepCopy()
+	assert.NilError(t, c.Delete(t.Context(), live))
+	assert.NilError(t, c.Get(t.Context(), client.ObjectKeyFromObject(live), live))
+	assert.NilError(t, RemoveCleanupFinalizer(t.Context(), c, live))
+	assert.NilError(t, RemoveCleanupFinalizer(t.Context(), c, stale))
 }

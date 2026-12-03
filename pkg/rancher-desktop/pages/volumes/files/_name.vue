@@ -13,7 +13,7 @@
         class="breadcrumb-item"
         @click="navigateToPath('/')"
       >
-        <i class="icon icon-folder-open" />root</span>
+        <i class="icon icon-folder-open" />{{ t('volumes.files.root') }}</span>
       <template
         v-for="(segment, index) in pathSegments"
         :key="`path-${index}`"
@@ -29,32 +29,33 @@
       </template>
     </div>
 
+    <banner
+      v-if="error"
+      class="content-state"
+      color="error"
+    >
+      <span class="icon icon-info-circle icon-lg" />
+      {{ errorText }}
+    </banner>
+
     <loading-indicator
-      v-if="isLoading"
+      v-else-if="isLoading"
       class="content-state"
     >
       {{ t('volumes.files.loading') }}
     </loading-indicator>
 
-    <banner
-      v-else-if="error"
-      class="content-state"
-      color="error"
-    >
-      <span class="icon icon-info-circle icon-lg" />
-      {{ error }}
-    </banner>
-
     <div
       v-else
       class="file-browser"
     >
-      <sortable-table
+      <view-table
+        table-id="volumeFiles"
+        :remember-state="false"
         :headers="headers"
         :paging="false"
         :row-actions="false"
         :rows="files"
-        :search="false"
         :table-actions="false"
         class="files-table"
         key-field="path"
@@ -86,7 +87,7 @@
             {{ row.permissions }}
           </td>
         </template>
-      </sortable-table>
+      </view-table>
     </div>
   </div>
 </template>
@@ -99,7 +100,7 @@ import { mapGetters } from 'vuex';
 import BadgeState from '@pkg/components/BadgeState.vue';
 import Banner from '@pkg/components/Banner.vue';
 import LoadingIndicator from '@pkg/components/LoadingIndicator.vue';
-import SortableTable from '@pkg/components/SortableTable';
+import ViewTable from '@pkg/components/TableViews/ViewTable.vue';
 import { ContainerEngine } from '@pkg/config/settings';
 import { mapTypedState } from '@pkg/entry/store';
 import { ipcRenderer } from '@pkg/utils/ipcRenderer';
@@ -116,13 +117,19 @@ interface fileEntry {
   isDirectory: boolean;
 }
 
+/** A translation key and its arguments, translated when shown. */
+interface errorMessage {
+  key:   string;
+  args?: Record<string, string>;
+}
+
 export default defineComponent({
   name:       'VolumeFiles',
   components: {
     BadgeState,
     Banner,
     LoadingIndicator,
-    SortableTable,
+    ViewTable,
   },
   data() {
     const queryPath = this.$route.query.path || this.$route.query.initialPath;
@@ -130,13 +137,17 @@ export default defineComponent({
     return {
       ddClient:        null as typeof window.ddClient | null,
       isLoading:       true,
-      error:           null as string | null,
+      error:           null as errorMessage | null,
       volumeExists:    false,
       currentPath:     Array.isArray(queryPath) ? queryPath.join('/') : queryPath || '/',
       files:           [] as fileEntry[],
       refreshInterval: null as ReturnType<typeof setInterval> | null,
       process:         undefined as ExecProcess | undefined,
-      headers:         [
+    };
+  },
+  computed: {
+    headers() {
+      return [
         {
           name:  'name',
           label: this.t('volumes.files.table.header.name'),
@@ -146,12 +157,14 @@ export default defineComponent({
           name:  'size',
           label: this.t('volumes.files.table.header.size'),
           sort:  ['size', 'name'],
+          value: (row: fileEntry) => (row.isDirectory ? '-' : this.formatSize(row.size)),
           width: 100,
         },
         {
           name:  'modified',
           label: this.t('volumes.files.table.header.modified'),
           sort:  ['modified', 'name'],
+          value: (row: fileEntry) => this.formatDate(row.modified),
           width: 180,
         },
         {
@@ -160,11 +173,12 @@ export default defineComponent({
           sort:  ['permissions', 'name'],
           width: 120,
         },
-      ],
-    };
-  },
-  computed: {
+      ];
+    },
     ...mapTypedState('preferences', { settings: 'initialPreferences' }),
+    errorText(): string {
+      return this.error ? this.t(this.error.key, this.error.args) : '';
+    },
     volumeName(): string {
       return Array.isArray(this.$route.params.name) ? this.$route.params.name.join('.') : this.$route.params.name || '';
     },
@@ -205,7 +219,7 @@ export default defineComponent({
   },
   mounted() {
     if (!this.isValidVolumeName) {
-      this.error = this.t('volumes.files.invalidVolumeName', { name: this.volumeName });
+      this.error = { key: 'volumes.files.invalidVolumeName', args: { name: this.volumeName } };
       return;
     }
 
@@ -249,12 +263,12 @@ export default defineComponent({
         this.volumeExists = volumes?.some(v => v.Name === this.volumeName) || false;
 
         if (!this.volumeExists) {
-          this.error = this.t('volumes.files.volumeNotFound', { name: this.volumeName });
+          this.error = { key: 'volumes.files.volumeNotFound', args: { name: this.volumeName } };
         }
       } catch (error) {
         console.error('Error checking volume:', error);
         this.volumeExists = false;
-        this.error = this.t('volumes.files.checkError');
+        this.error = { key: 'volumes.files.checkError' };
       }
     },
     async listFiles() {
@@ -325,7 +339,7 @@ export default defineComponent({
         ];
 
         console.error('Error listing files:', error);
-        this.error = this.t('volumes.files.listError', { error: errorSources.find(msg => msg) });
+        this.error = { key: 'volumes.files.listError', args: { error: errorSources.find(msg => msg) } };
         this.isLoading = false;
       }
     },

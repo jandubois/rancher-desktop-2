@@ -1,7 +1,9 @@
 import { jest } from '@jest/globals';
 import { shallowMount } from '@vue/test-utils';
+import { createStore } from 'vuex';
 
 import mockModules from '@pkg/utils/testUtils/mockModules';
+import { switchableT } from '@pkg/utils/testUtils/translations';
 
 const componentStub = { template: '<div />' };
 const sortableTableStub = {
@@ -32,26 +34,43 @@ mockModules({
 });
 
 const { default: InstalledExtensions } = await import('@pkg/pages/extensions/installed.vue');
+const { default: ViewTable } = await import('@pkg/components/TableViews/ViewTable.vue');
 const methods = (InstalledExtensions as any).methods;
 
 describe('extensions installed table', () => {
-  it('sorts installed extensions by displayed name by default', () => {
-    const wrapper = shallowMount(InstalledExtensions, {
+  function mountTable(translate: (key: string) => string = key => key) {
+    const store = createStore({
+      getters: { 'i18n/t': () => translate },
+      actions: { 'extensions/fetch': jest.fn() },
+    });
+
+    return shallowMount(InstalledExtensions, {
       computed: {
         ...(InstalledExtensions as any).computed,
         installedExtensions: () => [],
       },
       global: {
-        mocks: {
-          $store: {
-            dispatch: jest.fn(),
-          },
-          t: (key: string) => key,
-        },
+        plugins: [store],
+        stubs:   { ViewTable: false },
+        mocks:   { t: translate },
       },
     });
+  }
+
+  it('sorts installed extensions by displayed name by default', () => {
+    const wrapper = mountTable();
 
     expect(wrapper.getComponent(sortableTableStub).props('defaultSortBy')).toBe('title');
+    expect(wrapper.getComponent(ViewTable as any).props('coreColumns')).toContain('title');
+  });
+
+  it('translates its headers after a locale switch', async() => {
+    const { t, switchLocale } = switchableT();
+    const wrapper = mountTable(t);
+
+    await switchLocale();
+    expect(wrapper.getComponent(sortableTableStub).props('headers'))
+      .toContainEqual(expect.objectContaining({ label: t('marketplace.installed.table.header.vendor') }));
   });
 });
 

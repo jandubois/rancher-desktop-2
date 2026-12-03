@@ -10,6 +10,7 @@ import electron from 'electron';
 import which from 'which';
 
 import { artifactPlatform } from '@pkg/utils/releaseArtifacts';
+import { markStartup } from '@pkg/utils/startupTiming';
 
 /**
  * RDDPaths are the paths provided by the RDD daemon.  These should be kept in
@@ -17,27 +18,37 @@ import { artifactPlatform } from '@pkg/utils/releaseArtifacts';
  */
 interface RDDPaths {
   /** RDD: file holding server arguments. */
-  readonly args_file:     string;
+  readonly args_file:          string;
+  /** RDD: directory containing user-facing executables. */
+  readonly bin_dir:            string;
   /** RDD: Kubernetes connection configuration file. */
-  readonly config:        string;
+  readonly config:             string;
+  /** RDD: containerd socket file. */
+  readonly containerd_socket:  string;
   /** RDD: application data directory. */
-  readonly dir:           string;
+  readonly dir:                string;
+  /** RDD: Docker CLI plugins directory. */
+  readonly docker_cli_plugins: string;
   /** RDD: Docker socket file. */
-  readonly docker_socket: string;
+  readonly docker_socket:      string;
+  /** RDD: Raw in-VM Kubernetes configuration file. */
+  readonly k3s_config:         string;
   /** RDD: Lima home directory. */
-  readonly lima_home:     string;
+  readonly lima_home:          string;
   /** RDD: log directory. */
-  readonly log_dir:       string;
+  readonly log_dir:            string;
+  /** RDD: marker file indicating path management is enabled. */
+  readonly path_marker:        string;
   /** RDD: PID file. */
-  readonly pid_file:      string;
+  readonly pid_file:           string;
   /** RDD: short user data directory. */
-  readonly short_dir:     string;
+  readonly short_dir:          string;
   /** RDD: control plane stderr log file. */
-  readonly stderr_log:    string;
+  readonly stderr_log:         string;
   /** RDD: control plane stdout log file. */
-  readonly stdout_log:    string;
+  readonly stdout_log:         string;
   /** RDD: TLS certificate directory. */
-  readonly tls_dir:       string;
+  readonly tls_dir:            string;
 }
 
 /**
@@ -45,13 +56,11 @@ interface RDDPaths {
  */
 interface RDAPaths {
   /** RDA: path to the RDD executable. */
-  readonly rdd:         string;
+  readonly rdd:       string;
   /** RDA: resources directory. */
-  readonly resources:   string;
-  /** RDA: internal executables directory. */
-  readonly internalDir: string;
+  readonly resources: string;
   /** RDA: cache directory. */
-  readonly cache:       string;
+  readonly cache:     string;
 }
 
 export interface Paths extends RDDPaths, RDAPaths { }
@@ -105,7 +114,7 @@ export function getRDDPath(useCached = true): string {
 }
 
 type PlatformSpecificPaths = Pick<RDAPaths, 'cache'>;
-type PlatformAgnosticPaths = Pick<RDAPaths, 'resources' | 'internalDir'>;
+type PlatformAgnosticPaths = Pick<RDAPaths, 'resources'>;
 
 /**
  * TEST_PLATFORM is a special platform name for testing.
@@ -164,9 +173,6 @@ const platformAgnosticPaths: PlatformAgnosticPaths = {
     // `.../Electron.app/Contents/Resources` (and other similar paths on other
     // platforms); we need to use the project directory instead.
     return path.join(process.cwd(), 'resources');
-  },
-  get internalDir() {
-    return path.join(this.resources, 'internal');
   },
 };
 
@@ -294,4 +300,12 @@ export function getPaths(rddOverride?: string, platformOverride?: supportedPlatf
   }
 }
 
-export default getPaths();
+markStartup('rdd-paths-start');
+const paths = getPaths();
+markStartup('rdd-paths-done');
+export default paths;
+/**
+ * The keys available for paths.  If we failed to get paths, this may not
+ * include all values.
+ */
+export const pathKeys = Object.keys(paths) as (keyof Paths)[];

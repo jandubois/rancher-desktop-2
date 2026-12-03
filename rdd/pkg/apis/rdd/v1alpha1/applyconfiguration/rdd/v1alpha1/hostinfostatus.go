@@ -16,6 +16,10 @@ type HostInfoStatusApplyConfiguration struct {
 	// memory is the total host RAM as a Kubernetes resource quantity
 	// (e.g. "16Gi").
 	Memory *resource.Quantity `json:"memory,omitempty"`
+	// vmTypes lists the VM types that this host offers, with whether each
+	// can run now. The first entry is the platform default, which the VM
+	// uses when spec.virtualMachine.vmType is unset.
+	VMTypes []VMTypeStatusApplyConfiguration `json:"vmTypes,omitempty"`
 }
 
 // HostInfoStatusApplyConfiguration constructs a declarative configuration of the HostInfoStatus type for use with
@@ -37,5 +41,18 @@ func (b *HostInfoStatusApplyConfiguration) WithCPUs(value int) *HostInfoStatusAp
 // If called multiple times, the Memory field is set to the value of the last call.
 func (b *HostInfoStatusApplyConfiguration) WithMemory(value resource.Quantity) *HostInfoStatusApplyConfiguration {
 	b.Memory = &value
+	return b
+}
+
+// WithVMTypes adds the given value to the VMTypes field in the declarative configuration
+// and returns the receiver, so that objects can be build by chaining "With" function invocations.
+// If called multiple times, values provided by each call will be appended to the VMTypes field.
+func (b *HostInfoStatusApplyConfiguration) WithVMTypes(values ...*VMTypeStatusApplyConfiguration) *HostInfoStatusApplyConfiguration {
+	for i := range values {
+		if values[i] == nil {
+			panic("nil value passed to WithVMTypes")
+		}
+		b.VMTypes = append(b.VMTypes, *values[i])
+	}
 	return b
 }

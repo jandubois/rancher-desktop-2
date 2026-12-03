@@ -5,8 +5,8 @@
 
 // Package guestexec runs commands inside a Lima VM over ssh.
 //
-// The caller must have set LIMA_HOME: the CLI sets it itself, and the lima
-// controller sets it in-process at startup.
+// The caller must set LIMA_HOME first. The CLI sets it itself, and the lima
+// and capi controllers set it in-process at startup.
 package guestexec
 
 import (
@@ -41,15 +41,19 @@ func Inspect(ctx context.Context, instanceName string) (*limatype.Instance, erro
 		return nil, fmt.Errorf("instance %q has no configuration", instanceName)
 	}
 	if inst.Status != limatype.StatusRunning {
-		return nil, fmt.Errorf("instance %q is not running (status: %s), use 'rdd lima start %s' first", instanceName, inst.Status, instanceName)
+		return nil, fmt.Errorf("instance %q is not running (status: %s)", instanceName, inst.Status)
 	}
 	return inst, nil
 }
 
-// Options adjust the ssh session for an interactive caller.
+// Options adjust the ssh session for the caller.
 type Options struct {
 	TTY     bool     // request a pseudo-terminal (ssh -t)
 	SendEnv []string // environment variables to forward (ssh -o SendEnv=NAME)
+
+	// NoControlMaster neither uses nor starts the instance's shared ssh
+	// connection (ControlMaster).
+	NoControlMaster bool
 }
 
 // Command returns an unstarted ssh command that runs script in inst as the
@@ -73,7 +77,7 @@ func Command(ctx context.Context, inst *limatype.Instance, script string, opts O
 		return nil, err
 	}
 
-	if runtime.GOOS == "windows" {
+	if runtime.GOOS == "windows" || opts.NoControlMaster {
 		sshOpts = sshutil.SSHOptsRemovingControlPath(sshOpts)
 	}
 

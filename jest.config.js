@@ -17,6 +17,7 @@ export default {
     'vue',
   ],
   modulePathIgnorePatterns: [
+    '<rootDir>/dashboard',
     '<rootDir>/dist',
     '<rootDir>/pkg/rancher-desktop/dist',
     '<rootDir>/.git',
@@ -24,12 +25,13 @@ export default {
     '<rootDir>/screenshots',
   ],
   moduleNameMapper: {
-    '\\.css$':            '<rootDir>/pkg/rancher-desktop/config/emptyStubForJSLinter.js',
-    '^@pkg/assets/':      '<rootDir>/pkg/rancher-desktop/config/emptyStubForJSLinter.js',
-    '^@pkg/(.*)$':        '<rootDir>/pkg/rancher-desktop/$1',
-    '^@rdd-client/(.*)$': '<rootDir>/pkg/rdd-client/$1',
-    '^@rdd-client$':      '<rootDir>/pkg/rdd-client',
-    '^@/(.*)$':           '<rootDir>/$1',
+    '\\.css$':                  '<rootDir>/pkg/rancher-desktop/config/emptyStubForJSLinter.js',
+    '\\.(png|jpe?g|gif|svg)$':  '<rootDir>/pkg/rancher-desktop/config/emptyStubForJSLinter.js',
+    '^@pkg/assets/':            '<rootDir>/pkg/rancher-desktop/config/emptyStubForJSLinter.js',
+    '^@pkg/(.*)$':              '<rootDir>/pkg/rancher-desktop/$1',
+    '^@rdd-client/(.*)$':       '<rootDir>/pkg/rdd-client/$1',
+    '^@rdd-client$':            '<rootDir>/pkg/rdd-client',
+    '^@/(.*)$':                 '<rootDir>/$1',
   },
   setupFiles: [
     '<rootDir>/pkg/rancher-desktop/utils/testUtils/setupBrowserApis.ts',
@@ -37,7 +39,7 @@ export default {
   setupFilesAfterEnv: [
     '<rootDir>/pkg/rancher-desktop/utils/testUtils/jestMatchers.ts',
   ],
-  testEnvironment:        'jsdom',
+  testEnvironment:        './pkg/rancher-desktop/utils/testUtils/jestEnvironmentJSDOM.ts',
   testEnvironmentOptions: {
     customExportConditions: [
       'node',

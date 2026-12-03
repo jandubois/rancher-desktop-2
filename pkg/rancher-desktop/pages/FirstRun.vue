@@ -19,21 +19,16 @@
         :disabled="!preferencesLoaded"
       />
     </rd-fieldset>
-    <!--
     <rd-fieldset
-      v-if="pathManagementRelevant"
       :legend-text="t('pathManagement.label')"
-      :legend-tooltip="t('pathManagement.tooltip')"
-      :is-locked="pathManagementSelectorLocked"
+      :legend-tooltip="t('pathManagement.tooltip', { binDir: escapeHtml(binDir) })"
+      :is-locked="isPreferenceLocked('application.addPath')"
     >
       <path-management-selector
-        :value="pathManagementStrategy"
-        :is-locked="pathManagementSelectorLocked"
         :show-label="false"
-        @input="setPathManagementStrategy"
+        :disabled="!preferencesLoaded"
       />
     </rd-fieldset>
-    -->
     <div class="button-area">
       <button
         ref="accept-btn"
@@ -49,23 +44,27 @@
 </template>
 
 <script lang="ts" setup>
-import { computed, onBeforeMount, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue';
+import { computed, inject, nextTick, onBeforeMount, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue';
 import { useStore } from 'vuex';
 
 import EngineSelector from '@pkg/components/EngineSelector.vue';
 import KubernetesVersionSelector from '@pkg/components/KubernetesVersionSelector.vue';
+import PathManagementSelector from '@pkg/components/PathManagementSelector.vue';
 import PreferencesAlert from '@pkg/components/Preferences/Alert.vue';
 import RdCheckbox from '@pkg/components/form/RdCheckbox.vue';
 import RdFieldset from '@pkg/components/form/RdFieldset.vue';
+import { binDirInjectionKey } from '@pkg/types/injectionKeys';
 import { ipcRenderer } from '@pkg/utils/ipcRenderer';
+import { escapeHtml } from '@pkg/utils/string';
 
 defineOptions({ name: 'first-run-dialog', layout: 'dialog' });
 
 const store = useStore();
 const t = computed(() => store.getters['i18n/t']);
 const preferences = computed(() => store.getters['preferences/preferences']);
-const isPreferencesLocked = computed(() => store.getters['preferences/isPreferenceLocked']);
-const engineSelectorLocked = computed(() => isPreferencesLocked.value('containerEngine.name'));
+const isPreferenceLocked = computed(() => store.getters['preferences/isPreferenceLocked']);
+const engineSelectorLocked = computed(() => isPreferenceLocked.value('containerEngine.name'));
+const binDir = inject(binDirInjectionKey, ref('~/.rd2/bin'));
 const preferencesLoaded = computed(() => Object.keys(preferences.value ?? {}).length > 0);
 const processing = ref(false);
 const errorStatus = computed(() => store.state.preferences.errorStatus);
@@ -77,6 +76,27 @@ const unwatchPreferencesLoaded = watch(preferencesLoaded, (newValue) => {
   if (newValue && acceptBtn.value) {
     unwatchPreferencesLoaded();
     acceptBtn.value.focus();
+  }
+}, { flush: 'post', immediate: true });
+
+// The window stays hidden, and the launch splash stays on screen, until the
+// controls can take input.  A failed load shows the window anyway.  Connecting
+// to rdd and waiting for the App object both retry until they succeed, so the
+// load may never finish.  For that case, `createWindow()` in the main process
+// shows the app's first window after a timeout, and this dialog is always that
+// first window.
+let shown = false;
+async function showWindow() {
+  if (!shown) {
+    shown = true;
+    await nextTick();
+    ipcRenderer.send('dialog/ready');
+  }
+}
+
+watch(preferencesLoaded, (newValue) => {
+  if (newValue) {
+    showWindow();
   }
 }, { immediate: true });
 
@@ -107,14 +127,13 @@ onBeforeMount(async() => {
     window.addEventListener('beforeunload', commitAndClose);
     await store.dispatch('rdd-connection/fetchConfig');
     await store.dispatch('rdd/watchResources', ['apps']);
-    await store.dispatch('rdd/ensureAppExists');
+    if (!await store.dispatch('rdd/ensureAppExists')) {
+      showWindow();
+    }
   } catch (ex) {
     console.error(ex);
+    showWindow();
   }
-});
-
-onMounted(() => {
-  ipcRenderer.send('dialog/ready');
 });
 
 onBeforeUnmount(async() => {

@@ -86,25 +86,29 @@ describe('getRDDPath', () => {
 
 describe('getPaths', () => {
   const rddPaths = {
-    resources:     'resources',
-    cache:         'cache',
-    args_file:     'args_file',
-    config:        'config',
-    dir:           'dir',
-    docker_socket: 'docker_socket',
-    lima_home:     'lima_home',
-    log_dir:       'log_dir',
-    pid_file:      'pid_file',
-    short_dir:     'short_dir',
-    stderr_log:    'stderr_log',
-    stdout_log:    'stdout_log',
-    tls_dir:       'tls_dir',
+    args_file:          'args_file',
+    bin_dir:            'bin_dir',
+    cache:              'cache',
+    config:             'config',
+    containerd_socket:  'containerd_socket',
+    dir:                'dir',
+    docker_cli_plugins: 'docker_cli_plugins',
+    docker_socket:      'docker_socket',
+    k3s_config:         'k3s_config',
+    lima_home:          'lima_home',
+    log_dir:            'log_dir',
+    path_marker:        'path_marker',
+    pid_file:           'pid_file',
+    resources:          'resources',
+    short_dir:          'short_dir',
+    stderr_log:         'stderr_log',
+    stdout_log:         'stdout_log',
+    tls_dir:            'tls_dir',
   };
   const expected: Paths = {
     ...rddPaths,
     rdd:              'rdd',
     resources:        path.join(process.cwd(), 'resources'),
-    internalDir:      path.join(process.cwd(), 'resources', 'internal'),
     cache:            path.join(rddPaths.dir, 'cache'),
   };
   beforeEach(() => {
@@ -141,7 +145,7 @@ describe('getPaths', () => {
         dir:       path.join(os.tmpdir(), 'rancher-desktop'),
         cache:     path.join(os.tmpdir(), 'rancher-desktop', 'cache'),
         log_dir:   path.join(os.tmpdir(), 'rancher-desktop', 'log_dir'),
-        ...pick(expected, 'resources', 'internalDir', 'rdd'),
+        ...pick(expected, 'resources', 'rdd'),
       };
       const actual = getPaths(expected.rdd, TEST_PLATFORM as any);
       for (const untypedKey of Object.keys(expected)) {

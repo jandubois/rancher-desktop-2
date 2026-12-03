@@ -5,9 +5,12 @@
 import { jest } from '@jest/globals';
 import { mount } from '@vue/test-utils';
 
+import { fieldsFor } from '@pkg/utils/table-views/fields';
+import { applyQueryExpression } from '@pkg/utils/table-views/filter-rows';
+import { parseQueryExpression } from '@pkg/utils/table-views/query';
 import mockModules from '@pkg/utils/testUtils/mockModules';
 import { sortableTableGlobal } from '@pkg/utils/testUtils/sortableTable';
-import { t } from '@pkg/utils/testUtils/translations';
+import { switchableT, t } from '@pkg/utils/testUtils/translations';
 import { IoRancherdesktopContainersV1alpha1Volume as Volume } from '@rdd-client';
 
 const componentStub = { template: '<div />' };
@@ -77,9 +80,10 @@ describe('Volumes methods', () => {
 
   describe('table', () => {
     /** Mount the page with the given volumes, and return its table. */
-    function mountTable(volumes: Volume[]) {
+    function mountTable(volumes: Volume[], mocks: Record<string, unknown> = {}) {
       const wrapper = mount(Volumes, {
         global: sortableTableGlobal({
+          ...mocks,
           error:              null,
           supportsNamespaces: false,
           volumes,
@@ -89,6 +93,15 @@ describe('Volumes methods', () => {
       });
 
       return wrapper.findComponent({ name: 'SortableTable' });
+    }
+
+    /** The names of the rows that a query finds, using the page's real headers and rows. */
+    function search(volumes: Volume[], query: string) {
+      const table = mountTable(volumes);
+      const rows = table.props('rows') as any[];
+      const fields = fieldsFor(table.props('headers'), rows);
+
+      return applyQueryExpression(rows, parseQueryExpression(query, fields), fields).map(row => row.status.name);
     }
 
     it('keys each row by its volume UID', () => {
@@ -103,10 +116,31 @@ describe('Volumes methods', () => {
       ['mountpoint', 'data7'],
     ])('finds a volume by its %s', (_, query) => {
       // Each query matches only the one field that the test names.
-      const table = mountTable([volume('one'), volume('two', 'zfs', '/mnt/data7')]).vm;
+      expect(search([volume('one'), volume('two', 'zfs', '/mnt/data7')], query)).toEqual(['two']);
+    });
 
-      table.searchQuery = query;
-      expect(table.filteredRows.map((row: any) => row.status.name)).toEqual(['two']);
+    describe('Created', () => {
+      const createdAt = new Date('2026-01-02T12:00:00Z');
+      const dated = volume('dated');
+
+      dated.status!.createdAt = createdAt;
+
+      it('finds the date that the cell shows', () => {
+        expect(search([volume('undated'), dated], createdAt.toLocaleDateString())).toEqual(['dated']);
+      });
+
+      it('does not find the ISO text, which no cell shows', () => {
+        expect(search([dated], '2026-01-02T')).toEqual([]);
+      });
+    });
+
+    it('translates its headers after a locale switch', async() => {
+      const { t: tt, switchLocale } = switchableT();
+      const table = mountTable([], { t: tt });
+
+      await switchLocale();
+      expect(table.props('headers'))
+        .toContainEqual(expect.objectContaining({ label: tt('volumes.manage.table.header.driver') }));
     });
 
     it('sorts by driver', () => {

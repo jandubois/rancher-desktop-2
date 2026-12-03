@@ -6,14 +6,15 @@ Service commands are for working with the control plane. The [Service API](api_s
 
 ### Service Directory
 
-In this document all filenames are relative to the service directory `$APPDATA/rancher-desktop-$INSTANCE_NAME`, where `$INSTANCE_NAME` comes from the `RDD_INSTANCE` environment variable or the `--instance` flag.
+In this document all filenames are relative to the service directory `$APPDATA/rancher-desktop-$INSTANCE_NAME`, where `$INSTANCE_NAME` comes from the `RDD_INSTANCE` environment variable, the `--instance` flag, or an `rdd-<instance>` command name ([Side-by-Side Operation](README.md#side-by-side-operation)).
 
 This service directory contains the following files:
 
 | File | Description |
 | --- | --- |
-| `config.json` | service config settings (written by `rdd service create` or `rdd service start`)
+| `args.json`   | service config settings (written by `rdd service create` or `rdd service start`)
 | `rdd.pid`     | pid of the control plane process (normally a background daemon) |
+| `rdd.lock`    | lock held by the running control plane process |
 | `rdd.sqlite3` | control plane data store |
 
 "Runs `rdd service ...`" means that the command performs the functionality in-progress, with the exception of `rdd service serve`, which will launch a background process.
@@ -26,9 +27,9 @@ The short directory contains the following files and directories:
 | --- | --- |
 | `.docker-plugins-managed` | records that rdd added `docker-cli-plugins` to Docker's `cliPluginsExtraDirs` |
 | `.path-managed` | records that rdd added `bin` to the user Path (Windows) |
-| `bin`         | links to `rdd`, `kubectl`, and `nerdctl`, plus bundled tools like `docker` and `helm` when rdd runs from the app bundle |
+| `bin`         | links to `rdd`, `kubectl`, and `nerdctl`, plus bundled tools like `docker` and `helm` when rdd runs from the app bundle or, in developer mode, a checkout |
 | `containerd.sock` | containerd socket that Lima forwards from the guest (macOS and Linux) |
-| `docker-cli-plugins` | links to bundled Docker CLI plugins like `docker-buildx` and `docker-compose` when rdd runs from the app bundle |
+| `docker-cli-plugins` | links to bundled Docker CLI plugins like `docker-buildx` and `docker-compose` when rdd runs from the app bundle or, in developer mode, a checkout |
 | `docker.sock` | Docker socket that Lima forwards from the guest (macOS and Linux) |
 | `kube.config` | Kubernetes config only containing the `rancher-desktop-2` context |
 | `lima`        | `LIMA_HOME` is located here because of socket name length restrictions |
@@ -43,7 +44,7 @@ It runs in a background process, which is started on demand by `rdd service serv
 
 Creates the service without starting it. This will rarely be used; the `rdd service start` command will call it automatically when the service does not yet exist.
 
-Creates the service directory with the `rdd.sqlite3` data store. Stores the configuration settings in the `config.json` file.
+Creates the service directory with the `rdd.sqlite3` data store. Stores the configuration settings in the `args.json` file.
 
 Configuration options (incomplete):
 
@@ -74,28 +75,33 @@ Configuration options (incomplete):
 
 Backgrounds itself (fork && exec) unless invoked with `--background=false` for easier debugging.
 
-Saves its own PID into `rdd.pid` and then starts the apiserver and the controller-manager using the configuration found in `config.json`.
+Saves its own PID into `rdd.pid` and then starts the apiserver and the controller-manager with the options on its command line.
 
-Once the apiserver is running the config data will be copied into the `config` map in the `rdd-system` namespace. No controller should access `config.json` directly.
+`serve` holds a lock on `rdd.lock` while it runs, so a second `serve` for the same instance exits with an error instead of overwriting `rdd.pid`.
+
+If the controller-manager fails, for example because it cannot install a CRD, `serve` shuts down and exits with an error.
+
+Once the apiserver is running the config data will be copied into the `config` map in the `rdd-system` namespace. No controller should access `args.json` directly.
 
 
 ### `rdd service start`
 
 Starts the service. Calls `rdd service create` if the service does not yet exist.
 
-Takes all the same options as `rdd service create` and updates `config.json` with latest settings.
+Passes `rdd service serve` the options saved in `args.json`, then its own. `start` saves its arguments only when it creates the service, and never saves the `--controllers` or `--secure-port` values passed to it, which apply to this session only.
 
 Runs `rdd service serve` to actually start the control plane in the background
 
 Additional options:
 
 *   `--wait=false`
-    Return immediately, without waiting for all controllers to be ready. Run `rdd service start`
+    Return immediately, without waiting for the control plane's controllers to be ready. Run `rdd service start`
     again with no options to wait.
 
 *   `--timeout=90s`
     How long to wait for the control plane to become ready. Pass `0` to wait indefinitely.
     If the deadline expires, `rdd` exits with code 4.
+    If the control plane exits before it becomes ready, `rdd` exits with code 1 at once.
 
 
 ### `rdd service stop`
@@ -157,7 +163,7 @@ Show control plane logs.
 
 ## `rdd service paths`
 
-Prints instance directory and file paths. Accepts an optional key argument to print a single path.
+Prints the directory and file paths that rdd uses. Most belong to the instance, but all instances share some, such as the caches. Accepts an optional key argument to print a single path.
 
 | Key | Description |
 | --- | --- |
@@ -177,6 +183,8 @@ Prints instance directory and file paths. Accepts an optional key argument to pr
 | `docker_socket` | Docker socket (`$short_dir/docker.sock`, a named pipe on Windows) |
 | `containerd_socket` | containerd socket (`$short_dir/containerd.sock`, a named pipe on Windows) |
 | `docker_cli_plugins` | Directory of the bundled Docker CLI plugins (`$short_dir/docker-cli-plugins`) |
+| `cache_dir` | rdd-wide cache root (shared across instances) |
+| `kubectl_cache` | Cache directory for downloaded kubectl binaries (shared across instances) |
 
 Output formats (`--output`, `-o`):
 
@@ -194,12 +202,14 @@ Examples:
 $ rdd svc paths
 args_file           /Users/me/Library/Application Support/rancher-desktop-2/args.json
 bin_dir             /Users/me/.rd2/bin
+cache_dir           /Users/me/Library/Caches/rancher-desktop
 config              /Users/me/Library/Application Support/rancher-desktop-2/config.yaml
 containerd_socket   /Users/me/.rd2/containerd.sock
 dir                 /Users/me/Library/Application Support/rancher-desktop-2
 docker_cli_plugins  /Users/me/.rd2/docker-cli-plugins
 docker_socket       /Users/me/.rd2/docker.sock
 k3s_config          /Users/me/Library/Application Support/rancher-desktop-2/k3s.yaml
+kubectl_cache       /Users/me/Library/Caches/rancher-desktop/kubectl/darwin-arm64
 lima_home           /Users/me/.rd2/lima
 log_dir             /Users/me/Library/Logs/rancher-desktop-2
 path_marker         /Users/me/.rd2/.path-managed

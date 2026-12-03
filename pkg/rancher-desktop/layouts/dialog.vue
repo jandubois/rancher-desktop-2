@@ -5,10 +5,6 @@
   - emit    'dialog/load':     the dialog has been mounted.
   - receive 'dialog/populate': any additional data for the dialog.
   - emit    'dialog/ready':    the dialog is ready to be displayed.
-  - The page component may set "data-flex" on the root element to a whitespace-
-  - separated list of "width" or "height" to help implement flexbox behaviour;
-  - however, this interacts badly with automatic resizing, and should only be
-  - used for larger dialogs.
   -->
 
 <template>
@@ -22,15 +18,25 @@
 </template>
 
 <script lang="ts" setup>
-import { onMounted, nextTick, useTemplateRef } from 'vue';
+import { onMounted, nextTick, useTemplateRef, ref, provide, readonly } from 'vue';
 import { useStore } from 'vuex';
 
+import { binDirInjectionKey } from '@pkg/types/injectionKeys';
 import { ipcRenderer } from '@pkg/utils/ipcRenderer';
 
 defineOptions({ name: 'dialog-layout' });
 
 const store = useStore();
 const wrapper = useTemplateRef('wrapper');
+const binDir = ref('~/.rd2/bin');
+
+ipcRenderer.invoke('get-paths').then(result => {
+  binDir.value = result.bin_dir;
+}).catch(e => {
+  console.error('Failed to get paths:', e);
+});
+
+provide(binDirInjectionKey, readonly(binDir));
 
 onMounted(() => {
   store.dispatch('i18n/init').catch(ex => console.error(ex));
@@ -52,7 +58,11 @@ onMounted(() => {
     height: initial;
   }
   body {
+    height: fit-content;
     overflow: hidden;
+  }
+  #app {
+    height: fit-content;
   }
 </style>
 
@@ -63,8 +73,12 @@ onMounted(() => {
   border: none;
   color: var(--body-text);
   min-width: 24rem;
+  height: fit-content;
   padding: 1.25rem;
   margin: 0 auto;
+  &:has(.body[data-auto-width]) {
+    width: max-content;
+  }
 }
 
 .body {

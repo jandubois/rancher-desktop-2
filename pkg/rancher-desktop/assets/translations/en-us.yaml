@@ -11,6 +11,8 @@ generic:
   comma: ', '
   loading: Loading&hellip;
   invalidCron: Invalid cron schedule
+  # @context Checkbox beside a drop-down list; ticking it lists every choice instead of the suggested few
+  showAll: Show all
 locale:
   de: German
   en-us: English
@@ -160,10 +162,17 @@ containers:
         stop: Stop
         restart: Restart
         start: Start
+        # @meaning Freeze the container's processes without stopping it
+        pause: Pause
+        # @meaning Let a paused container's processes run again
+        unpause: Unpause
       group:
         # @context Containers page, header row of the table group
         # @meaning Containers that belong to no compose project and no Kubernetes pod
         standalone: Standalone Containers
+        # @context Containers page, entry in the View menu's Group By list
+        # @meaning The compose project or Kubernetes pod that a container belongs to
+        project: Project
   confirmDelete:
     # @meaning '&' marks the access key, not literal text; see the README.
     confirm: '&Delete'
@@ -196,6 +205,9 @@ volumes:
     available: Available
     notFound: Not Found
     title: Volume Files
+    # @context Volume Files page, first item of the folder path above the file list
+    # @meaning The volume's top-level folder, not the root user
+    root: root
     loading: Loading volume files...
     volumeNotFound: Volume "{name}" not found
     invalidVolumeName: Invalid volume name "{name}"
@@ -208,6 +220,255 @@ volumes:
         size: Size
         modified: Modified
         permissions: Permissions
+virtualMachines:
+  title: Virtual Machines
+  table:
+    header:
+      name: Name
+      status: Status
+      cpus: CPUs
+      memory: Memory
+      disk: Disk
+    group:
+      # @context Virtual Machines page, entry in the View menu's Group By list
+      # @meaning The Kubernetes namespace that a virtual machine belongs to
+      namespace: Namespace
+  status:
+    # @context Virtual Machines page, status badge of a virtual machine
+    running: Running
+    # @context Virtual Machines page, status badge of a virtual machine
+    starting: Starting
+    # @context Virtual Machines page, status badge of a virtual machine
+    stopping: Stopping
+    # @context Virtual Machines page, status badge of a virtual machine
+    stopped: Stopped
+    # @context Virtual Machines page, status badge of a virtual machine
+    failed: Failed
+    # @context Virtual Machines page, status badge of a virtual machine
+    pending: Pending
+    # @context Virtual Machines page, status badge of a virtual machine
+    unknown: Unknown
+  action:
+    # @context Virtual Machines page, row menu and bulk action button
+    start: Start
+    # @context Virtual Machines page, row menu and bulk action button
+    stop: Stop
+    # @context Virtual Machines page, row menu and bulk action button
+    delete: Delete
+    # @context Virtual Machines page, row menu item that opens a terminal in the virtual machine
+    shell: Shell
+    # @context Virtual Machines page, header button that opens the Create virtual machine dialog
+    create: Create
+  confirmDelete:
+    # @context Virtual Machines page, delete confirmation dialog button
+    # @meaning '&' marks the access key, not literal text; see the README.
+    confirm: '&Delete'
+    # @context Virtual Machines page, delete confirmation dialog question
+    message: Delete {count} {count, plural, one {virtual machine} other {virtual machines}}?
+    # @context Virtual Machines page, delete confirmation dialog title
+    title: Confirm virtual machine deletion
+  shell:
+    # @context Virtual machine shell page, header line under the virtual machine's name
+    # @meaning {namespace} is the Kubernetes namespace of the virtual machine
+    description: 'Namespace: {namespace}'
+  create:
+    # @context Create virtual machine dialog, window title
+    title: Create virtual machine
+    # @context Create virtual machine dialog, last entry of the namespace drop-down list; choosing it shows a field for the new namespace's name
+    newNamespace: New namespace...
+    # @context Create virtual machine dialog, placeholder and accessible name of the field for a new namespace's name
+    newNamespaceName: Name of the new namespace
+    # @context Create virtual machine dialog, label of the virtual machine name field
+    name: Name
+    # @context Create virtual machine dialog, label of the Lima template drop-down list
+    template: Template
+    # @context Create virtual machine dialog, label of the disk size field; GiB is gibibytes
+    disk: Disk (GiB)
+    # @context Create virtual machine dialog, checkbox that starts the new virtual machine once it exists
+    running: Start after creating
+    # @context Create virtual machine dialog, button that creates the virtual machine
+    create: Create
+    error:
+      # @context Create virtual machine dialog, error under an empty namespace or name field
+      required: Enter a value
+      # @context Create virtual machine dialog, error under the namespace or name field
+      dns1123Label: Use only lowercase letters, digits and hyphens, and start and end with a letter or digit
+      # @context Create virtual machine dialog, error under the namespace or name field
+      tooLong: Use at most 63 characters
+      # @context Create virtual machine dialog, error under the name field; names are unique across all namespaces
+      duplicate: A virtual machine named {name} already exists
+      # @context Create virtual machine dialog, error under the new namespace field when that namespace already exists
+      namespaceExists: A namespace named {namespace} already exists
+      # @context Create virtual machine dialog, error under the disk size field
+      diskSize: Enter a whole number of GiB, at least 1
+  sortableTables:
+    noRows: There are no virtual machines to show
+rancherManager:
+  # @context Rancher Manager page title and its navigation item
+  # @no-translate Rancher Manager
+  title: Rancher Manager
+  edition:
+    # @context Rancher Manager page, the free community edition, as a radio label and inside "Rancher Manager <version> (<edition>)"
+    community: Community
+    # @context Rancher Manager page, the commercial edition, as a radio label and inside "Rancher Manager <version> (<edition>)"
+    # @no-translate Prime
+    prime: Prime
+  # @context Rancher Manager page, heading that names the installed release
+  # @no-translate Rancher Manager
+  release: Rancher Manager {version} ({edition})
+  # @context Rancher Manager page, button that opens the Preferences window
+  openPreferences: Open Preferences
+  kubernetes:
+    # @context Rancher Manager page, shown while Kubernetes is disabled and Rancher Manager isn't installed
+    # @no-translate Kubernetes, Rancher Manager
+    offBeforeInstall: Kubernetes is off. Enable it to install Rancher Manager.
+    # @context Rancher Manager page, shown while Kubernetes is disabled during an install of Rancher Manager
+    # @no-translate Kubernetes
+    offDuringInstall: Kubernetes is off. Enable it to finish the install.
+    # @context Rancher Manager page, shown while Kubernetes is disabled and Rancher Manager is installed
+    # @no-translate Kubernetes, Rancher Manager
+    offWhileInstalled: Kubernetes is off, so Rancher Manager isn't running.
+    # @context Rancher Manager page, shown while Kubernetes is disabled during an uninstall of Rancher Manager
+    # @no-translate Kubernetes
+    offDuringUninstall: Kubernetes is off. Enable it to finish the uninstall.
+    # @context Rancher Manager page, shown while Kubernetes is enabled but not running yet
+    # @no-translate Rancher Desktop, Kubernetes
+    waiting: Rancher Desktop is waiting for Kubernetes to start.
+  # @context Rancher Manager page, shown when someone installed Rancher without Rancher Desktop
+  # @no-translate Rancher, Rancher Desktop, Rancher Manager, Kubernetes
+  installedElsewhere: Rancher is already installed in this app's Kubernetes cluster, but Rancher Desktop didn't install it and can't manage it. To install Rancher Manager here, uninstall that copy of Rancher first.
+  refused:
+    # @context Rancher Manager page, below the reason that Rancher Desktop gave for not installing yet
+    # @no-translate Rancher Desktop, Rancher Manager
+    pending: Rancher Desktop installs Rancher Manager {version} ({edition}) once this is resolved.
+    # @context Rancher Manager page, button that withdraws the install request
+    cancel: Cancel Install
+  install:
+    # @context Rancher Manager page, introduction above the install form
+    # @no-translate Rancher Manager, Kubernetes, k3s
+    intro: Install Rancher Manager into this app's Kubernetes cluster (k3s {kubernetesVersion}).
+    # @context Rancher Manager page, introduction above the install form when Kubernetes doesn't have a version yet
+    # @no-translate Rancher Manager, Kubernetes
+    introNoVersion: Install Rancher Manager into this app's Kubernetes cluster.
+    # @context Rancher Manager page, label of the edition choice in the install form
+    edition: Edition
+    # @context Rancher Manager page, label of the version list in the install form
+    version: Version
+    # @context Rancher Manager page, note beside the version list
+    # @no-translate Kubernetes
+    versionHint: Versions that support Kubernetes {kubernetesVersion}
+    # @context Rancher Manager page, button that installs Rancher Manager
+    button: Install
+    # @context Rancher Manager page, shown while the list of releases is loading
+    # @no-translate Rancher Desktop, Rancher Manager
+    loadingReleases: Rancher Desktop is loading the list of Rancher Manager releases.
+    # @context Rancher Manager page, warning when no release of the chosen edition supports the cluster's Kubernetes version
+    # @no-translate Rancher Manager, Kubernetes
+    noCompatible: This cluster runs Kubernetes {kubernetesVersion}, and Rancher Manager {version} ({edition}) doesn't support it.
+    # @context Rancher Manager page, follows the warning that no release supports the cluster's Kubernetes version
+    # @no-translate Kubernetes
+    chooseKubernetes: Choose Kubernetes {suggestedVersion} in Preferences.
+    # @context Rancher Manager page, follows the warning that no release supports the cluster's Kubernetes version
+    # @no-translate Rancher Desktop, Kubernetes
+    noKubernetes: Rancher Desktop doesn't offer a Kubernetes version that this release supports.
+    # @context Rancher Manager page, warning when the release list has no release of the chosen edition
+    # @no-translate Rancher Desktop
+    noReleases: Rancher Desktop didn't find any releases of this edition.
+    # @context Rancher Manager page, above the list of objects that kept cert-manager installed after an uninstall
+    # @no-translate Rancher Desktop, Rancher Manager, cert-manager
+    certManagerKept: When Rancher Desktop uninstalled Rancher Manager, it kept cert-manager because these objects use it.
+  progress:
+    # @context Rancher Manager page, heading of the install checklist
+    # @no-translate Rancher Manager
+    installing: Installing Rancher Manager {version} ({edition})
+    # @context Rancher Manager page, heading of the uninstall checklist
+    # @no-translate Rancher Manager
+    uninstalling: Uninstalling Rancher Manager
+  step:
+    # @context Rancher Manager page, install checklist item
+    # @no-translate cert-manager
+    certManager: Installing cert-manager
+    # @context Rancher Manager page, install checklist item when cert-manager was there before
+    # @no-translate cert-manager
+    certManagerPreexisting: Using the cert-manager that is already installed
+    # @context Rancher Manager page, install checklist item
+    # @no-translate Rancher
+    rancher: Installing Rancher {version}
+    # @context Rancher Manager page, install checklist item
+    # @no-translate Rancher
+    waitForRancher: Waiting for Rancher to answer
+    # @context Rancher Manager page, uninstall checklist item
+    deleteClusters: Deleting managed clusters
+    # @context Rancher Manager page, uninstall checklist item
+    # @meaning {clusters} is a comma-separated list of cluster names, each followed by its node VM count in parentheses
+    deleteClustersNamed: 'Deleting managed clusters: {clusters}'
+    # @context Rancher Manager page, uninstall checklist item
+    # @no-translate Rancher
+    removeRancher: Removing Rancher
+    # @context Rancher Manager page, uninstall checklist item
+    # @no-translate Rancher
+    cleanUp: Cleaning up Rancher's resources
+    # @context Rancher Manager page, uninstall checklist item
+    # @no-translate cert-manager
+    removeCertManager: Removing cert-manager
+    # @context Rancher Manager page, uninstall checklist item
+    # @meaning {objects} is a comma-separated list of the cert-manager objects that still use cert-manager
+    # @no-translate cert-manager
+    keepCertManager: 'Keeping cert-manager for the objects that use it: {objects}'
+    # @context Rancher Manager page, uninstall checklist item when cert-manager was there before
+    # @no-translate cert-manager, Rancher Manager
+    keepPreexistingCertManager: Keeping cert-manager, which was installed before Rancher Manager
+  # @context Rancher Manager page, a managed cluster's name followed by how many node VMs it runs on
+  # @meaning A node VM is a virtual machine that is one node of the cluster
+  clusterNodes: '{name} ({count, plural, one {# node VM} other {# node VMs}})'
+  badge:
+    # @context Rancher Manager page, status badge while Rancher Manager is up and answers at its URL
+    ready: Ready
+    # @context Rancher Manager page, status badge while Rancher Manager is installed but not up, or doesn't answer at its URL
+    notReady: Not Ready
+    # @context Rancher Manager page, status badge while Rancher Manager is installed and Kubernetes is disabled
+    stopped: Stopped
+    # @context Rancher Manager page, status badge while an install or uninstall of Rancher Manager waits for Kubernetes to be enabled
+    paused: Paused
+    # @context Rancher Manager page, status badge while Kubernetes starts
+    starting: Starting
+  installed:
+    # @context Rancher Manager page, button that opens Rancher Manager in the web browser
+    openInBrowser: Open in Browser
+    # @context Rancher Manager page, label of the user name and password for the first login
+    firstLogin: 'First login:'
+    # @context Rancher Manager page, hover text of the button that copies the first-login password
+    copyPassword: Copy password
+    # @context Rancher Manager page, note beside the first-login password
+    # @no-translate Rancher Manager
+    firstLoginHint: Rancher Manager accepts this password until you set a new one.
+    # @context Rancher Manager page, heading of the list of clusters that Rancher Manager provisioned
+    managedClusters: Managed clusters
+    # @context Rancher Manager page, shown in place of the list of managed clusters when it is empty
+    # @no-translate Rancher Manager
+    noManagedClusters: Rancher Manager hasn't provisioned any clusters yet.
+    # @context Rancher Manager page, button that asks to confirm, then uninstalls Rancher Manager
+    uninstall: Uninstall…
+    # @context Rancher Manager page, warning banner when the computer's network address changed after the install
+    # @no-translate Rancher
+    hostAddressChanged: This Mac's IP address changed from {oldAddress} to {newAddress}; Rancher and its clusters still use the old address.
+  confirmUninstall:
+    # @context Title of the dialog that confirms uninstalling Rancher Manager
+    # @no-translate Rancher Manager
+    title: Confirm Rancher Manager uninstall
+    # @context Question in the dialog that confirms uninstalling Rancher Manager
+    # @no-translate Rancher Manager
+    message: Uninstall Rancher Manager?
+    # @context Details in the dialog that confirms uninstalling Rancher Manager, when Rancher Manager has provisioned clusters
+    # @meaning {clusters} is a comma-separated list of cluster names; a node VM is a virtual machine that is one node of a cluster
+    # @no-translate Rancher
+    detail: "{clusterCount, plural, one {This deletes # managed cluster ({clusters}) and its {vmCount, plural, one {# node VM} other {# node VMs}}} other {This deletes # managed clusters ({clusters}) and their {vmCount, plural, one {# node VM} other {# node VMs}}}}, removes Rancher, and cleans up Rancher's namespaces and resources."
+    # @context Details in the dialog that confirms uninstalling Rancher Manager, when Rancher Manager hasn't provisioned any clusters
+    # @no-translate Rancher
+    detailNoClusters: This removes Rancher and cleans up Rancher's namespaces and resources.
+    # @context Confirming button of the dialog that confirms uninstalling Rancher Manager
+    # @meaning '&' marks the access key, not literal text; see the README.
+    confirm: '&Uninstall'
 images:
   title: Images
   state:
@@ -336,6 +597,15 @@ application:
         dark:
           label: Dark
           description: Always use dark mode
+    controlStyle:
+      legendText: Interface Style
+      options:
+        classic:
+          label: Classic
+          description: "{appName}'s own buttons and highlight color"
+        native:
+          label: Native
+          description: Buttons and the highlight color follow macOS
   general:
     adminAccess:
       label: Allow administrative credentials (sudo access)
@@ -416,9 +686,28 @@ virtualMachine:
       vz:
         label: VZ
         description: Use the Apple Virtualization framework.
+      krunkit:
+        # @no-translate krunkit
+        label: krunkit
+        # @no-translate krunkit, libkrun
+        description: Use krunkit, which runs the VM with libkrun.
+      wsl2:
+        # @no-translate WSL
+        label: WSL 2
+        # @no-translate Windows Subsystem for Linux
+        description: Use Windows Subsystem for Linux 2.
+    restartNote: Changing the type restarts the VM.
   useRosetta:
     legend: VZ Option
     label: Enable Rosetta support
+  provision:
+    # @context Preferences, Virtual Machine section: heading above the editor for a shell script that the VM runs each time it starts
+    label: Provisioning script
+    # @no-translate root, Kubernetes
+    description: Runs as root each time the VM starts, before the container engine and Kubernetes start.
+    # @context Preferences, Virtual Machine section: note below the script editor. Ctrl+M and Tab are keys on the keyboard.
+    tabFocusHint: Ctrl+M switches Tab between indenting and moving focus.
+    restartNotice: Applying changes to the script restarts the VM.
 containerEngine:
   label: Container Engine
   options:
@@ -443,16 +732,20 @@ allowedImages:
 pathManagement:
   label: Configure PATH
   # @no-translate Rancher Desktop, kubectl, nerdctl, helm, docker
-  tooltip: Rancher Desktop ships with tools, such as kubectl, nerdctl, helm and docker. In order to use these tools, <code>$HOME/.rd/bin</code> must be in your PATH.
+  tooltip: Rancher Desktop ships with tools, such as kubectl, nerdctl, helm and docker, and various docker plugins. In order to use these tools, '<code>'{binDir}'</code>' must be in your PATH.
   options:
-    rcFiles:
-      label: Automatic
+    front:
+      label: Add to front
       # @no-translate Rancher Desktop
-      description: Rancher Desktop edits your shell profile for you. Restart any open shells for changes to take effect.
+      description: Rancher Desktop will add '<code>'{binDir}'</code>' to the front of your PATH, and register bundled docker plugins.  Restart any open shells for changes to take effect.
+    back:
+      label: Append to back
+      # @no-translate Rancher Desktop
+      description: Rancher Desktop will add '<code>'{binDir}'</code>' to the back of your PATH, and register bundled docker plugins.  Restart any open shells for changes to take effect.
     manual:
       label: Manual
       # @no-translate Rancher Desktop
-      description: Rancher Desktop does not change your PATH configuration; add <code>$HOME/.rd/bin</code> to your path manually.
+      description: Rancher Desktop does not change your PATH configuration and does not register bundled docker plugins; add '<code>'{binDir}'</code>' to your path manually.
 sudoPrompt:
   title: Administrative Access Required
   # @no-translate Rancher Desktop
@@ -584,6 +877,9 @@ labelSelect:
   pagination:
     counts: '{count} / {totalCount} items'
     more: Load More...
+loadingIndicator:
+  # @context Hover text and screen-reader name of the spinning loading icon
+  title: Loading
 prefs:
   experimental: Experimental
   onlyFromVentura_x64: This setting requires macOS 13.0 (Ventura) or later.
@@ -617,6 +913,61 @@ sortableTable:
     noFilter: This column cannot be filtered
     groupBy: Group by
     show: Show
+tableViews:
+  view:
+    label: View
+    # @context Table toolbar, the gear button that opens the View menu: its tooltip and its name for screen readers
+    buttonLabel: Columns and grouping
+    groupBy: Group By
+    columnsConfiguration: Columns Configuration
+    columnsDefault: Default
+    columnsCount: "{shown} / {total}"
+    reset: Reset to Default
+  query:
+    placeholder: 'Filter across all columns or only specific ones (e.g. name:nginx)'
+    clear: Clear filter
+    inUse: "{count} in use"
+    label: Label
+    suggestions: Filter suggestions
+    loadingValues: Loading values…
+    suggestionsAvailable: |-
+      {count, plural,
+      one {1 suggestion available}
+      other {{count} suggestions available}
+      }
+    connective:
+      and: Both must match
+      or: Either can match
+      not: Leave these out
+    # What the toolbar says about a query it cannot read as written. Nothing here stops the query
+    # running - the table filters by as much of it as it can.
+    problem:
+      emptyValue: "'<b>'{label}'</b>' has no value to match."
+      trailingOperator: "The query ends with '<b>'{text}'</b>'."
+      leadingJoiner: "'<b>'{text}'</b>' has nothing before it to join."
+      consecutiveOperators: "'<b>'{text}'</b>' follows another operator."
+      danglingNegation: "'<b>'{text}'</b>' on its own negates nothing."
+      unbalancedQuote: 'A quote is opened and never closed.'
+      noTerms: 'There is nothing to filter by.'
+    # Shown when part of a query names something this list cannot be filtered by on the server
+    unsupported: |-
+      {count, plural,
+      one {'<b>'{fields}'</b>' cannot be filtered on this list, so that part of the query was ignored.}
+      other {'<b>'{fields}'</b>' cannot be filtered on this list, so those parts of the query were ignored.}
+      }
+  columns:
+    selectAll: Select All Columns
+    reset: Reset to Default
+    locked: This column cannot be hidden
+    reorder: Drag to reorder
+    moveKeys: '{modifier}+Up Arrow or {modifier}+Down Arrow moves it'
+    moved: '{label} moved to position {position} of {total}'
+    allShown: 'All {count} columns shown'
+    resetDone: Columns reset to the default
+  group:
+    none: None
+    resetDone: 'Grouping reset to {label}'
+    empty: (none)
 validation:
   tab: One or more fields in this tab contain a form validation error
 action:
@@ -787,6 +1138,9 @@ preferences:
     behavior: Behavior
     environment: Environment
     hardware: Hardware
+    hypervisor: Hypervisor
+    # @context Preferences, Virtual Machine section: tab for a shell script that the VM runs each time it starts
+    provision: Provisioning
     volumes: Volumes
     emulation: Emulation
     integrations: Integrations
@@ -830,6 +1184,7 @@ containerInfo:
   fallbackTitle: Container Info
   info: Info
   logs: Logs
+  loadingLogs: Loading logs...
   shell: Shell
   stats: Stats
   search:
@@ -903,6 +1258,26 @@ containerStats:
     write: Write
   processes: Processes
   noProcesses: No processes found.
+terminalSession:
+  ended:
+    # @context Banner above a terminal after its shell exited with status 0
+    exited: The shell exited.
+    # @context Banner above a terminal after its shell exited with a non-zero status
+    # @meaning {status} is the shell's exit status, a number
+    exitedWithStatus: The shell exited with status {status}.
+    # @context Banner above a terminal when its shell couldn't start or failed
+    # @meaning {message} is an untranslated English error message from Rancher Desktop Daemon
+    failed: 'Shell error: {message}'
+    # @context Banner above a terminal after another window or client attached to the same shell
+    takenOver: Another client attached to this shell.
+    # @context Banner above a terminal after its connection closed while the shell may still be running
+    connectionLost: The terminal lost its connection to the shell.
+    # @context Banner above a terminal after its shell ended because the shell's connection to the VM closed
+    shellLost: The shell ended when its connection to the VM closed.
+  # @context Button in the banner above an ended terminal; opens a new shell
+  startNewShell: Start new shell
+  # @context Button in the banner above a disconnected terminal; attaches to the same shell again if it is still running
+  reattach: Reattach
 blogFeed:
   readMore: Read more
   title: Recent blog posts
@@ -913,13 +1288,21 @@ denyRoot:
   # @no-translate Rancher Desktop
   message: Rancher Desktop cannot be run with root privileges. Please run again as a regular user.
   title: Cannot run as Root
-kubernetesError:
-  context: 'Context:'
-  lastCommand: 'Last command run:'
-  title: '{appName} Error'
-  # Translators: preserve the <a> tag and its data-action attribute exactly.
-  # The application code uses data-action to handle click events.
-  logLines: 'Some recent <a href="#" data-action="showLogs">logfile</a> lines:'
+fatalError:
+  title: '{appName} Fatal Error'
+  version: 'Version {version} &mdash; {os} ({arch})'
+  titleUnknown: Unknown Error
+  messageUnknown: An unknown error has occurred.
+  details: Additional details
+  showLogs: Show Logs
+  showLogsError: Error opening logs
+  showLogsErrorDetail: Please manually open {logDir}
+  # @context Native error box when the app's first window fails to load at startup
+  windowLoadFailed: |-
+    {appName} could not load its user interface ({error}) and will quit. For details, see the logs.
+
+    Log folder:
+    {logDir}
 kubernetesPrefs:
   kubernetes:
     # @no-translate Kubernetes

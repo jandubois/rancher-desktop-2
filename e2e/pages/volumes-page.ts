@@ -24,12 +24,14 @@ export class VolumesPage {
     this.table = page.getByTestId('volumes-table');
     this.volumes = this.table.locator(`tr.main-row[data-node-id]`);
     this.namespaceSelector = page.getByTestId('namespace-selector');
-    this.searchBox = page.getByTestId('search-input');
+    this.searchBox = page.getByTestId('table-views-query');
     this.errorBanner = page.getByTestId('error-banner');
   }
 
   getVolumeRow(volumeName: string) {
-    return this.page.locator(`tr.main-row[data-node-id="${ volumeName }"]`);
+    return this.volumes.filter({
+      has: this.page.getByTestId('volume-name-cell').locator(`[data-volume-name="${ volumeName }"]`),
+    });
   }
 
   async waitForVolumeToAppear(volumeName: string) {

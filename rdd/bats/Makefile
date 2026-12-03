@@ -10,8 +10,9 @@ BATS_CORE := ./lib/bats-core/bin/bats
 # support-bundle capture; for long local runs, set a large value
 # (e.g. 86400) instead of 0.
 #
-# bats-app on macos-15-intel is the run this value has to cover. Raising it is
-# a stopgap; splitting the suite and cutting VM restarts is the real fix.
+# The value has to cover the slowest target on the macos-15-intel runners.
+# That target's run time varies a lot from one run to the next, so the
+# value leaves a wide margin.
 BATS_TIMEOUT ?= 4500
 # --timing puts each test's duration in the TAP stream.
 BATS = $(if $(filter-out 0,$(BATS_TIMEOUT)),../scripts/bats-with-timeout.sh $(BATS_TIMEOUT) $@) $(BATS_CORE) --timing
@@ -71,10 +72,18 @@ bats-rdd: check-bats build-rdd build-rdd-controller
 	RDD_INSTANCE=bats-rdd-controller $(BATS) tests/31-rdd-controllers/
 .PHONY: bats-rdd
 
-# Run app API group controller tests
+# Run app API group controller tests, except the container engine tests.
+# Those run as bats-app-engines, so CI can split the directory between two
+# jobs.
+APP_ENGINE_TESTS := $(sort $(wildcard tests/32-app-controllers/engine-*.bats tests/32-app-controllers/image-*.bats))
 bats-app: check-bats build-rdd
-	RDD_INSTANCE=bats-app-controller $(BATS) tests/32-app-controllers/
+	RDD_INSTANCE=bats-app-controller $(BATS) $(filter-out $(APP_ENGINE_TESTS),$(sort $(wildcard tests/32-app-controllers/*.bats)))
 .PHONY: bats-app
+
+# Run the app API group container engine tests.
+bats-app-engines: check-bats build-rdd
+	RDD_INSTANCE=bats-app-engines $(BATS) $(APP_ENGINE_TESTS)
+.PHONY: bats-app-engines
 
 # Run lima API group controller tests
 bats-lima: check-bats build-rdd
@@ -85,20 +94,26 @@ bats-containers: check-bats build-rdd build-mock-controller
 	RDD_INSTANCE=bats-containers-controller $(BATS) tests/34-containers-controllers/
 .PHONY: bats-containers
 
+# Run Cluster API provider tests (macOS only). The provider is an App
+# controller, but these tests boot a node VM as well as the App's VM, so they
+# have their own target to keep bats-app's run time down.
+bats-capi: check-bats build-rdd
+	RDD_INSTANCE=bats-capi-controller $(BATS) tests/35-capi-controllers/
+.PHONY: bats-capi
+
 # Run docker engine command tests against the moby engine. RDD_KEEP_RUNNING
 # keeps the VM up between files so it boots once for the whole suite.
 bats-docker: check-bats build-rdd
 	RDD_INSTANCE=bats-docker RDD_CONTAINER_ENGINE=moby RDD_KEEP_RUNNING=1 $(BATS) tests/40-docker/
 .PHONY: bats-docker
 
-# Run the same suite against containerd/nerdctl. The nerdctl engine path is not
-# wired yet; this target exists so the tests are ready when it lands.
+# Run the same suite against the containerd engine, through rdd nerdctl.
 bats-nerdctl: check-bats build-rdd
 	RDD_INSTANCE=bats-nerdctl RDD_CONTAINER_ENGINE=containerd RDD_KEEP_RUNNING=1 $(BATS) tests/40-docker/
 .PHONY: bats-nerdctl
 
 # Run all controller tests.
-BATS_CONTROLLERS_TARGETS := bats-builtin bats-rdd bats-app bats-lima bats-containers
+BATS_CONTROLLERS_TARGETS := bats-builtin bats-rdd bats-app bats-app-engines bats-lima bats-containers bats-capi
 bats-controllers: $(BATS_CONTROLLERS_TARGETS)
 .PHONY: bats-controllers
 

@@ -292,6 +292,8 @@ containerInfo:
   fallbackTitle: 컨테이너 정보
   # @source Info
   info: 정보
+  # @source Loading logs...
+  loadingLogs: 로그를 불러오는 중...
   # @source Logs
   logs: 로그
   search:
@@ -430,12 +432,16 @@ containers:
       action:
         # @source Info
         info: 정보
+        # @source Pause
+        pause: 일시 중지
         # @source Restart
         restart: 다시 시작
         # @source Start
         start: 시작
         # @source Stop
         stop: 중지
+        # @source Unpause
+        unpause: 재개
       group:
         # @source Standalone Containers
         standalone: 독립 실행형 컨테이너
@@ -754,15 +760,23 @@ integrations:
   windows:
     # @source Expose Rancher Desktop's Kubernetes configuration and Docker socket to Windows Subsystem for Linux (WSL) distros
     description: Rancher Desktop의 Kubernetes 구성과 Docker 소켓을 WSL(Windows Subsystem for Linux) 배포판에 노출합니다
-kubernetesError:
-  # @source Context:
-  context: '컨텍스트:'
-  # @source Last command run:
-  lastCommand: '마지막으로 실행한 명령:'
-  # @source Some recent <a href="#" data-action="showLogs">logfile</a> lines:
-  logLines: '최근 <a href="#" data-action="showLogs">로그 파일</a> 내용 일부:'
-  # @source {appName} Error
-  title: '{appName} 오류'
+fatalError:
+  # @source {appName} Fatal Error
+  title: '{appName} 치명적 오류'
+  # @source Version {version} &mdash; {os} ({arch})
+  version: '버전: {version} &mdash; {os} ({arch})'
+  # @source Unknown Error
+  titleUnknown: 알 수 없는 오류
+  # @source An unknown error has occurred.
+  messageUnknown: 알 수 없는 오류가 발생했습니다.
+  # @source Additional details
+  details: 추가 세부 정보
+  # @source Show Logs
+  showLogs: 로그 보기
+  # @source Error opening logs
+  showLogsError: 로그를 여는 중 오류가 발생했습니다
+  # @source Please manually open {logDir}
+  showLogsErrorDetail: '{logDir}을(를) 수동으로 열어 주세요'
 kubernetesPrefs:
   kubernetes:
     # @source Enable Kubernetes
@@ -803,6 +817,9 @@ labelSelect:
     counts: '{count} / {totalCount}개 항목'
     # @source Load More...
     more: 더 보기...
+loadingIndicator:
+  # @source Loading
+  title: 불러오는 중
 locale:
   # @source German
   de: 독일어
@@ -950,18 +967,23 @@ pathManagement:
   # @source Configure PATH
   label: PATH 구성
   options:
+    back:
+      # @source Rancher Desktop will add '<code>'{binDir}'</code>' to the back of your PATH, and register bundled docker plugins.  Restart any open shells for changes to take effect.
+      description: Rancher Desktop이 '<code>'{binDir}'</code>'을 PATH 맨 뒤에 추가하고 번들로 제공되는 docker 플러그인을 등록합니다. 변경 사항을 적용하려면 열려 있는 셸을 다시 시작하십시오.
+      # @source Append to back
+      label: 맨 뒤에 추가
+    front:
+      # @source Rancher Desktop will add '<code>'{binDir}'</code>' to the front of your PATH, and register bundled docker plugins.  Restart any open shells for changes to take effect.
+      description: Rancher Desktop이 '<code>'{binDir}'</code>'을 PATH 맨 앞에 추가하고 번들로 제공되는 docker 플러그인을 등록합니다. 변경 사항을 적용하려면 열려 있는 셸을 다시 시작하십시오.
+      # @source Add to front
+      label: 맨 앞에 추가
     manual:
-      # @source Rancher Desktop does not change your PATH configuration; add <code>$HOME/.rd/bin</code> to your path manually.
-      description: Rancher Desktop은 PATH 구성을 변경하지 않습니다. <code>$HOME/.rd/bin</code>을 PATH에 직접 추가하십시오.
+      # @source Rancher Desktop does not change your PATH configuration and does not register bundled docker plugins; add '<code>'{binDir}'</code>' to your path manually.
+      description: Rancher Desktop은 PATH 구성을 변경하지 않으며 번들로 제공되는 docker 플러그인도 등록하지 않습니다. '<code>'{binDir}'</code>'을 PATH에 직접 추가하십시오.
       # @source Manual
       label: 수동
-    rcFiles:
-      # @source Rancher Desktop edits your shell profile for you. Restart any open shells for changes to take effect.
-      description: Rancher Desktop이 셸 프로필을 대신 수정합니다. 변경 사항을 적용하려면 열려 있는 셸을 다시 시작하십시오.
-      # @source Automatic
-      label: 자동
-  # @source Rancher Desktop ships with tools, such as kubectl, nerdctl, helm and docker. In order to use these tools, <code>$HOME/.rd/bin</code> must be in your PATH.
-  tooltip: Rancher Desktop에는 kubectl, nerdctl, helm, docker와 같은 도구가 포함되어 있습니다. 이러한 도구를 사용하려면 <code>$HOME/.rd/bin</code>이 PATH에 있어야 합니다.
+  # @source Rancher Desktop ships with tools, such as kubectl, nerdctl, helm and docker, and various docker plugins. In order to use these tools, '<code>'{binDir}'</code>' must be in your PATH.
+  tooltip: Rancher Desktop에는 kubectl, nerdctl, helm, docker와 같은 도구와 다양한 docker 플러그인이 포함되어 있습니다. 이러한 도구를 사용하려면 '<code>'{binDir}'</code>'이 PATH에 있어야 합니다.
 portForwarding:
   # @source Include Kubernetes services
   includeKubernetesServices: Kubernetes 서비스 포함
@@ -1563,6 +1585,8 @@ volumes:
     noFiles: 이 볼륨은 비어 있습니다
     # @source Not Found
     notFound: 찾을 수 없음
+    # @source root
+    root: 루트
     table:
       header:
         # @source Modified

@@ -105,7 +105,7 @@ export default {
 
     ipcRenderer.send('backend-state-check');
 
-    this.watchResources(['apps']).then(() => {
+    this.watchResources(['apps', 'rancherManagers']).then(() => {
       return this.ensureAppStarted();
     }).catch(error => {
       console.error(error);
@@ -146,7 +146,7 @@ export default {
     ipcRenderer.removeAllListeners('backend-unlocked');
     ipcRenderer.removeAllListeners('window/blur');
 
-    this.unwatchResources(['apps']).catch(ex => console.error(ex));
+    this.unwatchResources(['apps', 'rancherManagers']).catch(ex => console.error(ex));
   },
 
   methods: {

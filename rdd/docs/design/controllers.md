@@ -66,7 +66,7 @@ A resource can need both finalizers. Consider a LimaVM owned by the App controll
 
 `DeleteOwnedResources` finds all resources owned by a given object (via owner references), strips their `owned-by-*` finalizers, and deletes them. It uses dynamic resource discovery to find all namespaced resource types without a hardcoded list.
 
-For cluster-scoped owners, the resource must implement `ResourceNamespace` to specify which namespace contains its children.
+For a namespaced owner, `DeleteOwnedResources` looks only in the owner's namespace. For a cluster-scoped owner, such as the `App`, it looks in every namespace. Kubernetes lets a namespaced object own objects only in its own namespace, and lets a cluster-scoped object own objects in any namespace, so an owner's objects can't be anywhere else.
 
 ## Owner References
 

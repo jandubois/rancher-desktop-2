@@ -12,7 +12,9 @@
     >
       {{ errorMessage }}
     </Banner>
-    <SortableTable
+    <ViewTable
+      table-id="portForwarding"
+      :core-columns="['listenport']"
       :headers="headers"
       :rows="rows"
       no-rows-key="portForwarding.sortableTables.noRows"
@@ -38,14 +40,13 @@
           v-if="serviceBeingEditedIs(row)"
           class="listen-port-div"
         >
-          <input
+          <rd-input
             v-focus
             type="number"
             :value="serviceBeingEdited.listenPort"
-            class="listen-port-input"
             @input="emitUpdatePort"
             @keyup.enter="emitUpdatePortForward"
-          >
+          />
         </div>
         <div v-else>
           <p class="listen-port-p">
@@ -94,7 +95,7 @@
           </button>
         </div>
       </template>
-    </SortableTable>
+    </ViewTable>
   </div>
 </template>
 
@@ -102,7 +103,8 @@
 import { defineComponent } from 'vue';
 
 import Banner from '@pkg/components/Banner.vue';
-import SortableTable from '@pkg/components/SortableTable/index.vue';
+import RdInput from '@pkg/components/RdInput.vue';
+import ViewTable from '@pkg/components/TableViews/ViewTable.vue';
 import Checkbox from '@pkg/components/form/Checkbox.vue';
 
 import type { PropType } from 'vue';
@@ -110,12 +112,13 @@ import type { PropType } from 'vue';
 export default defineComponent({
   name:       'port-forwarding',
   components: {
-    SortableTable, Checkbox, Banner,
+    ViewTable, Checkbox, Banner, RdInput,
   },
   directives: {
     focus: {
+      // RdInput's root element is a container, so focus the field inside it.
       mounted(element) {
-        element.focus();
+        element.querySelector('input')?.focus();
       },
     },
   },
@@ -147,9 +150,9 @@ export default defineComponent({
     },
   },
 
-  data() {
-    return {
-      headers: [
+  computed: {
+    headers() {
+      return [
         {
           name:  'namespace',
           label: this.t('portForwarding.manage.table.header.namespace'),
@@ -170,10 +173,8 @@ export default defineComponent({
           label: this.t('portForwarding.manage.table.header.listenPort'),
           sort:  ['listenPort', 'namespace', 'name'],
         },
-      ],
-    };
-  },
-  computed: {
+      ];
+    },
     isRunning(): boolean {
       return this.k8sState === 'STARTED';
     },
@@ -257,7 +258,13 @@ export default defineComponent({
     width: 6rem;
   }
 
-  .listen-port-input {
+  /* In native mode the field has a fixed width and a stepper beside it.
+     Together they are wider than 6rem, so remove the limit. */
+  :root.native-controls .listen-port-div {
+    width: auto;
+  }
+
+  .listen-port-div input {
     max-height: 30px;
     margin: 8px 0;
   }

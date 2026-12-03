@@ -32,16 +32,24 @@ test.describe('Preferences Dialog', () => {
     await teardown(electronApp, testInfo);
   });
 
-  test('should finish loading', () => mainNav.waitForAppSettled());
-
-  test('should open preferences modal', async() => {
+  async function openPreferences() {
     await mainNav.preferencesButton.click();
     const prefWindow = await electronApp.waitForEvent('window', page => /preferences/i.test(page.url()));
-    expect(prefWindow).toBeDefined();
-    prefPage = new PreferencesPage(prefWindow);
 
+    prefPage = new PreferencesPage(prefWindow);
     await prefPage.waitForLoad();
-  });
+  }
+
+  /** Apply the pending changes, which closes Preferences, then open it again. */
+  async function applyAndReopen() {
+    await expect(prefPage.apply).toBeEnabled();
+    await Promise.all([prefPage.page.waitForEvent('close'), prefPage.apply.click()]);
+    await openPreferences();
+  }
+
+  test('should finish loading', () => mainNav.waitForAppSettled());
+
+  test('should open preferences modal', openPreferences);
 
   test.describe('Application', () => {
     test('should show application page and render general tab', async() => {
@@ -49,54 +57,82 @@ test.describe('Preferences Dialog', () => {
 
       await expect(application.nav).toHaveClass('preferences-nav-item active');
       await expect(application.tabGeneral).toHaveText('General');
-      // TODO: environment tab visiblity.
-      // TODO: behavior tab visibility.
+      await expect(application.tabEnvironment).toHaveText('Environment');
+      await expect(application.tabBehavior).toHaveText('Behavior');
       await expect(application.tabGeneral).toHaveAttribute('aria-selected', 'true');
 
       await expect(application.automaticUpdates).toBeVisible();
+      await expect(application.theme).not.toBeVisible();
       // TODO: telemetry visibility.
       // TODO: auto start (in)visibility.
       // TODO: path management (in)visibility.
     });
 
-    test('should show locale selection', async() => {
-      const { application } = prefPage;
+    test('should switch the locale on Apply', async() => {
+      await expect(prefPage.application.localeSelect).toBeEnabled();
+      await expect(prefPage.application.localeSelect).toHaveValue('en-us');
+      await prefPage.application.localeSelect.selectOption('ko');
+      // Switching tabs mounts the picker again.
+      await prefPage.application.tabEnvironment.click();
+      await prefPage.application.tabGeneral.click();
+      await expect(prefPage.application.localeSelect).toHaveValue('ko');
+      await expect(prefPage.application.tabGeneral).toHaveText('General');
 
-      await expect(application.localeSelect).toBeEnabled();
-      await expect(application.localeSelect).toHaveValue('en-us');
-      try {
-        await application.localeSelect.selectOption('ko');
-        // Changing the selected option should change the locale
-        await expect(application.tabGeneral).toHaveText(/^\p{Script=Hangul}+$/u);
-      } finally {
-        // Change the option back for future tests
-        await application.localeSelect.selectOption('en-us');
-      }
-      await expect(application.tabGeneral).toHaveText('General');
+      await applyAndReopen();
+      await expect(prefPage.application.tabGeneral).toHaveText(/^\p{Script=Hangul}+$/u);
+
+      // Switch back for the tests that follow.  A failure above doesn't need
+      // cleanup, because serial mode skips the rest of this file and the next
+      // run starts with a new instance.
+      await prefPage.application.localeSelect.selectOption('en-us');
+      await applyAndReopen();
+      await expect(prefPage.application.tabGeneral).toHaveText('General');
     });
 
-    test.fixme('should render behavior tab', async() => {
+    test('should render behavior tab', async() => {
       const { application } = prefPage;
 
       await application.tabBehavior.click();
+      await expect(application.tabBehavior).toHaveAttribute('aria-selected', 'true');
+      await expect(application.tabPanel).toHaveAttribute('id', 'behavior');
 
-      await expect(application.autoStart).toBeVisible();
-      await expect(application.background).toBeVisible();
-      await expect(application.notificationIcon).toBeVisible();
-      await expect(application.administrativeAccess).not.toBeVisible();
-      await expect(application.pathManagement).not.toBeVisible();
+      await expect(application.theme).toBeVisible();
+      for (const value of ['system', 'light', 'dark']) {
+        await expect(application.theme.getByTestId(`theme-${ value }`)).toBeVisible();
+      }
+      if (process.platform === 'darwin') {
+        await expect(application.controlStyle).toBeVisible();
+      } else {
+        await expect(application.controlStyle).not.toBeVisible();
+      }
+      await expect(application.automaticUpdates).not.toBeVisible();
     });
 
-    test.fixme('should render environment tab', async() => {
-      test.skip(os.platform() === 'win32', 'Environment tab not available on Windows');
+    test('should render environment tab', async() => {
       const { application } = prefPage;
 
       await application.tabEnvironment.click();
+      await expect(application.tabEnvironment).toHaveAttribute('aria-selected', 'true');
+      await expect(application.tabPanel).toHaveAttribute('id', 'environment');
 
+      // Check element visibility
       await expect(application.administrativeAccess).not.toBeVisible();
       await expect(application.automaticUpdates).not.toBeVisible();
       await expect(application.statistics).not.toBeVisible();
       await expect(application.pathManagement).toBeVisible();
+
+      // Check path management descriptions; click behaviour is handled in unit tests.
+      const strings = {
+        manual: 'Manual',
+        front:  'Add to front',
+        back:   'Append to back',
+      };
+      for (const [value, text] of Object.entries(strings)) {
+        const element = application.pathManagement.getByTestId(`path-management-${ value }`);
+        await expect(element).toBeVisible();
+        await expect(element.locator('.radio-label')).toContainText(text);
+        await expect(element.getByTestId('description')).toContainText('BIN_DIR');
+      }
     });
   });
 
@@ -142,6 +178,37 @@ test.describe('Preferences Dialog', () => {
       await expect(virtualMachine.cpus.value).toHaveValue('10');
       await virtualMachine.cpus.value.press('ArrowDown');
       await expect(virtualMachine.cpus.value).toHaveValue('9');
+    });
+
+    test('should apply the provisioning script', async() => {
+      const script = '#!/bin/sh\necho provisioned';
+      const getScript = () => rdd('ctl', 'get', 'app', 'app',
+        '--output=jsonpath={.spec.virtualMachine.provisionScript}');
+
+      async function setScript(value: string) {
+        const { virtualMachine } = prefPage;
+
+        await virtualMachine.nav.click();
+        await virtualMachine.tabProvision.click();
+        await virtualMachine.provisionEditor.click();
+        await prefPage.page.keyboard.press('ControlOrMeta+A');
+        if (value) {
+          await prefPage.page.keyboard.insertText(value);
+        } else {
+          await prefPage.page.keyboard.press('Delete');
+        }
+        await applyAndReopen();
+        await prefPage.virtualMachine.nav.click();
+        await prefPage.virtualMachine.tabProvision.click();
+      }
+
+      await setScript(script);
+      expect(await getScript()).toBe(script);
+      await expect(prefPage.virtualMachine.provisionEditor.locator('.cm-line')).toHaveText(script.split('\n'));
+
+      // Clear the script for the tests that follow.
+      await setScript('');
+      expect(await getScript()).toBe('');
     });
   });
 
@@ -285,7 +352,17 @@ test.describe('Preferences Dialog', () => {
         return `${ version } (${ filteredChannels.join(', ') })`;
       });
       const otherVersions = versions.filter(version => !recommendedVersions.some(([v]) => v === version));
-      await expect(options).toContainText([...recommendedLabels, ...otherVersions]);
+      const groups = kubernetes.kubernetesVersion.locator('optgroup');
+
+      await expect(groups).toHaveCount(0);
+      await expect(options).toHaveText(recommendedLabels);
+
+      await kubernetes.kubernetesVersionShowAll.click();
+      await expect(groups).toHaveCount(2);
+      await expect(groups.nth(0)).toHaveAttribute('label', 'Recommended Versions');
+      await expect(groups.nth(1)).toHaveAttribute('label', 'Other Versions');
+      await expect(groups.nth(0).locator('option')).toHaveText(recommendedLabels);
+      await expect(groups.nth(1).locator('option')).toHaveText(otherVersions);
     });
 
     test.fixme('Kubernetes options should exist', async() => {
@@ -312,6 +389,50 @@ test.describe('Preferences Dialog', () => {
     await expect(wsl.nav).not.toBeVisible();
   });
 
+  test('every page and tab fits without a scroll bar', async() => {
+    const { page } = prefPage;
+
+    /** List each element that scrolls because its content overflows it. */
+    function findScrolledElements() {
+      return page.evaluate(() => Array.from(document.querySelectorAll('*')).flatMap((element) => {
+        // Keep named functions out of this callback.  The tsx loader wraps
+        // them in calls to a __name() helper, and the page doesn't define it.
+        const style = getComputedStyle(element);
+        const overflowsY = /^(auto|scroll)$/.test(style.overflowY) && element.scrollHeight > element.clientHeight;
+        const overflowsX = /^(auto|scroll)$/.test(style.overflowX) && element.scrollWidth > element.clientWidth;
+
+        if (!overflowsY && !overflowsX) {
+          return [];
+        }
+        const name = [element.tagName.toLowerCase(), ...Array.from(element.classList)].join('.');
+
+        return [`${ name } scroll ${ element.scrollWidth }x${ element.scrollHeight } client ${ element.clientWidth }x${ element.clientHeight }`];
+      }));
+    }
+
+    const navItems = page.locator('[data-testid^="nav-"]');
+
+    for (const navItem of await navItems.all()) {
+      const navName = await navItem.getAttribute('data-testid');
+
+      await navItem.click();
+      await expect(navItem).toHaveClass('preferences-nav-item active');
+      await expect(page.getByTestId('preferences-body')).toHaveAttribute('data-test-component', navName?.replace(/^nav-/, '') ?? '');
+      const tabNames = await page.locator('ul.tabs > li').evaluateAll(tabs => tabs.map(tab => tab.getAttribute('data-testid') ?? ''));
+
+      for (const tabName of tabNames.length > 0 ? tabNames : ['']) {
+        if (tabName) {
+          await page.getByTestId(`btn-${ tabName }`).click();
+          await expect(page.getByTestId(`btn-${ tabName }`)).toHaveAttribute('aria-selected', 'true');
+          await expect(page.getByRole('tabpanel')).toHaveAttribute('id', tabName);
+        }
+        // A tab can overflow for a moment while its data arrives, so fail
+        // only when the overflow lasts.
+        await expect.poll(findScrolledElements, { message: `${ navName } tab "${ tabName }"` }).toEqual([]);
+      }
+    }
+  });
+
   test.describe('Preferences State', () => {
     test.beforeAll(async() => {
       const { kubernetes } = prefPage;
@@ -327,12 +448,7 @@ test.describe('Preferences Dialog', () => {
       }
     });
 
-    test.beforeEach(async() => {
-      await mainNav.preferencesButton.click();
-      const prefWindow = await electronApp.waitForEvent('window', page => /preferences/i.test(page.url()));
-      expect(prefWindow).toBeDefined();
-      prefPage = new PreferencesPage(prefWindow);
-    });
+    test.beforeEach(openPreferences);
 
     test.afterEach(async() => {
       if (prefPage) {

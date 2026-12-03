@@ -9,6 +9,7 @@ export class KubernetesNav {
   readonly kubernetesVersion:             Locator;
   readonly kubernetesOptions:             Locator;
   readonly kubernetesVersionLockedFields: Locator;
+  readonly kubernetesVersionShowAll:      Locator;
 
   constructor(page: Page) {
     this.page = page;
@@ -16,6 +17,7 @@ export class KubernetesNav {
     this.kubernetesToggle = RDCheckbox(page.locator('[data-test="kubernetesToggle"]'));
     this.kubernetesVersion = page.locator('[data-test="kubernetesVersion"] select');
     this.kubernetesOptions = page.locator('[data-test="kubernetesOptions"]');
-    this.kubernetesVersionLockedFields = page.locator('[data-test="kubernetesVersion"] > .select-k8s-version > .icon-lock');
+    this.kubernetesVersionLockedFields = page.locator('[data-test="kubernetesVersion"] .select-k8s-version > .icon-lock');
+    this.kubernetesVersionShowAll = page.locator('[data-test="kubernetesVersion"]').getByText('Show all', { exact: true });
   }
 }

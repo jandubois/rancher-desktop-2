@@ -6,48 +6,24 @@
 <template>
   <rd-fieldset
     data-test="kubernetesVersion"
-    class="width-xs"
     :legend-text="kubernetesVersionLabel"
   >
-    <rd-select
+    <!--
+      - On macOS, Chrome and Electron can't style <option> elements, so the
+      - full list marks the recommended versions with an <optgroup> instead.
+      -->
+    <show-all-select
       v-if="Object.keys(versions ?? {}).length > 0"
       class="select-k8s-version"
       :model-value="selectedVersion"
+      :curated="recommendedVersions.map(([version]) => version)"
+      :all="allVersions"
+      :groups="versionGroups"
+      :option-label="versionLabel"
       :disabled="isKubernetesDisabled"
       :is-locked="isPreferenceLocked('kubernetes.version')"
       @change="onChange($event.target.value)"
-    >
-      <!--
-        - On macOS Chrome / Electron can't style the <option> elements.
-        - We do the best we can by instead using <optgroup> for a recommended section.
-        -->
-      <optgroup
-        v-if="recommendedVersions.length > 0"
-        :label="t('kubernetesPrefs.version.recommendedVersions')"
-      >
-        <option
-          v-for="item in recommendedVersions"
-          :key="item[0]"
-          :value="item[0]"
-          :selected="item[0] === selectedVersion"
-        >
-          {{ formatRecommendedVersion(item) }}
-        </option>
-      </optgroup>
-      <optgroup
-        v-if="nonRecommendedVersions.length > 0"
-        :label="t('kubernetesPrefs.version.otherVersions')"
-      >
-        <option
-          v-for="item in nonRecommendedVersions"
-          :key="item"
-          :value="item"
-          :selected="item === selectedVersion"
-        >
-          {{ item }}
-        </option>
-      </optgroup>
-    </rd-select>
+    />
     <select
       v-else
       disabled
@@ -62,7 +38,7 @@ import semverCompare from 'semver/functions/compare';
 import { computed, onBeforeMount, onBeforeUnmount } from 'vue';
 import { useStore } from 'vuex';
 
-import RdSelect from '@pkg/components/RdSelect.vue';
+import ShowAllSelect from '@pkg/components/ShowAllSelect.vue';
 import RdFieldset from '@pkg/components/form/RdFieldset.vue';
 
 defineOptions({ name: 'kubernetes-version-selector' });
@@ -104,6 +80,13 @@ const nonRecommendedVersions = computed(() => {
     .filter(v => !recommended.has(v))
     .sort(semverCompareDesc);
 });
+const allVersions = computed(() => Object.keys(versions.value ?? {}).sort(semverCompareDesc));
+const versionGroups = computed(() => [
+  { label: t.value('kubernetesPrefs.version.recommendedVersions'), values: recommendedVersions.value.map(([version]) => version) },
+  { label: t.value('kubernetesPrefs.version.otherVersions'), values: nonRecommendedVersions.value },
+].filter(group => group.values.length > 0));
+/** Display text per recommended version, naming its channels. */
+const recommendedLabels = computed(() => new Map(recommendedVersions.value.map(item => [item[0], formatRecommendedVersion(item)])));
 const kubernetesVersionLabel = computed(() =>
   cachedVersionsOnly.value
     ? t.value('kubernetesPrefs.version.legendTextCached')
@@ -127,6 +110,10 @@ function formatRecommendedVersion(input: readonly [string, string[]]) {
   return `${ version } (${ channels.join(', ') })`;
 }
 
+function versionLabel(version: string) {
+  return recommendedLabels.value.get(version) ?? version;
+}
+
 function onChange(version: string) {
   store.dispatch('preferences/modify', { key: 'kubernetes.version', value: version });
 }
@@ -147,3 +134,15 @@ onBeforeUnmount(async() => {
 });
 
 </script>
+
+<style lang="scss" scoped>
+  // A select is as wide as its widest option, and an option inside an
+  // <optgroup> takes more room than the same option outside one. Without a
+  // minimum width, the select would change width whenever "Show all"
+  // switches lists, and the checkbox beside it would move. This width fits
+  // the longest label we expect, such as "1.40.10 (latest, stable, testing)",
+  // inside a group.
+  :deep(select.select-k8s-version) {
+    min-width: 17rem;
+  }
+</style>

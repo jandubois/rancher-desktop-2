@@ -8,19 +8,45 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"strconv"
+	"strings"
 	"sync"
 )
 
-// Suffix returns the instance suffix from the RDD_INSTANCE environment variable, defaulting to "2".
+// DefaultSuffix is the instance suffix when RDD_INSTANCE is unset or empty.
+const DefaultSuffix = "2"
+
+// Suffix returns the instance suffix from the RDD_INSTANCE environment variable, defaulting to DefaultSuffix.
 var Suffix = sync.OnceValue(func() string {
 	instance := os.Getenv("RDD_INSTANCE")
 	if instance == "" {
-		return "2"
+		return DefaultSuffix
 	}
 	return instance
 })
+
+var validSuffix = regexp.MustCompile(`^[a-z0-9][a-z0-9-]*$`)
+
+// logDirSuffix ends the name of each instance's log directory on Windows.
+const logDirSuffix = "-logs"
+
+// ValidateSuffix rejects an instance suffix unless it consists of lowercase
+// letters, digits and "-" and starts with a letter or digit. The suffix
+// becomes part of directory, socket, pipe and Kubernetes context names, so it
+// must be safe in all of them. It also rejects a suffix that ends in "-logs",
+// because, on Windows, instance <name>-logs would use the log directory of
+// instance <name> as its own data directory.
+func ValidateSuffix(suffix string) error {
+	if !validSuffix.MatchString(suffix) {
+		return fmt.Errorf("invalid instance name %q: use lowercase letters, digits and \"-\", starting with a letter or digit", suffix)
+	}
+	if other, ok := strings.CutSuffix(suffix, logDirSuffix); ok {
+		return fmt.Errorf("invalid instance name %q: on Windows its data directory would be the log directory of instance %q", suffix, other)
+	}
+	return nil
+}
 
 // Index returns unique number for the control plane instance as long as the
 // instance suffix is numeric and in the range from 1 to 99. Otherwise, it is
@@ -63,6 +89,32 @@ func SharedDataDir() (string, error) {
 	}
 }
 
+// List returns the suffixes of the instances that have been created, sorted.
+// A directory counts only when its suffix is a valid instance name and the
+// instance has saved its service arguments. That leaves out a Windows log
+// directory (see logDirSuffix) and any stray directory.
+func List() ([]string, error) {
+	dir, err := SharedDataDir()
+	if err != nil {
+		return nil, err
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return nil, err
+	}
+	var suffixes []string
+	for _, entry := range entries {
+		suffix, ok := strings.CutPrefix(entry.Name(), "rancher-desktop-")
+		if !ok || ValidateSuffix(suffix) != nil {
+			continue
+		}
+		if _, err := os.Stat(filepath.Join(dir, entry.Name(), "args.json")); err == nil {
+			suffixes = append(suffixes, suffix)
+		}
+	}
+	return suffixes, nil
+}
+
 // Dir returns the OS-specific data directory for this instance.
 var Dir = sync.OnceValue(func() string {
 	dir, err := SharedDataDir()
@@ -85,7 +137,7 @@ var LogDir = sync.OnceValue(func() string {
 	}
 	switch runtime.GOOS {
 	case "windows":
-		return filepath.Join(home, "AppData", "Local", Name()+"-logs")
+		return filepath.Join(home, "AppData", "Local", Name()+logDirSuffix)
 	case "linux":
 		return filepath.Join(home, ".local", "state", Name())
 	case "darwin":
@@ -128,9 +180,19 @@ var PIDFile = sync.OnceValue(func() string {
 	return filepath.Join(Dir(), "rdd.pid")
 })
 
+// ServeLockFile returns the path to the lock file that a running service holds.
+var ServeLockFile = sync.OnceValue(func() string {
+	return filepath.Join(Dir(), "rdd.lock")
+})
+
 // TLSDir returns the path to the TLS certificate directory.
 var TLSDir = sync.OnceValue(func() string {
 	return filepath.Join(Dir(), "tls")
+})
+
+// SteveDir returns the directory where `rdd steve` keeps steve's cache.
+var SteveDir = sync.OnceValue(func() string {
+	return filepath.Join(Dir(), "steve")
 })
 
 // ShortDir returns the short directory path for this instance (e.g., ~/.rd2).
@@ -224,8 +286,6 @@ var DockerEndpoint = sync.OnceValue(func() string {
 // serves, \\.\pipe\containerd-<instance name>. The name is per instance
 // because \\.\pipe\containerd-containerd is native Windows containerd's
 // default address, which a host running its own containerd already uses.
-// The hostagent inherits RDD_INSTANCE from the service, so both sides compute
-// the same name.
 var ContainerdSocket = sync.OnceValue(func() string {
 	if runtime.GOOS == "windows" {
 		return `\\.\pipe\containerd-` + Name()

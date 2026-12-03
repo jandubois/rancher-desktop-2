@@ -34,18 +34,27 @@ import (
 	"github.com/rancher-sandbox/rancher-desktop-daemon/pkg/service/controllers"
 )
 
+// newWaitConditionFlags returns the flags of `ctl wait-condition`.
+func newWaitConditionFlags() *pflag.FlagSet {
+	flags := pflag.NewFlagSet("wait-condition", pflag.ContinueOnError)
+	flags.String("reason", "", "Required condition reason")
+	flags.String("since", "", "Require lastTransitionTime after this value (ISO 8601 timestamp or \"startup\")")
+	flags.Duration("timeout", 30*time.Second, "How long to wait")
+	flags.StringP("namespace", "n", "default", "Resource namespace")
+	return flags
+}
+
 // ctlWaitConditionAction waits for a resource condition to reach a specific state,
 // optionally requiring the transition to have occurred after a given timestamp.
 func ctlWaitConditionAction(cmd *cobra.Command, rawArgs []string) error {
-	flags := pflag.NewFlagSet("wait-condition", pflag.ContinueOnError)
-	reason := flags.String("reason", "", "Required condition reason")
-	since := flags.String("since", "", "Require lastTransitionTime after this value (ISO 8601 timestamp or \"startup\")")
-	timeout := flags.Duration("timeout", 30*time.Second, "How long to wait")
-	namespace := flags.StringP("namespace", "n", "default", "Resource namespace")
-
+	flags := newWaitConditionFlags()
 	if err := flags.Parse(rawArgs); err != nil {
 		return err
 	}
+	reason, _ := flags.GetString("reason")
+	since, _ := flags.GetString("since")
+	timeout, _ := flags.GetDuration("timeout")
+	namespace, _ := flags.GetString("namespace")
 	positional := flags.Args()
 	if len(positional) != 2 {
 		return fmt.Errorf("expected TYPE/NAME and CONDITION[=STATUS] arguments, got %d arguments", len(positional))
@@ -67,38 +76,21 @@ func ctlWaitConditionAction(cmd *cobra.Command, rawArgs []string) error {
 
 	// Resolve --since=startup to a concrete timestamp.
 	var sinceTime time.Time
-	if *since == "startup" {
+	if since == "startup" {
 		sinceTime, err = resolveStartupTime(cmd.Context(), restConfig)
 		if err != nil {
 			return fmt.Errorf("failed to resolve startup time: %w", err)
 		}
-	} else if *since != "" {
-		sinceTime, err = time.Parse(time.RFC3339, *since)
+	} else if since != "" {
+		sinceTime, err = time.Parse(time.RFC3339, since)
 		if err != nil {
-			return fmt.Errorf("invalid --since timestamp %q: %w", *since, err)
+			return fmt.Errorf("invalid --since timestamp %q: %w", since, err)
 		}
 	}
 
-	// Resolve the resource type, or a short name such as `crd`, to a GVR
-	// and scope using the discovery API.
-	discoveryClient, err := discovery.NewDiscoveryClientForConfig(restConfig)
+	mapping, err := resolveResource(restConfig, resourceType)
 	if err != nil {
-		return fmt.Errorf("failed to create discovery client: %w", err)
-	}
-	cachedDiscovery := memory.NewMemCacheClient(discoveryClient)
-	mapper := restmapper.NewShortcutExpander(
-		restmapper.NewDeferredDiscoveryRESTMapper(cachedDiscovery),
-		cachedDiscovery,
-		func(msg string) { logrus.Warn(msg) },
-	)
-	typeName, group, _ := strings.Cut(resourceType, ".")
-	gvk, err := mapper.KindFor(schema.GroupVersionResource{Resource: typeName, Group: group})
-	if err != nil {
-		return fmt.Errorf("failed to resolve resource type %q: %w", resourceType, err)
-	}
-	mapping, err := mapper.RESTMapping(gvk.GroupKind(), gvk.Version)
-	if err != nil {
-		return fmt.Errorf("failed to resolve resource type %q: %w", resourceType, err)
+		return err
 	}
 
 	dynClient, err := dynamic.NewForConfig(restConfig)
@@ -106,24 +98,20 @@ func ctlWaitConditionAction(cmd *cobra.Command, rawArgs []string) error {
 		return fmt.Errorf("failed to create dynamic client: %w", err)
 	}
 
-	ctx, cancel := context.WithTimeout(cmd.Context(), *timeout)
+	ctx, cancel := context.WithTimeout(cmd.Context(), timeout)
 	defer cancel()
 
 	checker := conditionChecker{
 		condType:   condType,
 		condStatus: condStatus,
-		reason:     *reason,
+		reason:     reason,
 		sinceTime:  sinceTime,
 	}
 
 	// Watch the single named resource for condition changes.
 	// UntilWithSync handles the initial List, Watch setup, and 410 Gone
 	// recovery (re-list on compacted resource versions).
-	namespaceable := dynClient.Resource(mapping.Resource)
-	var resource dynamic.ResourceInterface = namespaceable
-	if mapping.Scope.Name() == meta.RESTScopeNameNamespace {
-		resource = namespaceable.Namespace(*namespace)
-	}
+	resource := resourceInterface(dynClient, mapping, namespace)
 	fieldSelector := "metadata.name=" + resourceName
 	lw := &cache.ListWatch{
 		ListWithContextFunc: func(ctx context.Context, opts metav1.ListOptions) (runtime.Object, error) {
@@ -151,6 +139,41 @@ func ctlWaitConditionAction(cmd *cobra.Command, rawArgs []string) error {
 		return cliexit.Classify(fmt.Errorf("failed waiting for condition %s: %w", positional[1], err))
 	}
 	return nil
+}
+
+// resolveResource resolves a resource type, or a short name such as `crd`, to
+// its REST mapping through the discovery API.
+func resolveResource(restConfig *rest.Config, resourceType string) (*meta.RESTMapping, error) {
+	discoveryClient, err := discovery.NewDiscoveryClientForConfig(restConfig)
+	if err != nil {
+		return nil, fmt.Errorf("failed to create discovery client: %w", err)
+	}
+	cachedDiscovery := memory.NewMemCacheClient(discoveryClient)
+	mapper := restmapper.NewShortcutExpander(
+		restmapper.NewDeferredDiscoveryRESTMapper(cachedDiscovery),
+		cachedDiscovery,
+		func(msg string) { logrus.Warn(msg) },
+	)
+	typeName, group, _ := strings.Cut(resourceType, ".")
+	gvk, err := mapper.KindFor(schema.GroupVersionResource{Resource: typeName, Group: group})
+	if err != nil {
+		return nil, fmt.Errorf("failed to resolve resource type %q: %w", resourceType, err)
+	}
+	mapping, err := mapper.RESTMapping(gvk.GroupKind(), gvk.Version)
+	if err != nil {
+		return nil, fmt.Errorf("failed to resolve resource type %q: %w", resourceType, err)
+	}
+	return mapping, nil
+}
+
+// resourceInterface returns the client for the resources of mapping, in
+// namespace when the resource type is namespaced.
+func resourceInterface(client dynamic.Interface, mapping *meta.RESTMapping, namespace string) dynamic.ResourceInterface {
+	resource := client.Resource(mapping.Resource)
+	if mapping.Scope.Name() == meta.RESTScopeNameNamespace {
+		return resource.Namespace(namespace)
+	}
+	return resource
 }
 
 // parseConditionArg parses "TYPE[=STATUS]" into condition type and status.

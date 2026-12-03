@@ -1,21 +1,62 @@
 /**
- * This script signs existing builds.
+ * This script signs existing macOS and Windows builds, and the standalone rdd
+ * built with each.
  *
- * Usage: yarn sign -- blahblah.zip
- *
- * Currently, only Windows is supported; mac support is planned.
+ * Usage: yarn sign -- rancher-desktop-<version>.<platform>.<arch>.zip rdd.<version>.<platform>.<arch>[.exe]
  */
 
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 
-import extract from 'extract-zip';
+import unzipper from 'unzipper';
 
 import * as macos from './lib/sign-macos';
 import * as windows from './lib/sign-win32';
 
-async function signArchive(archive: string): Promise<void> {
+/** Extract a zip archive to destDir, preserving symlinks. */
+async function extractZip(archive: string, destDir: string): Promise<void> {
+  // We cannot use unzipper's `extract` helper, because that does not handle
+  // symlinks; that breaks signing on macOS.
+
+  const directory = await unzipper.Open.file(archive);
+
+  for (const entry of directory.files) {
+    const destPath = path.join(destDir, entry.path);
+    const relative = path.relative(destDir, destPath);
+
+    // Skip entries outside the destination directory.
+    if (relative === '' || relative.startsWith('..') || path.isAbsolute(relative)) {
+      continue;
+    }
+
+    if (entry.type === 'Directory') {
+      await fs.promises.mkdir(destPath, { recursive: true });
+      continue;
+    }
+
+    await fs.promises.mkdir(path.dirname(destPath), { recursive: true });
+
+    const unixMode = entry.externalFileAttributes >>> 16;
+    const isSymlink = (unixMode & fs.constants.S_IFMT) === fs.constants.S_IFLNK;
+
+    if (isSymlink) {
+      const target = (await entry.buffer()).toString('utf-8');
+
+      await fs.promises.symlink(target, destPath);
+      continue;
+    }
+
+    await new Promise<void>((resolve, reject) => {
+      entry.stream()
+        .pipe(fs.createWriteStream(destPath, { mode: (unixMode & 0o777) || 0o644 }))
+        .on('finish', resolve)
+        .on('error', reject);
+    });
+  }
+}
+
+async function signArchive(archive: string, rddFiles: string[]): Promise<void> {
   const distDir = path.join(process.cwd(), 'dist');
 
   await fs.promises.mkdir(distDir, { recursive: true });
@@ -27,16 +68,16 @@ async function signArchive(archive: string): Promise<void> {
     // Extract the archive
     console.log(`Extracting ${ archive } to ${ archiveDir }...`);
     await fs.promises.mkdir(archiveDir, { recursive: true });
-    await extract(archive, { dir: archiveDir });
+    await extractZip(archive, archiveDir);
 
     // Detect the archive type
     for (const file of await fs.promises.readdir(archiveDir)) {
       if (file.endsWith('.exe')) {
-        artifacts = await windows.sign(workDir, distDir);
+        artifacts = await windows.sign(workDir, distDir, rddFiles);
         break;
       }
       if (file.endsWith('.app')) {
-        artifacts = await macos.sign(workDir);
+        artifacts = await macos.sign(workDir, rddFiles);
         break;
       }
     }
@@ -68,21 +109,14 @@ async function computeChecksum(artifact: string) {
     `${ hash.digest('hex') } *${ path.basename(artifact) }`);
 }
 
-(async() => {
-  try {
-    let fileCount = 0;
+await (async() => {
+  const archives = process.argv.filter(f => f.endsWith('.zip'));
+  const rddFiles = process.argv.filter(f => path.basename(f).startsWith('rdd.') && !f.endsWith('.zip'));
 
-    for (const path of process.argv) {
-      if (path.endsWith('.zip')) {
-        fileCount++;
-        await signArchive(path);
-      }
-    }
-    if (fileCount < 1) {
-      throw new Error('No files provided to sign!');
-    }
-  } catch (e) {
-    console.error(e);
-    process.exit(1);
+  for (const archive of archives) {
+    await signArchive(archive, rddFiles);
+  }
+  if (archives.length < 1) {
+    throw new Error('No files provided to sign!');
   }
 })();

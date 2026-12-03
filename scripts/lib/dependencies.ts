@@ -41,8 +41,6 @@ export interface DownloadContext {
   resourcesDir:       string;
   // binDir is for binaries that the user will execute
   binDir:             string;
-  // internalDir is for binaries that RD will execute behind the scenes
-  internalDir:        string;
   // dockerPluginsDir is for docker CLI plugins.
   dockerPluginsDir:   string;
   // hostDir is a directory for things that are not shipped.
@@ -59,9 +57,7 @@ export interface DependencyVersions {
   dockerProvidedCredentialHelpers: string;
   ECRCredentialHelper:             string;
   electron:                        string;
-  'golangci-lint':                 string;
   helm:                            string;
-  steve:                           string;
   wix:                             string;
 }
 
@@ -258,8 +254,8 @@ export async function writeDependencyManifest(path: string, manifest: Dependency
 }
 
 /**
- * Convenience wrapper for callers that only need versions (`lint-go`,
- * `docker-cli-monitor`).
+ * Convenience wrapper for callers that only need versions, such as
+ * `docker-cli-monitor`.
  */
 export async function readDependencyVersions(path: string): Promise<DependencyVersions> {
   const manifest = await readDependencyManifest(path);
@@ -526,7 +522,7 @@ export abstract class VersionedDependency implements Dependency {
    * Resolves every {@link DependencyAsset} for the given version, verifying
    * each against any upstream checksum file the source publishes.  rddepman
    * calls this at bump time and records the result in the manifest.  Classes
-   * that download nothing (e.g. `golangci-lint`) return an empty list.
+   * that download nothing (e.g. `check-spelling`) return an empty list.
    */
   abstract getAssets(version: Version): Promise<DependencyAsset[]>;
 
@@ -627,11 +623,10 @@ export function GlobalDependency<T extends abstract new(...args: any[]) => Versi
  * Value | Description
  * --- | ---
  * `published` | Get GitHub releases (excluding versions marked as *pre-release* on GitHub).
- * `published-pre` | Get GitHub releases (including those marked as *pre-release* on GitHub).
  * `semver` | GitHub releases, excluding those marked as *pre-release*, or those with semver pre-release parts.
  * `custom` | The implementation must override `getAvailableVersions()`.
  */
-type ReleaseFilter = 'published' | 'published-pre' | 'semver' | 'custom';
+type ReleaseFilter = 'published' | 'semver' | 'custom';
 
 /**
  * A {@link VersionedDependency} using GitHub releases.
@@ -663,8 +658,6 @@ export abstract class GitHubDependency extends VersionedDependency {
     return tags.map(tag => tag.replace(/^v/, ''));
   }
 }
-
-export interface HasUnreleasedChangesResult { latestReleaseTag: string, hasUnreleasedChanges: boolean }
 
 export type GitHubRelease = Awaited<ReturnType<Octokit['rest']['repos']['listReleases']>>['data'][0];
 
@@ -782,9 +775,7 @@ export async function getPublishedReleaseTagNames(owner: string, repo: string, r
   releases = releases.filter(release => release.published_at !== null);
 
   // Filter out pre-releases
-  if (releaseFilter !== 'published-pre') {
-    releases = releases.filter(release => !release.prerelease);
-  }
+  releases = releases.filter(release => !release.prerelease);
   let tagNames = releases.map(release => release.tag_name);
 
   if (releaseFilter === 'semver') {
