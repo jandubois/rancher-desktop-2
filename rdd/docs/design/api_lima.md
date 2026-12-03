@@ -156,6 +156,25 @@ Currently, the reconciler force-stops the instance on deletion. Graceful shutdow
 
 An endpoint at `/passthrough/limavm/shell/${namespace}/${name}` opens an interactive shell in the instance. [Terminal sessions](terminal-sessions.md) describes the endpoint, its wire format, and how sessions outlive their clients.
 
+### Logs
+
+An endpoint at `/passthrough/limavm/logs/${namespace}/${name}` streams the instance's host agent log, `ha.stderr.log`, over a WebSocket. rdd sends each line of the log, with its newline, as one binary message and discards any message from the client.
+
+The endpoint takes two query parameters.
+
+| Parameter | Description | Default |
+|-----------|-------------|---------|
+| `tail` | Start with the log's last N lines, where N is a non-negative integer. | The whole log |
+| `follow` | Keep the stream open and send lines as the host agent writes them. | `true` |
+
+A followed stream waits for a log that doesn't exist yet, such as the log of an instance that has never started. With `follow=false`, the stream closes at once instead. rdd renames the log whenever the instance starts, and a followed stream then sends the rest of the old log and goes on with the new log from its first line. The stream checks for a new log four times a second. So if rdd replaces a log less than a quarter of a second after creating it, the stream can skip that log.
+
+A followed stream sends a line once the host agent ends it with a newline. The stream sends an unfinished last line only when rdd renames the log, or at the end of the log with `follow=false`, and it adds the missing newline.
+
+A followed stream stays open after its LimaVM is deleted, until the client closes it. If a LimaVM with the same name is created, in any namespace, the stream goes on with that LimaVM's log.
+
+Before it upgrades the connection to a WebSocket, rdd answers an invalid path or parameter with HTTP status 400, a LimaVM that doesn't exist with 404, and a failure to read the LimaVM with 500. When reading the log fails after the upgrade, rdd closes the WebSocket with code 1011 and the error message, cut to its first 123 bytes.
+
 ### LimaVM Component Interactions
 
 ```mermaid

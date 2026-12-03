@@ -19,6 +19,8 @@ import (
 	upstream "github.com/nxadm/tail"
 	"golang.org/x/sync/errgroup"
 	"gotest.tools/v3/assert"
+
+	"github.com/rancher-sandbox/rancher-desktop-daemon/pkg/util/nxadmtail"
 )
 
 func TestFile(t *testing.T) {
@@ -119,7 +121,7 @@ func TestFile(t *testing.T) {
 			assert.NilError(t, tc.prepare(f))
 			wg, tailCtx := errgroup.WithContext(tailCtx)
 			wg.Go(func() error {
-				return File(tailCtx, w, n, tc.follow, AllLines)
+				return File(tailCtx, w, n, tc.follow, AllLines, nxadmtail.DiscardingLogger)
 			})
 			waitForStuck()
 			assert.NilError(t, tc.finish(f))
@@ -177,7 +179,7 @@ func TestFileLastLines(t *testing.T) {
 	assert.NilError(t, os.WriteFile(n, []byte(content.String()), 0o644))
 
 	var output strings.Builder
-	assert.NilError(t, File(t.Context(), &output, n, false, 2))
+	assert.NilError(t, File(t.Context(), &output, n, false, 2, nxadmtail.DiscardingLogger))
 	assert.Equal(t, "This is line 998\nThis is line 999\n", output.String())
 }
 
@@ -195,7 +197,7 @@ func TestFileLastLinesOfTheFileItOpens(t *testing.T) {
 	}
 
 	var output strings.Builder
-	assert.NilError(t, File(t.Context(), &output, n, false, 2))
+	assert.NilError(t, File(t.Context(), &output, n, false, 2, nxadmtail.DiscardingLogger))
 	assert.Equal(t, "old line 998\nold line 999\n", output.String())
 }
 
@@ -207,7 +209,7 @@ func TestFileFollowStartsAtTheLastLines(t *testing.T) {
 	r, w := io.Pipe()
 	errs := make(chan error, 1)
 	go func() {
-		errs <- File(ctx, w, n, true, 1)
+		errs <- File(ctx, w, n, true, 1, nxadmtail.DiscardingLogger)
 		w.Close()
 	}()
 	line, err := bufio.NewReader(r).ReadString('\n')
@@ -225,7 +227,7 @@ func TestFileFollowPrintsAMissingFileFromItsTop(t *testing.T) {
 	r, w := io.Pipe()
 	errs := make(chan error, 1)
 	go func() {
-		errs <- File(ctx, w, n, true, 1)
+		errs <- File(ctx, w, n, true, 1, nxadmtail.DiscardingLogger)
 		w.Close()
 	}()
 	// Give File time to find the file missing before it appears.
@@ -252,7 +254,7 @@ func TestFileFollowUnreadableDirectory(t *testing.T) {
 	t.Cleanup(func() { _ = os.Chmod(dir, 0o700) })
 	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 	defer cancel()
-	err := File(ctx, io.Discard, filepath.Join(dir, "output.log"), true, AllLines)
+	err := File(ctx, io.Discard, filepath.Join(dir, "output.log"), true, AllLines, nxadmtail.DiscardingLogger)
 	assert.ErrorIs(t, err, fs.ErrPermission)
 }
 
@@ -268,7 +270,7 @@ func TestFileFollowsAfterAnotherTailOfTheFileStops(t *testing.T) {
 	r, w := io.Pipe()
 	errs := make(chan error, 1)
 	go func() {
-		errs <- File(ctx, w, n, true, AllLines)
+		errs <- File(ctx, w, n, true, AllLines, nxadmtail.DiscardingLogger)
 		w.Close()
 	}()
 	// Let both tails reach the end of the file and wait there.
@@ -291,7 +293,7 @@ func TestFileFollowPrintsTheRestOfARenamedFile(t *testing.T) {
 	r, w := io.Pipe()
 	errs := make(chan error, 1)
 	go func() {
-		errs <- File(ctx, w, n, true, AllLines)
+		errs <- File(ctx, w, n, true, AllLines, nxadmtail.DiscardingLogger)
 		w.Close()
 	}()
 	// Let the tail reach the end of the file and its watcher poll once. On
@@ -321,7 +323,7 @@ func TestFileMissingWithoutFollow(t *testing.T) {
 	defer cancel()
 	var output strings.Builder
 	start := time.Now()
-	err := File(ctx, &output, filepath.Join(t.TempDir(), "missing.log"), false, 2)
+	err := File(ctx, &output, filepath.Join(t.TempDir(), "missing.log"), false, 2, nxadmtail.DiscardingLogger)
 	assert.NilError(t, err)
 	assert.Equal(t, "", output.String())
 	assert.Assert(t, time.Since(start) < time.Second, "File took %s", time.Since(start))

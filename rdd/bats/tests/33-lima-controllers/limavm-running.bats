@@ -28,6 +28,12 @@ local_teardown_file() {
     if is_windows; then
         timeout 30 bash -c "MSYS_NO_PATHCONV=1 wsl.exe --unregister 'lima-${VM_NAME}'" 2>/dev/null || true
     fi
+    # Stop the client that follows the host agent log, if the test started it
+    # and it is still running.
+    if load_var LOGS_CLIENT_PID; then
+        # shellcheck disable=SC2031 # Loaded via load_var, not subshell
+        kill "${LOGS_CLIENT_PID}" 2>/dev/null || true
+    fi
 }
 
 create_limavm_running() {
@@ -142,6 +148,41 @@ editor_cmd() {
     try --max 60 --delay 5 -- assert_stdout_logs_contain "${VM_NAME}" "sshLocalPort"
 }
 
+@test "logs endpoint streams the host agent log" {
+    if ! curl_has_websocket_support; then
+        skip "curl does not support WebSocket"
+    fi
+    do_websocket "/passthrough/limavm/logs/${NAMESPACE}/${VM_NAME}?follow=false"
+    assert_output --partial "hostagent socket created"
+}
+
+@test "logs endpoint returns the last N lines for tail=N" {
+    if ! curl_has_websocket_support; then
+        skip "curl does not support WebSocket"
+    fi
+    do_websocket "/passthrough/limavm/logs/${NAMESPACE}/${VM_NAME}?follow=false&tail=2"
+    # Count the host agent's log lines, which are JSON objects; curl also
+    # prints the close frame's payload.
+    run -0 grep --count '^{' <<<"${output}"
+    assert_output 2
+}
+
+@test "logs endpoint refuses a negative tail" {
+    if ! curl_has_websocket_support; then
+        skip "curl does not support WebSocket"
+    fi
+    do_websocket_refused "/passthrough/limavm/logs/${NAMESPACE}/${VM_NAME}?tail=-1"
+    assert_output 400
+}
+
+@test "logs endpoint refuses a LimaVM that does not exist" {
+    if ! curl_has_websocket_support; then
+        skip "curl does not support WebSocket"
+    fi
+    do_websocket_refused "/passthrough/limavm/logs/${NAMESPACE}/no-such-vm"
+    assert_output 404
+}
+
 @test "shell executes command in running VM" {
     run -0 rdd lima shell "${VM_NAME}" uname -s
     assert_line "Linux"
@@ -168,6 +209,40 @@ editor_cmd() {
     assert_line "${expected}"
 }
 
+# Print the path of the file that receives the logs client's output.
+logs_client_output() {
+    echo "${BATS_FILE_TMPDIR}/logs-client.out"
+}
+
+assert_logs_client_output_contains() { # <expected>
+    run -0 cat "$(logs_client_output)"
+    assert_output --partial "$1"
+}
+
+assert_logs_client_output_after_shutdown_contains() { # <expected>
+    # shellcheck disable=SC2016 # $ is sed's last line
+    run -0 sed -n '/Shutting down the host agent/,$p' "$(logs_client_output)"
+    assert_output --partial "$1"
+}
+
+@test "logs endpoint follows the host agent log" {
+    if ! curl_has_websocket_support; then
+        skip "curl does not support WebSocket"
+    fi
+    websocket_endpoint "/passthrough/limavm/logs/${NAMESPACE}/${VM_NAME}?tail=1"
+    # The client follows the log across the stop and the restart in the tests
+    # below, and their waits add up to less than 15 minutes. Closing fd 3
+    # keeps bats from waiting for the client when this test ends.
+    timeout 1200 curl --header "Authorization: Bearer ${WEBSOCKET_TOKEN}" --insecure --no-buffer \
+        --no-progress-meter "${WEBSOCKET_URL}" </dev/null >"$(logs_client_output)" 2>&1 3>&- &
+    # shellcheck disable=SC2030 # Persisted via save_var, not subshell
+    LOGS_CLIENT_PID=$!
+    save_var LOGS_CLIENT_PID
+    # tail=1 sends the log's last line, a JSON object with a "msg" field, as
+    # soon as the stream connects.
+    try --max 30 --delay 1 -- assert_logs_client_output_contains '"msg":'
+}
+
 @test "stop the VM by setting running=false" {
     rdd ctl patch limavm "${VM_NAME}" --namespace "${NAMESPACE}" \
         --type=merge --patch '{"spec":{"running":false}}'
@@ -182,6 +257,13 @@ editor_cmd() {
         --reason=Stopped --timeout=300s
 }
 
+@test "logs endpoint streams the host agent's shutdown" {
+    if ! curl_has_websocket_support; then
+        skip "curl does not support WebSocket"
+    fi
+    try --max 30 --delay 1 -- assert_logs_client_output_contains "Shutting down the host agent"
+}
+
 @test "verify hostagent PID file is removed" {
     try --max 30 --delay 1 --until-fail -- assert_instance_running "${VM_NAME}"
 }
@@ -190,6 +272,15 @@ editor_cmd() {
     run -0 rdd lima shell "${VM_NAME}" uname -s
     assert_line "Linux"
     assert_instance_running "${VM_NAME}"
+}
+
+@test "logs endpoint follows the new log after a restart" {
+    if ! curl_has_websocket_support; then
+        skip "curl does not support WebSocket"
+    fi
+    # rdd renames the log at each VM start. The client prints this line after
+    # the shutdown only if it reads the new log.
+    try --max 30 --delay 1 -- assert_logs_client_output_after_shutdown_contains "hostagent socket created"
 }
 
 # Crash recovery tests

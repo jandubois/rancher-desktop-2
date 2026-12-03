@@ -58,7 +58,9 @@ type SeekInfo struct {
 	Whence int
 }
 
-type logger interface {
+// Logger receives a tail's messages about waiting for its file and
+// reopening it.
+type Logger interface {
 	Fatal(v ...any)
 	Fatalf(format string, v ...any)
 	Fatalln(v ...any)
@@ -91,7 +93,7 @@ type Config struct {
 
 	// Optionally use a Logger. When nil, the Logger is set to tail.DefaultLogger.
 	// To disable logging, set it to tail.DiscardingLogger
-	Logger logger
+	Logger Logger
 }
 
 // Tail tracks and reads lines from a file, following appends and rotations.

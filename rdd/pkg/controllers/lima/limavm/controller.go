@@ -113,16 +113,22 @@ func (c *controller) GetWebhookManagers() []base.WebhookManager {
 
 // GetPassthroughEndpoints returns the passthrough endpoints of this controller.
 func (c *controller) GetPassthroughEndpoints() []string {
-	return []string{shellEndpoint}
+	return []string{logsEndpoint, shellEndpoint}
 }
 
-// GetPassthroughHandler returns the handler for the endpoint, or nil before
-// RegisterWithManager has succeeded.
+// GetPassthroughHandler returns the handler for the endpoint, or nil for an
+// unknown endpoint or before RegisterWithManager has succeeded.
 func (c *controller) GetPassthroughHandler(endpoint string) http.Handler {
-	if c.client == nil || endpoint != shellEndpoint {
+	if c.client == nil {
 		return nil
 	}
-	return http.HandlerFunc(c.handleShell)
+	switch endpoint {
+	case logsEndpoint:
+		return http.HandlerFunc(c.handleLogs)
+	case shellEndpoint:
+		return http.HandlerFunc(c.handleShell)
+	}
+	return nil
 }
 
 // GetCRDData returns the embedded CRD YAML data.

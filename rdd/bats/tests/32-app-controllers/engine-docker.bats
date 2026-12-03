@@ -48,18 +48,6 @@ local_setup_file() {
     export RDD_NAMESPACE
 }
 
-# Make a WebSocket request, with the endpoint given as the first argument in the
-# same form as `kubectl get --raw`; the output is captured in `${output}`.
-do_websocket() { # endpoint
-    local endpoint=$1
-    run_e -0 rdd ctl config view --minify --flatten --output=jsonpath='{.clusters[].cluster.server}'
-    local server_url=${output}
-    run_e -0 rdd ctl config view --minify --flatten --output=jsonpath='{.users[].user.token}'
-    local token=${output}
-    run -0 curl --header "Authorization: Bearer ${token}" --insecure --max-time 30 \
-        "${server_url/http/ws}${endpoint}"
-}
-
 # Run a busybox container named <name> that sleeps, wait until its Container
 # mirror reports it running, and set CONTAINER_ID to the mirror's name.
 # local_teardown removes the container.

@@ -386,7 +386,7 @@ func newServiceLogCommand() *cobra.Command {
 			}
 			follow, _ := cmd.Flags().GetBool("follow")
 
-			return tail.File(cmd.Context(), cmd.OutOrStdout(), logPath, follow, tail.AllLines)
+			return tail.File(cmd.Context(), cmd.OutOrStdout(), logPath, follow, tail.AllLines, logrus.StandardLogger())
 		},
 	}
 	command.Flags().BoolP("stdout", "o", false, "Print stdout instead of stderr")

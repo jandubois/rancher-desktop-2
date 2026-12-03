@@ -54,6 +54,35 @@ curl_has_websocket_support() {
     return 1
 }
 
+# Set WEBSOCKET_URL to the WebSocket URL of <endpoint>, and WEBSOCKET_TOKEN
+# to the token that authorizes the request. <endpoint> takes the same form as
+# for `kubectl get --raw`.
+websocket_endpoint() { # <endpoint>
+    run_e -0 rdd ctl config view --minify --flatten --output=jsonpath='{.clusters[].cluster.server}'
+    WEBSOCKET_URL=${output/http/ws}$1
+    run_e -0 rdd ctl config view --minify --flatten --output=jsonpath='{.users[].user.token}'
+    WEBSOCKET_TOKEN=${output}
+}
+
+# Make a WebSocket request to <endpoint>, given in the same form as
+# `kubectl get --raw`, and capture the output in `${output}`.
+do_websocket() { # <endpoint>
+    websocket_endpoint "$1"
+    run -0 curl --header "Authorization: Bearer ${WEBSOCKET_TOKEN}" --insecure --max-time 30 \
+        --no-progress-meter "${WEBSOCKET_URL}"
+}
+
+# Make a WebSocket request to <endpoint> that the server refuses with an HTTP
+# error, and capture the HTTP status in `${output}`. curl exits 22 when the
+# server refuses the upgrade, and it doesn't print the response body, so
+# --write-out prints the status. --silent keeps curl's error message and
+# progress meter out of `${output}`.
+do_websocket_refused() { # <endpoint>
+    websocket_endpoint "$1"
+    run -22 curl --header "Authorization: Bearer ${WEBSOCKET_TOKEN}" --insecure --max-time 30 \
+        --silent --write-out '%{http_code}' "${WEBSOCKET_URL}"
+}
+
 rdd() {
     local arg
     local args=("$@")

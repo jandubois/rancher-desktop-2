@@ -28,22 +28,31 @@ const shellEndpoint = "shell"
 // handleShell implements the endpoint that opens a login shell in a LimaVM.
 // It is at `/passthrough/limavm/shell/{namespace}/{name}`.
 func (c *controller) handleShell(w http.ResponseWriter, req *http.Request) {
-	log := ctrl.LoggerFrom(req.Context())
-	segments := strings.Split(strings.TrimLeft(req.URL.Path, "/"), "/")
-	if len(segments) != 2 ||
-		len(validation.IsDNS1123Label(segments[0])) != 0 ||
-		len(validation.IsDNS1123Subdomain(segments[1])) != 0 {
-		log.V(5).Info("Invalid LimaVM path", "path", req.URL.Path)
-		http.Error(w, "Invalid LimaVM namespace or name", http.StatusBadRequest)
+	namespace, name, ok := parseLimaVMPath(w, req)
+	if !ok {
 		return
 	}
-	namespace, name := segments[0], segments[1]
 	// Leave the LimaVM checks to startShell. A browser can't read the HTTP
 	// status of a failed WebSocket upgrade, but Attach sends an error from
 	// startShell to the client on channel 3.
 	c.shells.Attach(w, req, namespace+"/"+name, func(ctx context.Context, columns, rows int) (terminal.Shell, error) {
 		return c.startShell(ctx, namespace, name, columns, rows)
 	})
+}
+
+// parseLimaVMPath returns the namespace and name in a `{namespace}/{name}`
+// request path. It answers the request with an HTTP error and returns false
+// when the path is invalid.
+func parseLimaVMPath(w http.ResponseWriter, req *http.Request) (namespace, name string, ok bool) {
+	segments := strings.Split(strings.TrimLeft(req.URL.Path, "/"), "/")
+	if len(segments) != 2 ||
+		len(validation.IsDNS1123Label(segments[0])) != 0 ||
+		len(validation.IsDNS1123Subdomain(segments[1])) != 0 {
+		ctrl.LoggerFrom(req.Context()).V(5).Info("Invalid LimaVM path", "path", req.URL.Path)
+		http.Error(w, "Invalid LimaVM namespace or name", http.StatusBadRequest)
+		return "", "", false
+	}
+	return segments[0], segments[1], true
 }
 
 // startShell starts a login shell in the LimaVM after checking that it is

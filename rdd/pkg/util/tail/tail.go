@@ -3,8 +3,8 @@
 // SPDX-FileCopyrightText: The Rancher Desktop Authors
 
 // Package tail reads log files from the end and optionally follows new output,
-// similar to tail -f. It wraps nxadmtail with context cancellation for use in
-// CLI commands like rdd service log.
+// similar to tail -f. It wraps nxadmtail with context cancellation for CLI
+// commands like rdd service log and for the limavm logs endpoint.
 package tail
 
 import (
@@ -14,8 +14,6 @@ import (
 	"io"
 	"io/fs"
 	"os"
-
-	"github.com/sirupsen/logrus"
 
 	"github.com/rancher-sandbox/rancher-desktop-daemon/pkg/util/nxadmtail"
 )
@@ -38,13 +36,13 @@ var lastLinesMeasured = func() {}
 // for new lines at EOF. It also reopens filePath when the file is renamed, so
 // it keeps reading across a log rotation. Otherwise it returns at EOF, or at
 // once if the file is missing.
-func File(ctx context.Context, writer io.Writer, filePath string, follow bool, lines int) error {
+func File(ctx context.Context, writer io.Writer, filePath string, follow bool, lines int, logger nxadmtail.Logger) error {
 	config := nxadmtail.Config{
 		ReOpen:        follow,
 		Follow:        follow,
 		MustExist:     !follow,
 		CompleteLines: true,
-		Logger:        logrus.StandardLogger(),
+		Logger:        logger,
 		// nxadm/tail's file notification watcher gives all tails of a file
 		// in a process one event channel, and closes it when any of them
 		// stops. A polling tail doesn't use that channel, so it keeps
