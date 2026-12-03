@@ -143,7 +143,7 @@
             v-if="activeTab === 'tab-shell' && currentContainer && !isRunning"
             data-testid="shell-not-running"
           >
-            <span class="shell-notice-message">{{ t('containerInfo.shellNotice.notRunning', { name: containerName }) }}</span>
+            <span class="shell-notice-message">{{ t('terminalSession.notice.notRunning', { name: containerName }) }}</span>
             <button
               class="btn btn-sm role-secondary shell-notice-action"
               data-testid="shell-start"
@@ -157,13 +157,13 @@
             v-if="activeTab === 'tab-shell' && isRunning && shellTarget && shellActivatedFor !== shellTarget"
             data-testid="shell-no-session"
           >
-            <span class="shell-notice-message">{{ t('containerInfo.shellNotice.noSession', { name: containerName }) }}</span>
+            <span class="shell-notice-message">{{ t('terminalSession.notice.noSession', { name: containerName }) }}</span>
             <button
               class="btn btn-sm role-secondary shell-notice-action"
               data-testid="shell-open"
               @click="openShell"
             >
-              {{ t('containerInfo.shellNotice.open') }}
+              {{ t('terminalSession.notice.open') }}
             </button>
           </banner>
           <!--
@@ -295,12 +295,12 @@ const startButtonLabel = computed(() => {
     if (pendingStart.value?.state === 'unpause') {
       return t('containerInfo.shellNotice.unpausing');
     }
-    return t('containerInfo.shellNotice.starting');
+    return t('terminalSession.notice.starting');
   }
   if (isPaused.value) {
     return t('containerInfo.shellNotice.unpause');
   }
-  return t('containerInfo.shellNotice.start');
+  return t('terminalSession.notice.start');
 });
 
 const switcherOpen = computed(() => isSwitcherOpen(route.query));
