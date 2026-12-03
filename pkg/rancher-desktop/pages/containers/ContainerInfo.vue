@@ -222,7 +222,8 @@ const searchTerm = ref('');
 const activeTab = ref<'tab-info' | 'tab-stats' | 'tab-logs' | 'tab-shell'>('tab-info');
 // The terminal mounts only for this shell target. It is set when the user
 // opens the Shell tab, clicks Start or "Open a shell" on it, or switches to a
-// container that already has a shell session.
+// container that already has a shell session. A switch to a container
+// without a shell session clears it.
 const shellActivatedFor = ref('');
 // The pending start or unpause request: the shell target of its container,
 // the action, and that container's last action when the request went out.
@@ -361,10 +362,17 @@ watch(activeTab, (tab) => {
 // of them. So a switch opens the terminal only when rdd already holds a shell
 // session for the new container. When the container list first loads, the
 // target goes from empty to set. That isn't a switch, and the user opened the
-// Shell tab for this container, so it gets a shell.
+// Shell tab for this container, so it gets a shell. A switch to a container
+// without a shell session clears shellActivatedFor. If it still named the
+// earlier container, a switch back would mount the terminal for that
+// container again, and mounting starts a new shell when the old one has ended.
 watch(shellTarget, (target, previous) => {
-  if (activeTab.value === 'tab-shell' && target && (!previous || currentContainer.value?.status?.shellSessionOpen)) {
+  const sessionOpen = !!currentContainer.value?.status?.shellSessionOpen;
+
+  if (activeTab.value === 'tab-shell' && target && (!previous || sessionOpen)) {
     openShell();
+  } else if (previous && !sessionOpen) {
+    shellActivatedFor.value = '';
   }
 });
 
