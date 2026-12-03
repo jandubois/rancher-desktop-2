@@ -16,8 +16,10 @@ const componentStub = { template: '<div />' };
 
 mockModules({
   '@pkg/components/ContainerInspect.vue': componentStub,
-  '@pkg/components/ContainerLogs.vue':    { methods: { performSearch() {} }, template: '<div />' },
   '@pkg/components/ContainerStats.vue':   componentStub,
+  '@pkg/components/LogViewer.vue':        {
+    name: 'LogViewer', props: ['url', 'retryOnError', 'formatLine'], methods: { performSearch() {} }, template: '<div />',
+  },
   '@pkg/components/TerminalSession.vue':  {
     name: 'TerminalSession', props: ['controller', 'target'], methods: { focus() {} }, template: '<div />',
   },
@@ -47,7 +49,16 @@ async function mountPage(status: string, {
   const containers = listed ? [current, ...others] : others;
   const requestAction = jest.fn((_payload: unknown) => Promise.resolve());
   const store = createStore({
-    state:     { 'container-engine': { containers, error: undefined } },
+    state:     {
+      'container-engine': { containers, error: undefined },
+      'rdd-connection':   { config: { getCurrentCluster: () => ({ server: 'https://rdd.test' }) } },
+      rdd:                {
+        systemConfigMaps: [{
+          metadata: { name: 'rdd-controller-manager' },
+          data:     { manager: JSON.stringify({ enabledPassthroughs: { engine: ['logs', 'exec'], limavm: ['logs', 'shell'] } }) },
+        }],
+      },
+    },
     mutations: {
       'container-engine/SET_ERROR': (state, error) => {
         state['container-engine'].error = error;
@@ -60,6 +71,7 @@ async function mountPage(status: string, {
       'container-engine/currentNamespace':    () => 'default',
     },
     actions: {
+      'rdd/watchResources':                      () => Promise.resolve(),
       'container-engine/watchResources':         () => Promise.resolve(),
       'container-engine/unwatchResources':       () => Promise.resolve(),
       // Like the real watch, replace the list in the store with the loaded one.
@@ -121,7 +133,7 @@ async function switchTo(router: ReturnType<typeof createRouter>, id: string) {
 describe('ContainerInfo Shell tab', () => {
   it('is enabled for a stopped container', async() => {
     const { wrapper } = await mountPage('exited', { hash: '#tab-logs' });
-    const shellTab = wrapper.findAll('li.tab').find(tab => tab.text() === t('containerInfo.shell'));
+    const shellTab = wrapper.findAll('li.tab').find(tab => tab.text() === t('detailsPage.tab.shell'));
 
     expect(shellTab?.classes()).not.toContain('disabled');
   });
@@ -269,7 +281,7 @@ describe('ContainerInfo Shell tab', () => {
     const list = Promise.withResolvers<void>();
     const { wrapper } = await mountPage('running', { hash: '#tab-logs', listArrives: list.promise });
 
-    await wrapper.findAll('li.tab').find(tab => tab.text() === t('containerInfo.shell'))!.get('a').trigger('click');
+    await wrapper.findAll('li.tab').find(tab => tab.text() === t('detailsPage.tab.shell'))!.get('a').trigger('click');
     list.resolve();
     await flushPromises();
     expect(wrapper.findComponent({ name: 'TerminalSession' }).props('target')).toBe('web-id');
@@ -319,7 +331,15 @@ describe('ContainerInfo restored on its Shell tab', () => {
   });
 });
 
-describe('ContainerInfo Logs search', () => {
+describe('ContainerInfo Logs tab', () => {
+  it('streams the container\'s logs from the engine controller', async() => {
+    const { wrapper } = await mountPage('running', { hash: '#tab-logs' });
+    const viewer = wrapper.getComponent({ name: 'LogViewer' });
+
+    expect(viewer.props('url')).toBe('https://rdd.test/passthrough/engine/logs/web-id');
+    expect(viewer.props('retryOnError')).toBe(true);
+  });
+
   it('clears the search term on a container switch', async() => {
     const { wrapper, router } = await mountPage('running', { hash: '#tab-logs', others: [container('db', 'running')] });
 

@@ -117,6 +117,7 @@ interface RowItem {
   startVirtualMachine:  () => Promise<void>;
   stopVirtualMachine:   () => Promise<void>;
   deleteVirtualMachine: (rows?: RowItem[]) => Promise<void>;
+  openLogs:             () => void;
   openShell:            () => void;
 }
 
@@ -202,6 +203,7 @@ export default defineComponent({
           availableActions:     this.getVirtualMachineActions(vm, status),
           startVirtualMachine:  () => this.limaVMSetRunning({ namespace, name, running: true }),
           stopVirtualMachine:   () => this.limaVMSetRunning({ namespace, name, running: false }),
+          openLogs:             () => this.openDetails(namespace, name, '#tab-logs'),
           openShell:            () => this.openShell(namespace, name),
           deleteVirtualMachine: async(rows?: RowItem[]) => {
             // The context menu passes the table's live selection, and the
@@ -241,8 +243,9 @@ export default defineComponent({
      * Return the row menu and bulk actions for a LimaVM. Start and Stop set
      * `spec.running`, so each is enabled only when it would change that
      * field. Delete also needs a VM that has stopped, has failed or has not
-     * been created yet. These three leave the App's own VM alone. Shell
-     * does not change the VM, so it needs only a running VM, the App's too.
+     * been created yet. These three leave the App's own VM alone. Logs and
+     * Shell do not change the VM, so they work for the App's VM too. Logs is
+     * enabled in every state, and Shell needs a running VM.
      */
     getVirtualMachineActions(vm: LimaVM, status: LimaVMStatus): Action[] {
       const editable = !isAppOwned(vm);
@@ -270,6 +273,12 @@ export default defineComponent({
           bulkAction: 'deleteVirtualMachine',
         },
         {
+          label:    this.t('virtualMachines.action.logs'),
+          action:   'openLogs',
+          enabled:  true,
+          bulkable: false,
+        },
+        {
           label:    this.t('virtualMachines.action.shell'),
           action:   'openShell',
           enabled:  status.state === 'Running',
@@ -277,16 +286,21 @@ export default defineComponent({
         },
       ];
     },
-    /**
-     * Open the VM's shell page. When rows are selected in the table, the page
-     * opens with its switcher list showing those VMs and this one.
-     */
     openShell(namespace: string, name: string) {
+      requestShell(`${ namespace }/${ name }`);
+      this.openDetails(namespace, name, '#tab-shell');
+    },
+    /**
+     * Open the VM's details page. When rows are selected in the table, the
+     * page opens with its switcher list showing those VMs and this one.
+     */
+    openDetails(namespace: string, name: string, hash: string) {
       const selected: RowItem[] = (this.$refs.virtualMachinesTable as any)?.selectedRows ?? [];
       const query = switcherQuery(selected.map(row => `${ row.metadata.namespace }/${ row.metadata.name }`), `${ namespace }/${ name }`);
 
-      requestShell(`${ namespace }/${ name }`);
-      this.$router.push({ name: 'virtual-machine-shell', params: { namespace, name }, query });
+      this.$router.push({
+        name: 'virtual-machine-info', params: { namespace, name }, query, hash,
+      });
     },
     /**
      * Ask the user to confirm deleting the named virtual machines.

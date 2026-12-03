@@ -8,17 +8,21 @@ import { reactive } from 'vue';
 import { createMemoryHistory, createRouter } from 'vue-router';
 import { createStore } from 'vuex';
 
+import { formatLogrusLine } from '@pkg/utils/logrusLine';
 import { requestShell } from '@pkg/utils/shellRequest';
 import mockModules from '@pkg/utils/testUtils/mockModules';
 import { t } from '@pkg/utils/testUtils/translations';
 
 mockModules({
+  '@pkg/components/LogViewer.vue': {
+    name: 'LogViewer', props: ['url', 'retryOnError', 'formatLine'], methods: { performSearch() {} }, template: '<div />',
+  },
   '@pkg/components/TerminalSession.vue': {
     name: 'TerminalSession', props: ['controller', 'target'], methods: { focus() {} }, template: '<div />',
   },
 });
 
-const { default: VirtualMachineShell } = await import('@pkg/pages/virtual-machines/VirtualMachineShell.vue');
+const { default: VirtualMachineInfo } = await import('@pkg/pages/virtual-machines/VirtualMachineInfo.vue');
 
 const created = { type: 'Created', status: 'True', reason: 'Created' };
 const appOwner = {
@@ -52,7 +56,7 @@ function vmIn(namespace: string, name: string, state: 'Running' | 'Starting' | '
 }
 
 async function mountPage(current: TestVM, {
-  others = [] as TestVM[], query = '', listed = true, loaded = undefined as TestVM[] | undefined,
+  hash = '#tab-shell', others = [] as TestVM[], query = '', listed = true, loaded = undefined as TestVM[] | undefined,
   shellAction = false, listArrives = Promise.resolve(),
 } = {}) {
   const limaVMs = listed ? [current, ...others] : others;
@@ -60,7 +64,17 @@ async function mountPage(current: TestVM, {
   const setHeader = jest.fn((_payload: unknown) => {});
   const setLeading = jest.fn((_payload: unknown) => {});
   const store = createStore({
-    state:     { rdd: { limaVMs, error: undefined } },
+    state:     {
+      rdd: {
+        limaVMs,
+        error:            undefined,
+        systemConfigMaps: [{
+          metadata: { name: 'rdd-controller-manager' },
+          data:     { manager: JSON.stringify({ enabledPassthroughs: { engine: ['logs', 'exec'], limavm: ['logs', 'shell'] } }) },
+        }],
+      },
+      'rdd-connection': { config: { getCurrentCluster: () => ({ server: 'https://rdd.test' }) } },
+    },
     mutations: { 'rdd/SET_ERROR': () => {} },
     getters:   { 'i18n/t': () => t },
     actions:   {
@@ -80,7 +94,7 @@ async function mountPage(current: TestVM, {
   const router = createRouter({
     history: createMemoryHistory(),
     routes:  [
-      { path: '/VirtualMachines/shell/:namespace/:name', component: VirtualMachineShell, name: 'virtual-machine-shell' },
+      { path: '/VirtualMachines/info/:namespace/:name', component: VirtualMachineInfo, name: 'virtual-machine-info' },
       { path: '/VirtualMachines', component: { template: '<div />' } },
     ],
   });
@@ -88,8 +102,8 @@ async function mountPage(current: TestVM, {
   if (shellAction) {
     requestShell(`${ current.metadata.namespace }/${ current.metadata.name }`);
   }
-  await router.push(`/VirtualMachines/shell/${ current.metadata.namespace }/${ current.metadata.name }${ query }#here`);
-  const wrapper = mount(VirtualMachineShell, {
+  await router.push(`/VirtualMachines/info/${ current.metadata.namespace }/${ current.metadata.name }${ query }${ hash }`);
+  const wrapper = mount(VirtualMachineInfo, {
     global: {
       plugins:    [store, router],
       mocks:      { t },
@@ -117,7 +131,13 @@ const terminalTarget = (wrapper: Awaited<ReturnType<typeof mountPage>>['wrapper'
   return terminal.exists() ? terminal.props('target') : undefined;
 };
 
-describe('VirtualMachineShell', () => {
+/** Click the Shell tab, as the user does. */
+async function clickShellTab(wrapper: Awaited<ReturnType<typeof mountPage>>['wrapper']) {
+  await wrapper.findAll('li.tab').find(tab => tab.text() === t('detailsPage.tab.shell'))!.get('a').trigger('click');
+  await flushPromises();
+}
+
+describe('VirtualMachineInfo', () => {
   it('shows the switcher toggle in the header and removes it on unmount', async() => {
     const { wrapper, setHeader, setLeading } = await mountPage(vmIn('a', 'web', 'Running'));
 
@@ -161,19 +181,19 @@ describe('VirtualMachineShell', () => {
       expect(listed(wrapper)).toEqual(['web', 'cache']);
     });
 
-    it('switches VMs in place, keeping the query and the hash', async() => {
+    it('switches VMs in place, keeping the query and the tab', async() => {
       const query = '?switcher=open&selected=a/db';
       const { wrapper, router } = await mountPage(vmIn('a', 'web', 'Running'), { others: others(), query });
       const replace = jest.spyOn(router, 'replace');
 
       await switchTo(wrapper, 'db');
       expect(replace).toHaveBeenCalledWith({
-        name:   'virtual-machine-shell',
+        name:   'virtual-machine-info',
         params: { namespace: 'a', name: 'db' },
         query:  { switcher: 'open', selected: 'a/db' },
-        hash:   '#here',
+        hash:   '#tab-shell',
       });
-      expect(router.currentRoute.value.fullPath).toBe(`/VirtualMachines/shell/a/db${ query }#here`);
+      expect(router.currentRoute.value.fullPath).toBe(`/VirtualMachines/info/a/db${ query }#tab-shell`);
     });
   });
 
@@ -288,9 +308,52 @@ describe('VirtualMachineShell', () => {
   });
 });
 
-describe('VirtualMachineShell restored', () => {
+describe('VirtualMachineInfo Logs tab', () => {
+  it('streams the VM\'s host agent log from the limavm controller, formatted', async() => {
+    const { wrapper } = await mountPage(vmIn('a', 'web', 'Stopped'), { hash: '#tab-logs' });
+    const viewer = wrapper.getComponent({ name: 'LogViewer' });
+
+    expect(viewer.props('url')).toBe('https://rdd.test/passthrough/limavm/logs/a/web?tail=10000');
+    expect(viewer.props('retryOnError')).toBe(true);
+    expect(viewer.props('formatLine')).toBe(formatLogrusLine);
+  });
+
+  it('shows when the URL names no tab, without attaching to the VM\'s shell session', async() => {
+    const vm = vmIn('a', 'web', 'Running');
+
+    vm.status.shellSessionOpen = true;
+    const { wrapper } = await mountPage(vm, { hash: '' });
+
+    expect(wrapper.findComponent({ name: 'LogViewer' }).exists()).toBe(true);
+    expect(wrapper.find('[data-testid="search-widget"]').exists()).toBe(true);
+    expect(terminalTarget(wrapper)).toBeUndefined();
+    expect(wrapper.find('[data-testid="shell-no-session"]').exists()).toBe(false);
+  });
+
+  it('opens a shell for a click on the Shell tab', async() => {
+    const { wrapper } = await mountPage(vmIn('a', 'web', 'Running'), { hash: '#tab-logs' });
+
+    expect(terminalTarget(wrapper)).toBeUndefined();
+    await clickShellTab(wrapper);
+    expect(terminalTarget(wrapper)).toBe('a/web');
+    expect(wrapper.findComponent({ name: 'LogViewer' }).exists()).toBe(false);
+  });
+
+  it('opens a shell for a click on the Shell tab before the list arrives', async() => {
+    const list = Promise.withResolvers<void>();
+    const { wrapper } = await mountPage(vmIn('a', 'web', 'Running'), { hash: '#tab-logs', listArrives: list.promise });
+
+    await clickShellTab(wrapper);
+    expect(terminalTarget(wrapper)).toBeUndefined();
+    list.resolve();
+    await flushPromises();
+    expect(terminalTarget(wrapper)).toBe('a/web');
+  });
+});
+
+describe('VirtualMachineInfo restored on its Shell tab', () => {
   it('offers to open a shell when the VM has no shell session', async() => {
-    const { wrapper } = await mountPage(vmIn('a', 'web', 'Running'));
+    const { wrapper } = await mountPage(vmIn('a', 'web', 'Running'), { hash: '#tab-shell' });
 
     expect(wrapper.find('[data-testid="shell-no-session"]').exists()).toBe(true);
     expect(terminalTarget(wrapper)).toBeUndefined();
@@ -319,7 +382,7 @@ describe('VirtualMachineShell restored', () => {
   });
 });
 
-describe('VirtualMachineShell for a deleted VM', () => {
+describe('VirtualMachineInfo for a deleted VM', () => {
   it('opens the Virtual Machines list when the VM is missing', async() => {
     const { router } = await mountPage(vmIn('a', 'web', 'Running'), { listed: false });
 
@@ -329,7 +392,7 @@ describe('VirtualMachineShell for a deleted VM', () => {
   it('stays when the VM is listed', async() => {
     const { router } = await mountPage(vmIn('a', 'web', 'Running'), { loaded: [vmIn('a', 'web', 'Running')] });
 
-    expect(router.currentRoute.value.name).toBe('virtual-machine-shell');
+    expect(router.currentRoute.value.name).toBe('virtual-machine-info');
   });
 
   it('ignores a stale list that still has the VM', async() => {
@@ -343,6 +406,6 @@ describe('VirtualMachineShell for a deleted VM', () => {
 
     store.state.rdd.limaVMs = [];
     await flushPromises();
-    expect(router.currentRoute.value.name).toBe('virtual-machine-shell');
+    expect(router.currentRoute.value.name).toBe('virtual-machine-info');
   });
 });

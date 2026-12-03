@@ -1,6 +1,6 @@
 # Terminal Sessions
 
-The GUI shows an interactive shell for a container on its Shell tab, and for a Lima VM on a shell page opened from the Virtual Machines page. RDD runs each shell and owns its session, and the GUI attaches to the session over a WebSocket. So a session outlives the page that opened it. Switching tabs or pages, reloading the window, or restarting the app reattaches to the same shell, with its recent output. A session ends when its shell exits, and that includes the shell dying because its container or VM stopped or was deleted.
+The GUI shows an interactive shell for a container or a Lima VM on the Shell tab of its details page. RDD runs each shell and owns its session, and the GUI attaches to the session over a WebSocket. So a session outlives the page that opened it. Switching tabs or pages, reloading the window, or restarting the app reattaches to the same shell, with its recent output. A session ends when its shell exits, and that includes the shell dying because its container or VM stopped or was deleted.
 
 The terminal in the GUI is xterm.js, a full xterm emulator, so full-screen programs such as `top` and `vim` work. RDD gives each shell a pseudo-terminal (pty) of the terminal's size and passes the bytes through unchanged.
 
@@ -106,10 +106,10 @@ RDD:
 GUI:
 
 - `TerminalSession.vue` is a terminal component that takes a passthrough endpoint and a target path. It opens the WebSocket, speaks the framing, sends a resize message whenever xterm's fit addon changes the size, splits large input, and shows how the shell ended.
-- A composable shared with `ContainerLogs.vue` sets up xterm.js's theme, font, fit addon and resize observer.
+- A composable shared with `LogViewer.vue` sets up xterm.js's theme, font, fit addon and resize observer.
 - The container info page's Shell tab runs the terminal component on `exec` while the container runs. Switching to another container in the page's container list keeps the Shell tab open. But the tab reattaches only when the new container already has a shell open, and otherwise shows a button that opens one. So clicking through the list doesn't start a shell in every container.
-- The Virtual Machines page has a Shell action in the row menu of each running VM, the App's VM included. The action opens a page for the VM, with its name and status in the header and the terminal component on `shell`.
-- `ShellSessionButton.vue` is the shell icon in a narrow column beside the row menu on the Containers and Virtual Machines pages. A click opens the container's Shell tab or the VM's shell page. The icon is disabled while the container or VM isn't running, and a dot on it shows that `status.shellSessionOpen` is true.
+- The VM details page's Shell tab runs the terminal component on `shell` while the VM runs, and a switch to another VM in the page's list behaves as on the container info page. The Shell action in the row menu of each running VM on the Virtual Machines page, the App's VM included, opens this tab.
+- `ShellSessionButton.vue` is the shell icon in a narrow column beside the row menu on the Containers and Virtual Machines pages. A click opens the Shell tab of the container's or the VM's details page. The icon is disabled while the container or VM isn't running, and a dot on it shows that `status.shellSessionOpen` is true.
 
 ## Tests
 

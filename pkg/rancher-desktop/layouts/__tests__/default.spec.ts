@@ -46,7 +46,7 @@ async function mountLayout(start: string) {
       .map(path => ({ path, component: stub }))
       .concat([
         { path: '/containers/info/:id', component: stub, meta: { rememberInSection: true } } as any,
-        { path: '/VirtualMachines/shell/:namespace/:name', component: stub, meta: { rememberInSection: true } } as any,
+        { path: '/VirtualMachines/info/:namespace/:name', component: stub, meta: { rememberInSection: true } } as any,
         { path: '/RancherManager', component: stub },
       ]),
   });
@@ -95,7 +95,7 @@ describe('default layout keyboard section switching', () => {
   });
 
   it('steps through the sections from a details page', async() => {
-    const { router, wrapper, sendRoute } = await mountLayout('/VirtualMachines/shell/default/web');
+    const { router, wrapper, sendRoute } = await mountLayout('/VirtualMachines/info/default/web');
 
     await router.push('/containers/info/web');
     await sendRoute({ direction: 'forward' });
@@ -105,7 +105,7 @@ describe('default layout keyboard section switching', () => {
     await sendRoute({ direction: 'back' });
     expect(router.currentRoute.value.fullPath).toBe('/General');
     await sendRoute({ direction: 'back' });
-    expect(router.currentRoute.value.fullPath).toBe('/VirtualMachines/shell/default/web');
+    expect(router.currentRoute.value.fullPath).toBe('/VirtualMachines/info/default/web');
     wrapper.unmount();
   });
 

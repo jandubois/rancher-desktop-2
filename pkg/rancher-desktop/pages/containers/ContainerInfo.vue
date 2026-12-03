@@ -47,74 +47,22 @@
         />
         -->
         <tab
-          :label="t('containerInfo.logs')"
+          :label="t('detailsPage.tab.logs')"
           name="tab-logs"
           :weight="1"
           @active="activeTab = 'tab-logs'"
         />
         <tab
-          :label="t('containerInfo.shell')"
+          :label="t('detailsPage.tab.shell')"
           name="tab-shell"
           :weight="0"
           @active="activeTab = 'tab-shell'"
         />
         <template #tab-row-extras>
-          <li
+          <log-search
             v-if="activeTab === 'tab-logs'"
-            class="search-widget"
-            data-testid="search-widget"
-          >
-            <input
-              ref="searchInput"
-              v-model="searchTerm"
-              :aria-label="t('containerInfo.search.ariaLabel')"
-              class="search-input"
-              data-testid="search-input"
-              :placeholder="t('containerInfo.search.placeholder')"
-              type="search"
-              @input="onSearchInput"
-              @keydown="handleSearchKeydown"
-            >
-            <button
-              :disabled="!searchTerm"
-              :aria-label="t('containerInfo.search.previousMatch')"
-              class="search-btn btn role-tertiary"
-              data-testid="search-prev-btn"
-              :title="t('containerInfo.search.previousMatch')"
-              @click="searchPrevious"
-            >
-              <i
-                aria-hidden="true"
-                class="icon icon-chevron-up"
-              />
-            </button>
-            <button
-              :disabled="!searchTerm"
-              :aria-label="t('containerInfo.search.nextMatch')"
-              class="search-btn btn role-tertiary"
-              data-testid="search-next-btn"
-              :title="t('containerInfo.search.nextMatch')"
-              @click="searchNext"
-            >
-              <i
-                aria-hidden="true"
-                class="icon icon-chevron-down"
-              />
-            </button>
-            <button
-              :disabled="!searchTerm"
-              :aria-label="t('containerInfo.search.clearSearch')"
-              class="search-btn btn role-tertiary"
-              data-testid="search-clear-btn"
-              :title="t('containerInfo.search.clearSearch')"
-              @click="clearSearch"
-            >
-              <i
-                aria-hidden="true"
-                class="icon icon-x"
-              />
-            </button>
-          </li>
+            :viewer="logViewer"
+          />
         </template>
         <div class="tab-content">
           <!--
@@ -134,11 +82,11 @@
             :namespace="namespace"
           />
           -->
-          <container-logs
+          <log-viewer
             v-if="containerId && activeTab === 'tab-logs'"
-            ref="containerLogs"
-            :container-id="containerId"
-            :is-running="isRunning"
+            ref="logViewer"
+            :url="logURL"
+            :retry-on-error="isRunning"
           />
           <banner
             v-if="activeTab === 'tab-shell' && listLoaded && currentContainer && !isRunning"
@@ -191,18 +139,20 @@
 </template>
 
 <script setup lang="ts">
-import { ref, shallowRef, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue';
+import { ref, shallowRef, computed, watch, onBeforeUnmount, nextTick } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useStore } from 'vuex';
 
 import Banner from '@pkg/components/Banner.vue';
 import ContainerInspect from '@pkg/components/ContainerInspect.vue';
-import ContainerLogs from '@pkg/components/ContainerLogs.vue';
 import ContainerStats from '@pkg/components/ContainerStats.vue';
+import LogSearch from '@pkg/components/LogSearch.vue';
+import LogViewer from '@pkg/components/LogViewer.vue';
 import ResourceSwitcher from '@pkg/components/ResourceSwitcher.vue';
 import RdTabbed from '@pkg/components/Tabbed/RdTabbed.vue';
 import Tab from '@pkg/components/Tabbed/Tab.vue';
 import TerminalSession from '@pkg/components/TerminalSession.vue';
+import { usePassthroughURL } from '@pkg/composables/passthrough';
 import { containerGroupLabel, containerProjectGroup, isListedContainer } from '@pkg/utils/containerList';
 import { isSwitcherOpen, selectedIds, type ResourceSwitcherItem } from '@pkg/utils/resourceSwitcher';
 import { watchDetailsResource } from '@pkg/utils/sectionPages';
@@ -217,12 +167,10 @@ const store = useStore();
 const t = (key: string, args?: Record<string, unknown>) => store.getters['i18n/t'](key, args);
 
 // Template refs with proper typing
-const containerLogs = ref<InstanceType<typeof ContainerLogs> | null>(null);
+const logViewer = ref<InstanceType<typeof LogViewer> | null>(null);
 const containerShell = ref<InstanceType<typeof TerminalSession> | null>(null);
-const searchInput = ref<HTMLInputElement | null>(null);
 
 // Reactive data
-const searchTerm = ref('');
 const activeTab = ref<'tab-info' | 'tab-stats' | 'tab-logs' | 'tab-shell'>('tab-info');
 // The terminal mounts only for this shell target. It is set when the user
 // opens the page with the list's Shell action, clicks the Shell tab, clicks
@@ -256,8 +204,16 @@ const isRunning = computed(() => {
   return currentContainer.value?.status?.status === 'running';
 });
 
-// The exec endpoint finds the container by the name of its Container mirror.
+// The exec and logs endpoints find the container by the name of its Container mirror.
 const shellTarget = computed(() => currentContainer.value?.metadata?.name ?? '');
+
+const logsBaseURL = usePassthroughURL('engine', 'logs');
+const logURL = computed(() => {
+  if (!logsBaseURL.value || !shellTarget.value) {
+    return undefined;
+  }
+  return new URL(shellTarget.value, logsBaseURL.value).href;
+});
 
 const isPaused = computed(() => currentContainer.value?.status?.status === 'paused');
 
@@ -423,57 +379,6 @@ watch(shellTarget, (target, previous) => {
   }
 });
 
-// Each container has its own logs, so a search term does not carry over.
-watch(containerId, () => {
-  searchTerm.value = '';
-});
-
-// Methods as functions
-const onSearchInput = () => {
-  containerLogs.value?.performSearch(searchTerm.value);
-};
-
-const searchNext = () => {
-  containerLogs.value?.searchNext(searchTerm.value);
-};
-
-const searchPrevious = () => {
-  containerLogs.value?.searchPrevious(searchTerm.value);
-};
-
-const clearSearch = () => {
-  searchTerm.value = '';
-  containerLogs.value?.clearSearch();
-  nextTick(() => {
-    searchInput.value?.focus();
-  });
-};
-
-const handleSearchKeydown = (event: KeyboardEvent) => {
-  if (event.key === 'Enter') {
-    if (event.shiftKey) {
-      searchPrevious();
-    } else {
-      searchNext();
-    }
-    event.preventDefault();
-  } else if (event.key === 'Escape') {
-    clearSearch();
-    event.preventDefault();
-  }
-};
-
-const handleGlobalKeydown = (event: KeyboardEvent) => {
-  if (event.key === '/') {
-    // Don't trigger if search input is already focused
-    if (!searchInput.value?.contains(document.activeElement)) {
-      event.preventDefault();
-      searchInput.value?.focus();
-      searchInput.value?.select();
-    }
-  }
-};
-
 const startContainer = async() => {
   const state = isPaused.value ? 'unpause' : 'start';
   const request = { target: shellTarget.value, state, lastAction: lastAction.value } as const;
@@ -504,18 +409,11 @@ const clearError = () => {
   }
 };
 
-// Event handlers
 // Lifecycle hooks
-onMounted(() => {
-  window.addEventListener('keydown', handleGlobalKeydown);
-});
-
 onBeforeUnmount(() => {
   store.dispatch('page/setAction', { action: '' });
   store.dispatch('page/setLeading', { leading: '' });
   containersWatch.stop();
-
-  window.removeEventListener('keydown', handleGlobalKeydown);
 });
 </script>
 
@@ -527,72 +425,6 @@ onBeforeUnmount(() => {
   height: 100%;
   overflow: hidden;
   min-height: 0;
-}
-
-.search-widget {
-  margin-left: auto;
-  list-style: none;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.25rem 0.5rem;
-  flex-shrink: 0;
-}
-
-.search-input {
-  border: 1px solid var(--border);
-  border-radius: var(--border-radius);
-  background: var(--input-bg);
-  color: var(--body-text);
-  font-size: 13px;
-  padding: 0 0.75rem;
-  min-width: 200px;
-  height: 32px;
-  transition: border-color 0.2s ease;
-
-  &::placeholder {
-    color: var(--muted);
-  }
-
-  &:focus {
-    border-color: var(--primary);
-    outline: none;
-  }
-}
-
-.search-btn {
-  background: transparent;
-  border: 1px solid var(--border);
-  border-radius: var(--border-radius);
-  padding: 0;
-  cursor: pointer;
-  color: var(--body-text);
-  transition: all 0.2s ease;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 32px;
-  min-height: 32px;
-
-  &:hover:not(:disabled) {
-    background: var(--primary);
-    border-color: var(--primary);
-    color: var(--primary-text);
-  }
-
-  &:disabled {
-    opacity: 0.3;
-    cursor: not-allowed;
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--primary);
-    outline-offset: -2px;
-  }
-
-  .icon {
-    font-size: 12px;
-  }
 }
 
 .shell-notice-message {
@@ -631,7 +463,7 @@ onBeforeUnmount(() => {
   flex-direction: column;
 }
 
-:deep(.container-logs-component),
+:deep(.log-viewer-component),
 :deep(.container-shell-component),
 :deep(.container-stats-component) {
   flex: 1;

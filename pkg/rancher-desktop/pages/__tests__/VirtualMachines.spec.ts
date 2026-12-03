@@ -121,11 +121,13 @@ describe('VirtualMachines', () => {
       expect(buttons.idle.attributes()).not.toHaveProperty('disabled');
     });
 
-    it('opens the VM\'s shell page', async() => {
+    it('opens the VM\'s details page on its Shell tab', async() => {
       const push = jest.fn();
 
       await shellButtons(push).attached.trigger('click');
-      expect(push).toHaveBeenCalledWith({ name: 'virtual-machine-shell', params: { namespace: 'a', name: 'attached' }, query: {} });
+      expect(push).toHaveBeenCalledWith({
+        name: 'virtual-machine-info', params: { namespace: 'a', name: 'attached' }, query: {}, hash: '#tab-shell',
+      });
       expect(takeShellRequest('a/attached')).toBe(true);
     });
 
@@ -138,9 +140,10 @@ describe('VirtualMachines', () => {
       await flushPromises();
       await table.findAll('tr.main-row').find(row => row.text().includes('idle'))!.get('[data-testid="shell-session-button"]').trigger('click');
       expect(push).toHaveBeenCalledWith({
-        name:   'virtual-machine-shell',
+        name:   'virtual-machine-info',
         params: { namespace: 'a', name: 'idle' },
         query:  { selected: ['a/stopped', 'a/idle'], switcher: 'open' },
+        hash:   '#tab-shell',
       });
     });
   });
@@ -182,22 +185,36 @@ describe('VirtualMachines', () => {
     const stopping = [created, condition('Running', 'True', 'Started')];
 
     it.each([
-      ['a stopped VM', limaVM('ns', 'vm', false, [created, condition('Running', 'False', 'Stopped')]), [true, false, true, false]],
-      ['a pending VM', limaVM('ns', 'vm', false), [true, false, true, false]],
-      ['a VM that failed to start', limaVM('ns', 'vm', false, [created, condition('Running', 'False', 'StartFailed')]), [true, false, true, false]],
-      ['a stopping VM', limaVM('ns', 'vm', false, stopping), [true, false, false, false]],
-      ['a running VM', limaVM('ns', 'vm', true, stopping), [false, true, false, true]],
-      ['a starting VM', limaVM('ns', 'vm', true, [created]), [false, true, false, false]],
-      ['a failed VM that should run', limaVM('ns', 'vm', true, [created, condition('Running', 'False', 'StartFailed')]), [false, true, false, false]],
-      ['the App\'s stopped VM', limaVM('rancher-desktop', 'rd', false, [], { metadata: { ownerReferences: [appOwner] } }), [false, false, false, false]],
-      ['the App\'s running VM', limaVM('rancher-desktop', 'rd', true, stopping, { metadata: { ownerReferences: [appOwner] } }), [false, false, false, true]],
-      ['a VM that the App owns without controlling it', limaVM('ns', 'vm', false, [], { metadata: { ownerReferences: [{ ...appOwner, controller: false }] } }), [true, false, true, false]],
-    ])('sets which of Start, Stop, Delete and Shell are enabled for %s', (_, vm, expected) => {
+      ['a stopped VM', limaVM('ns', 'vm', false, [created, condition('Running', 'False', 'Stopped')]), [true, false, true, true, false]],
+      ['a pending VM', limaVM('ns', 'vm', false), [true, false, true, true, false]],
+      ['a VM that failed to start', limaVM('ns', 'vm', false, [created, condition('Running', 'False', 'StartFailed')]), [true, false, true, true, false]],
+      ['a stopping VM', limaVM('ns', 'vm', false, stopping), [true, false, false, true, false]],
+      ['a running VM', limaVM('ns', 'vm', true, stopping), [false, true, false, true, true]],
+      ['a starting VM', limaVM('ns', 'vm', true, [created]), [false, true, false, true, false]],
+      ['a failed VM that should run', limaVM('ns', 'vm', true, [created, condition('Running', 'False', 'StartFailed')]), [false, true, false, true, false]],
+      ['the App\'s stopped VM', limaVM('rancher-desktop', 'rd', false, [], { metadata: { ownerReferences: [appOwner] } }), [false, false, false, true, false]],
+      ['the App\'s running VM', limaVM('rancher-desktop', 'rd', true, stopping, { metadata: { ownerReferences: [appOwner] } }), [false, false, false, true, true]],
+      ['a VM that the App owns without controlling it', limaVM('ns', 'vm', false, [], { metadata: { ownerReferences: [{ ...appOwner, controller: false }] } }), [true, false, true, true, false]],
+    ])('sets which of Start, Stop, Delete, Logs and Shell are enabled for %s', (_, vm, expected) => {
       const actions = methods.getVirtualMachineActions.call({ t }, vm, limaVMStatus(vm));
 
-      expect(actions.map((action: any) => action.action)).toEqual(['startVirtualMachine', 'stopVirtualMachine', 'deleteVirtualMachine', 'openShell']);
+      expect(actions.map((action: any) => action.action)).toEqual(['startVirtualMachine', 'stopVirtualMachine', 'deleteVirtualMachine', 'openLogs', 'openShell']);
       expect(actions.map((action: any) => action.enabled)).toEqual(expected);
-      expect(actions.map((action: any) => action.bulkable)).toEqual([true, true, true, false]);
+      expect(actions.map((action: any) => action.bulkable)).toEqual([true, true, true, false, false]);
+    });
+
+    it.each([
+      ['a stopped VM', limaVM('ns', 'vm', false, [created, condition('Running', 'False', 'Stopped')])],
+      ['a VM that failed to start', limaVM('ns', 'vm', false, [created, condition('Running', 'False', 'StartFailed')])],
+    ])('offers Logs for %s, opening the details page on its Logs tab', (_, vm) => {
+      const push = jest.fn();
+      const row = mountTable([vm], { $router: { push } }).props('rows')[0];
+
+      expect(row.availableActions.find((action: any) => action.action === 'openLogs').enabled).toBe(true);
+      row.openLogs();
+      expect(push).toHaveBeenCalledWith({
+        name: 'virtual-machine-info', params: { namespace: 'ns', name: 'vm' }, query: {}, hash: '#tab-logs',
+      });
     });
 
     it.each([
