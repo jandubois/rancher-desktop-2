@@ -673,7 +673,7 @@ func newLimaVMLogsCommand() *cobra.Command {
 			logPath := filepath.Join(instance.LimaVMDir(args[0]), name)
 			follow, _ := cmd.Flags().GetBool("follow")
 
-			return tail.File(cmd.Context(), cmd.OutOrStdout(), logPath, follow)
+			return tail.File(cmd.Context(), cmd.OutOrStdout(), logPath, follow, tail.AllLines)
 		},
 	}
 	command.Flags().BoolP("stdout", "o", false, "Print stdout instead of stderr")

@@ -75,6 +75,11 @@ type Config struct {
 	Poll      bool      // Poll for file changes instead of using the default inotify
 	Pipe      bool      // The file is a named pipe (mkfifo)
 
+	// LocationFunc, when set, replaces Location. The tail calls it with the
+	// file on its first open and seeks to the location it returns. An error
+	// from LocationFunc stops the tail.
+	LocationFunc func(file *os.File) (SeekInfo, error)
+
 	// Generic IO
 	Follow        bool // Continue looking for new lines (tail -f)
 	MaxLineSize   int  // If non-zero, split longer lines into multiple lines
@@ -278,8 +283,17 @@ func (tail *Tail) tailFileSync() {
 	}
 
 	// Seek to requested location on first open of the file.
-	if tail.Location != nil {
-		_, err := tail.file.Seek(tail.Location.Offset, tail.Location.Whence)
+	location := tail.Location
+	if tail.LocationFunc != nil {
+		loc, err := tail.LocationFunc(tail.file)
+		if err != nil {
+			_ = tail.Killf("Location error on %s: %s", tail.Filename, err)
+			return
+		}
+		location = &loc
+	}
+	if location != nil {
+		_, err := tail.file.Seek(location.Offset, location.Whence)
 		if err != nil {
 			_ = tail.Killf("Seek error on %s: %s", tail.Filename, err)
 			return

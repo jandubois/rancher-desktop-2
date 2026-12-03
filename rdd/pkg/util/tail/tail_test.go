@@ -119,7 +119,7 @@ func TestFile(t *testing.T) {
 			assert.NilError(t, tc.prepare(f))
 			wg, tailCtx := errgroup.WithContext(tailCtx)
 			wg.Go(func() error {
-				return File(tailCtx, w, n, tc.follow)
+				return File(tailCtx, w, n, tc.follow, AllLines)
 			})
 			waitForStuck()
 			assert.NilError(t, tc.finish(f))
@@ -134,6 +134,115 @@ func TestFile(t *testing.T) {
 	}
 }
 
+func TestLastLinesOffset(t *testing.T) {
+	testCases := []struct {
+		name     string
+		content  string
+		lines    int
+		expected int64
+	}{
+		{name: "empty file", content: "", lines: 2, expected: 0},
+		{name: "fewer lines than requested", content: "one\ntwo\n", lines: 3, expected: 0},
+		{name: "exactly the requested lines", content: "one\ntwo\n", lines: 2, expected: 0},
+		{name: "more lines than requested", content: "one\ntwo\nthree\n", lines: 2, expected: 4},
+		{name: "zero lines", content: "one\ntwo\n", lines: 0, expected: 8},
+		{name: "no trailing newline", content: "one\ntwo\nthree", lines: 2, expected: 4},
+		{name: "one line without trailing newline", content: "one\ntwo", lines: 1, expected: 4},
+		{name: "empty lines count", content: "one\n\n\n", lines: 2, expected: 4},
+	}
+	for _, tc := range testCases {
+		for _, size := range []int{chunkSize, 1, 3} {
+			t.Run(fmt.Sprintf("%s with chunk size %d", tc.name, size), func(t *testing.T) {
+				defer func(saved int) { chunkSize = saved }(chunkSize)
+				chunkSize = size
+				n := filepath.Join(t.TempDir(), "output.log")
+				assert.NilError(t, os.WriteFile(n, []byte(tc.content), 0o644))
+				file, err := os.Open(n)
+				assert.NilError(t, err)
+				defer file.Close()
+				offset, err := lastLinesOffset(file, tc.lines)
+				assert.NilError(t, err)
+				assert.Equal(t, tc.expected, offset)
+			})
+		}
+	}
+}
+
+func TestFileLastLines(t *testing.T) {
+	n := filepath.Join(t.TempDir(), "output.log")
+	var content strings.Builder
+	for i := range 1000 {
+		fmt.Fprintf(&content, "This is line %d\n", i)
+	}
+	assert.NilError(t, os.WriteFile(n, []byte(content.String()), 0o644))
+
+	var output strings.Builder
+	assert.NilError(t, File(t.Context(), &output, n, false, 2))
+	assert.Equal(t, "This is line 998\nThis is line 999\n", output.String())
+}
+
+func TestFileLastLinesOfTheFileItOpens(t *testing.T) {
+	n := filepath.Join(t.TempDir(), "output.log")
+	var content strings.Builder
+	for i := range 1000 {
+		fmt.Fprintf(&content, "old line %d\n", i)
+	}
+	assert.NilError(t, os.WriteFile(n, []byte(content.String()), 0o644))
+	defer func(saved func()) { lastLinesMeasured = saved }(lastLinesMeasured)
+	lastLinesMeasured = func() {
+		assert.Check(t, os.Rename(n, n+".1"))
+		assert.Check(t, os.WriteFile(n, []byte("new line 0\nnew line 1\nnew line 2\n"), 0o644))
+	}
+
+	var output strings.Builder
+	assert.NilError(t, File(t.Context(), &output, n, false, 2))
+	assert.Equal(t, "old line 998\nold line 999\n", output.String())
+}
+
+func TestFileFollowStartsAtTheLastLines(t *testing.T) {
+	n := filepath.Join(t.TempDir(), "output.log")
+	assert.NilError(t, os.WriteFile(n, []byte("one\ntwo\nthree\n"), 0o644))
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	r, w := io.Pipe()
+	errs := make(chan error, 1)
+	go func() {
+		errs <- File(ctx, w, n, true, 1)
+		w.Close()
+	}()
+	line, err := bufio.NewReader(r).ReadString('\n')
+	assert.NilError(t, err)
+	assert.Equal(t, line, "three\n")
+	cancel()
+	assert.NilError(t, <-errs)
+}
+
+func TestFileFollowPrintsAMissingFileFromItsTop(t *testing.T) {
+	dir := t.TempDir()
+	n := filepath.Join(dir, "output.log")
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	r, w := io.Pipe()
+	errs := make(chan error, 1)
+	go func() {
+		errs <- File(ctx, w, n, true, 1)
+		w.Close()
+	}()
+	// Give File time to find the file missing before it appears.
+	time.Sleep(100 * time.Millisecond)
+	temp := filepath.Join(dir, "output.tmp")
+	assert.NilError(t, os.WriteFile(temp, []byte("one\ntwo\nthree\n"), 0o644))
+	assert.NilError(t, os.Rename(temp, n))
+	line, err := bufio.NewReader(r).ReadString('\n')
+	assert.NilError(t, err)
+	assert.Equal(t, line, "one\n")
+	// File writes the next lines too; closing the reader lets those writes
+	// fail instead of blocking.
+	assert.NilError(t, r.Close())
+	cancel()
+	assert.NilError(t, <-errs)
+}
+
 func TestFileFollowUnreadableDirectory(t *testing.T) {
 	if runtime.GOOS == "windows" || os.Geteuid() == 0 {
 		t.Skip("file permissions don't stop this user from reading the directory")
@@ -143,7 +252,7 @@ func TestFileFollowUnreadableDirectory(t *testing.T) {
 	t.Cleanup(func() { _ = os.Chmod(dir, 0o700) })
 	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 	defer cancel()
-	err := File(ctx, io.Discard, filepath.Join(dir, "output.log"), true)
+	err := File(ctx, io.Discard, filepath.Join(dir, "output.log"), true, AllLines)
 	assert.ErrorIs(t, err, fs.ErrPermission)
 }
 
@@ -159,7 +268,7 @@ func TestFileFollowsAfterAnotherTailOfTheFileStops(t *testing.T) {
 	r, w := io.Pipe()
 	errs := make(chan error, 1)
 	go func() {
-		errs <- File(ctx, w, n, true)
+		errs <- File(ctx, w, n, true, AllLines)
 		w.Close()
 	}()
 	// Let both tails reach the end of the file and wait there.
@@ -179,7 +288,7 @@ func TestFileMissingWithoutFollow(t *testing.T) {
 	defer cancel()
 	var output strings.Builder
 	start := time.Now()
-	err := File(ctx, &output, filepath.Join(t.TempDir(), "missing.log"), false)
+	err := File(ctx, &output, filepath.Join(t.TempDir(), "missing.log"), false, 2)
 	assert.NilError(t, err)
 	assert.Equal(t, "", output.String())
 	assert.Assert(t, time.Since(start) < time.Second, "File took %s", time.Since(start))
