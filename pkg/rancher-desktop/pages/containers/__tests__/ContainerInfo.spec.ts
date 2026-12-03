@@ -117,12 +117,12 @@ describe('ContainerInfo Shell tab', () => {
     const { wrapper } = await mountPage('exited');
 
     expect(wrapper.get('[data-testid="shell-not-running"]').text())
-      .toContain(t('containerInfo.shellNotice.notRunning', { name: 'web' }));
+      .toContain(t('terminalSession.notice.notRunning', { name: 'web' }));
     expect(wrapper.findComponent({ name: 'TerminalSession' }).exists()).toBe(false);
   });
 
   it.each([
-    ['exited', 'start', 'containerInfo.shellNotice.start', 'containerInfo.shellNotice.starting'],
+    ['exited', 'start', 'terminalSession.notice.start', 'terminalSession.notice.starting'],
     ['paused', 'unpause', 'containerInfo.shellNotice.unpause', 'containerInfo.shellNotice.unpausing'],
   ])('starts a container with status %s by requesting %s', async(status, state, labelKey, pendingKey) => {
     const { wrapper, requestAction, current } = await mountPage(status);
@@ -142,7 +142,7 @@ describe('ContainerInfo Shell tab', () => {
     await button.trigger('click');
     current.status.lastAction = { action: 'start', state: 'Failed', completedAt: '2026-12-01T10:00:00Z' };
     await flushPromises();
-    expect(button.text()).toBe(t('containerInfo.shellNotice.start'));
+    expect(button.text()).toBe(t('terminalSession.notice.start'));
     expect(button.attributes('disabled')).toBeUndefined();
   });
 
@@ -153,11 +153,11 @@ describe('ContainerInfo Shell tab', () => {
     await button.trigger('click');
     current.metadata.annotations = { 'containers.rancherdesktop.io/action': 'start' };
     await flushPromises();
-    expect(button.text()).toBe(t('containerInfo.shellNotice.starting'));
+    expect(button.text()).toBe(t('terminalSession.notice.starting'));
     expect(button.attributes('disabled')).toBeDefined();
     current.metadata.annotations = {};
     await flushPromises();
-    expect(button.text()).toBe(t('containerInfo.shellNotice.start'));
+    expect(button.text()).toBe(t('terminalSession.notice.start'));
     expect(button.attributes('disabled')).toBeUndefined();
   });
 
@@ -185,9 +185,9 @@ describe('ContainerInfo Shell tab', () => {
 
     await wrapper.get('[data-testid="shell-start"]').trigger('click');
     await switchTo(router, 'db-id');
-    expect(wrapper.get('[data-testid="shell-start"]').text()).toBe(t('containerInfo.shellNotice.start'));
+    expect(wrapper.get('[data-testid="shell-start"]').text()).toBe(t('terminalSession.notice.start'));
     await switchTo(router, 'web-id');
-    expect(wrapper.get('[data-testid="shell-start"]').text()).toBe(t('containerInfo.shellNotice.starting'));
+    expect(wrapper.get('[data-testid="shell-start"]').text()).toBe(t('terminalSession.notice.starting'));
   });
 
   it.each([
@@ -207,7 +207,7 @@ describe('ContainerInfo Shell tab', () => {
 
     await switchTo(router, 'db-id');
     expect(wrapper.get('[data-testid="shell-no-session"]').text())
-      .toContain(t('containerInfo.shellNotice.noSession', { name: 'db' }));
+      .toContain(t('terminalSession.notice.noSession', { name: 'db' }));
     await wrapper.get('[data-testid="shell-open"]').trigger('click');
     expect(wrapper.find('[data-testid="shell-no-session"]').exists()).toBe(false);
     expect(wrapper.findComponent({ name: 'TerminalSession' }).props('target')).toBe('db-id');

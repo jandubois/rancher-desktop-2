@@ -9,6 +9,7 @@
       {{ errorMessage }}
     </banner>
     <ViewTable
+      ref="virtualMachinesTable"
       data-testid="virtual-machines-table"
       table-id="virtualMachines"
       :headers="headers"
@@ -85,6 +86,7 @@ import { mapTypedActions, mapTypedMutations, mapTypedState } from '@pkg/entry/st
 import { showDeleteConfirmation } from '@pkg/utils/deleteConfirmation';
 import { LimaVMStatus, isAppOwned, limaVMStatus } from '@pkg/utils/limaVMStatus';
 import parseQuantity from '@pkg/utils/parseQuantity';
+import { switcherQuery } from '@pkg/utils/resourceSwitcher';
 import { formatSi } from '@pkg/utils/units';
 
 import type { IoRancherdesktopLimaV1alpha1LimaVM as LimaVM } from '@rdd-client';
@@ -199,9 +201,7 @@ export default defineComponent({
           availableActions:     this.getVirtualMachineActions(vm, status),
           startVirtualMachine:  () => this.limaVMSetRunning({ namespace, name, running: true }),
           stopVirtualMachine:   () => this.limaVMSetRunning({ namespace, name, running: false }),
-          openShell:            () => {
-            this.$router.push({ name: 'virtual-machine-shell', params: { namespace, name } });
-          },
+          openShell:            () => this.openShell(namespace, name),
           deleteVirtualMachine: async(rows?: RowItem[]) => {
             // The context menu passes the table's live selection, and the
             // dialog leaves the table usable. Copy it so that the delete
@@ -275,6 +275,16 @@ export default defineComponent({
           bulkable: false,
         },
       ];
+    },
+    /**
+     * Open the VM's shell page. When rows are selected in the table, the page
+     * opens with its switcher list showing those VMs and this one.
+     */
+    openShell(namespace: string, name: string) {
+      const selected: RowItem[] = (this.$refs.virtualMachinesTable as any)?.selectedRows ?? [];
+      const query = switcherQuery(selected.map(row => `${ row.metadata.namespace }/${ row.metadata.name }`), `${ namespace }/${ name }`);
+
+      this.$router.push({ name: 'virtual-machine-shell', params: { namespace, name }, query });
     },
     /**
      * Ask the user to confirm deleting the named virtual machines.

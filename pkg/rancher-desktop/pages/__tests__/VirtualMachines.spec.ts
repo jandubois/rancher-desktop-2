@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: The Rancher Desktop Authors
 
 import { jest } from '@jest/globals';
-import { mount } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
 
 import { limaVMStatus } from '@pkg/utils/limaVMStatus';
 import { fieldsFor } from '@pkg/utils/table-views/fields';
@@ -124,7 +124,22 @@ describe('VirtualMachines', () => {
       const push = jest.fn();
 
       await shellButtons(push).attached.trigger('click');
-      expect(push).toHaveBeenCalledWith({ name: 'virtual-machine-shell', params: { namespace: 'a', name: 'attached' } });
+      expect(push).toHaveBeenCalledWith({ name: 'virtual-machine-shell', params: { namespace: 'a', name: 'attached' }, query: {} });
+    });
+
+    it('opens the switcher on the selected VMs and the opened one', async() => {
+      const push = jest.fn();
+      const table = mountTable(vms, { $router: { push } });
+      const rows = table.props('rows') as any[];
+
+      table.vm.selectedRows = rows.filter(row => row.metadata.name === 'stopped');
+      await flushPromises();
+      await table.findAll('tr.main-row').find(row => row.text().includes('idle'))!.get('[data-testid="shell-session-button"]').trigger('click');
+      expect(push).toHaveBeenCalledWith({
+        name:   'virtual-machine-shell',
+        params: { namespace: 'a', name: 'idle' },
+        query:  { selected: ['a/stopped', 'a/idle'], switcher: 'open' },
+      });
     });
   });
 
