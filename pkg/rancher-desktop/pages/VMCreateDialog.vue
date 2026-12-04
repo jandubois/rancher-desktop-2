@@ -76,7 +76,7 @@ export default defineComponent({
       yamlText:        null as string | null,
       /** The YAML editor's height in pixels, so the controls below it stay put. */
       editorHeight:    0,
-      /** The overlay that last passed its check.  The dialog's first overlay counts as checked. */
+      /** The overlay that last passed its check. */
       checkedOverlay:  '',
       /** True while a check of the current overlay waits out its delay or runs. */
       checkPending:    false,
@@ -192,7 +192,7 @@ export default defineComponent({
   },
 
   mounted() {
-    ipcRenderer.on('dialog/options', (_event, options: VMCreateDialogOptions) => {
+    ipcRenderer.on('dialog/options', async(_event, options: VMCreateDialogOptions) => {
       const { curated, all } = options.templates;
       const defaults = options.defaults ?? {};
 
@@ -211,9 +211,25 @@ export default defineComponent({
       this.memory = defaults.memory ?? this.memory;
       this.disk = defaults.disk ?? this.disk;
       this.running = defaults.running ?? this.running;
-      this.checkedOverlay = this.overlay;
       this.draftDeleted = this.deleteDraft();
+      // Vue runs the overlay watcher on the next tick, not on each assignment.
+      // Wait for it while `ready` is still false, so the watcher skips these
+      // values and doesn't replace the opening check with a delayed one.
+      await this.$nextTick();
       this.ready = true;
+      // The opening template can fail the check too, for example a stock
+      // template that leaves vmType unset when Lima's default VM type isn't
+      // available on this host. Check it at once. CHECK_DELAY only waits for
+      // the user to stop typing.
+      //
+      // Skip the check when there is no template, because it could only fail
+      // on the empty `base`. `isValid` keeps Create disabled until the user
+      // picks a template, and the pick changes the overlay, which schedules a
+      // check.
+      this.checkPending = !!this.template && !this.checkBlocked;
+      if (this.checkPending) {
+        this.runCheck();
+      }
       ipcRenderer.send('dialog/ready');
     });
 
@@ -286,7 +302,7 @@ export default defineComponent({
       // A failed check's message is about an overlay that has since changed.
       this.checkError = '';
       if (this.overlay === this.checkedOverlay) {
-        // The overlay is back to the one that last passed, such as the dialog's first overlay.
+        // The overlay is back to the one that last passed.
         this.checkPending = false;
 
         return;

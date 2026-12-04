@@ -61,7 +61,8 @@ async function openDialog(overrides: Record<string, unknown> = {}) {
   });
 
   listeners['dialog/options'](null, { ...options, ...overrides });
-  await wrapper.vm.$nextTick();
+  // Let the check of the opening overlay finish.
+  await flushPromises();
 
   return wrapper;
 }
@@ -357,22 +358,53 @@ describe('VMCreateDialog', () => {
       await showYAML(wrapper);
       await showForm(wrapper);
       await settleCheck();
-      expect(actions.check).not.toHaveBeenCalled();
+      expect(actions.check).toHaveBeenCalledTimes(1);
       expect(createDisabled(wrapper)).toBe(false);
     });
   });
 
   describe('template check', () => {
+    it('checks the opening overlay and disables Create until it passes', async() => {
+      let pass = () => {};
+
+      actions.check.mockReturnValue(new Promise<void>((resolve) => {
+        pass = resolve;
+      }));
+      const wrapper = await openDialog();
+
+      expect(actions.check).toHaveBeenCalledWith(expect.objectContaining({ overlay: 'base: template:fedora\ncpus: 2\nmemory: 4GiB\ndisk: 100GiB\n' }));
+      expect(createDisabled(wrapper)).toBe(true);
+      pass();
+      await flushPromises();
+      expect(createDisabled(wrapper)).toBe(false);
+    });
+
+    it('skips the opening check when there is no template', async() => {
+      const wrapper = await openDialog({ templates: { curated: [], all: [] } });
+
+      expect(actions.check).not.toHaveBeenCalled();
+      expect(createDisabled(wrapper)).toBe(true);
+      expect(wrapper.find('[data-testid="vm-create-template-error"]').exists()).toBe(false);
+    });
+
+    it('keeps Create disabled and shows the message when the opening check fails', async() => {
+      actions.check.mockRejectedValue(Object.assign(new Error('bad vmType'), { code: 403 }));
+      const wrapper = await openDialog();
+
+      expect(createDisabled(wrapper)).toBe(true);
+      expect(wrapper.find('[data-testid="vm-create-template-error"]').text()).toEqual('bad vmType');
+    });
+
     it('disables Create from the first change until the check passes', async() => {
       const wrapper = await openDialog();
 
       await wrapper.find('[data-testid="vm-create-disk"]').setValue('50');
       expect(createDisabled(wrapper)).toBe(true);
       await jest.advanceTimersByTimeAsync(499);
-      expect(actions.check).not.toHaveBeenCalled();
-      await settleCheck();
       expect(actions.check).toHaveBeenCalledTimes(1);
-      expect(actions.check).toHaveBeenCalledWith(expect.objectContaining({
+      await settleCheck();
+      expect(actions.check).toHaveBeenCalledTimes(2);
+      expect(actions.check).toHaveBeenLastCalledWith(expect.objectContaining({
         overlay: 'base: template:fedora\ncpus: 2\nmemory: 4GiB\ndisk: 50GiB\n', namespace: 'default',
       }));
       expect(createDisabled(wrapper)).toBe(false);
@@ -411,7 +443,7 @@ describe('VMCreateDialog', () => {
       await settleCheck();
       await wrapper.find('[data-testid="vm-create-disk"]').setValue('0');
       await settleCheck();
-      expect(actions.check).toHaveBeenCalledTimes(1);
+      expect(actions.check).toHaveBeenCalledTimes(2);
       expect(wrapper.find('[data-testid="vm-create-template-error"]').exists()).toBe(false);
     });
 
@@ -428,11 +460,11 @@ describe('VMCreateDialog', () => {
       expect(wrapper.find('[data-testid="vm-create-template-error"]').text()).toEqual(error.message);
       expect(createDisabled(wrapper)).toBe(true);
       await jest.advanceTimersByTimeAsync(2999);
-      expect(actions.check).toHaveBeenCalledTimes(1);
+      expect(actions.check).toHaveBeenCalledTimes(2);
       expect(wrapper.find('[data-testid="vm-create-template-error"]').text()).toEqual(error.message);
       await jest.advanceTimersByTimeAsync(1);
       await flushPromises();
-      expect(actions.check).toHaveBeenCalledTimes(2);
+      expect(actions.check).toHaveBeenCalledTimes(3);
       expect(createDisabled(wrapper)).toBe(false);
       expect(wrapper.find('[data-testid="vm-create-template-error"]').exists()).toBe(false);
     });
@@ -444,7 +476,7 @@ describe('VMCreateDialog', () => {
       await wrapper.find('[data-testid="vm-create-disk"]').setValue('50');
       await settleCheck();
       await jest.advanceTimersByTimeAsync(10000);
-      expect(actions.check).toHaveBeenCalledTimes(1);
+      expect(actions.check).toHaveBeenCalledTimes(2);
       expect(createDisabled(wrapper)).toBe(true);
     });
 
@@ -458,6 +490,7 @@ describe('VMCreateDialog', () => {
       await jest.advanceTimersByTimeAsync(3000);
       await flushPromises();
       expect(actions.check.mock.calls.map(([{ overlay }]) => overlay)).toEqual([
+        'base: template:fedora\ncpus: 2\nmemory: 4GiB\ndisk: 100GiB\n',
         'base: template:fedora\ncpus: 2\nmemory: 4GiB\ndisk: 50GiB\n',
         'base: template:fedora\ncpus: 2\nmemory: 4GiB\ndisk: 60GiB\n',
       ]);
@@ -469,7 +502,7 @@ describe('VMCreateDialog', () => {
       await showYAML(wrapper);
       await editYAML(wrapper, 'base: [\n');
       await settleCheck();
-      expect(actions.check).not.toHaveBeenCalled();
+      expect(actions.check).toHaveBeenCalledTimes(1);
       expect(createDisabled(wrapper)).toBe(true);
       expect(wrapper.find('[data-testid="vm-create-template-error"]').text()).not.toEqual('');
     });
@@ -493,7 +526,7 @@ describe('VMCreateDialog', () => {
       actions.check.mockReturnValue(new Promise(() => {}));
       await wrapper.find('[data-testid="vm-create-disk"]').setValue('50');
       await settleCheck();
-      const { signal } = actions.check.mock.calls[0][0];
+      const { signal } = actions.check.mock.calls[1][0];
 
       expect(signal.aborted).toBe(false);
       await wrapper.find('[data-testid="vm-create-disk"]').setValue('60');
