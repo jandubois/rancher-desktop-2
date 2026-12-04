@@ -18,7 +18,6 @@
       no-rows-key="virtualMachines.sortableTables.noRows"
       :row-actions="true"
       :paging="true"
-      :rows-per-page="10"
       :groupings="groupings"
       default-group-by="group:namespace"
       default-sort-by="Name"
