@@ -7,8 +7,22 @@
     :aria-label="heading"
     class="resource-switcher"
     data-testid="resource-switcher"
+    :style="{ width: `${width}px`, minWidth: `${SWITCHER_MIN_WIDTH}px` }"
   >
-    <div class="resource-switcher-heading">
+    <div
+      class="resource-switcher-grab"
+      data-testid="resource-switcher-grab"
+      @dblclick="resetWidth"
+      @lostpointercapture="endDrag"
+      @pointercancel="endDrag"
+      @pointerdown="startDrag"
+      @pointermove="drag"
+      @pointerup="endDrag"
+    />
+    <div
+      class="resource-switcher-heading"
+      :title="heading"
+    >
       {{ heading }}
     </div>
     <ul class="resource-switcher-list">
@@ -20,6 +34,7 @@
           v-if="showGroups"
           class="resource-switcher-group"
           data-testid="resource-switcher-group"
+          :title="group.name"
         >
           {{ group.name }}
         </li>
@@ -60,17 +75,24 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 
+import {
+  SWITCHER_DEFAULT_WIDTH, SWITCHER_MIN_WIDTH, storeSwitcherWidth, storedSwitcherWidth,
+} from '@pkg/utils/resourceSwitcher';
 import type { ResourceSwitcherItem } from '@pkg/utils/resourceSwitcher';
 
 defineOptions({ name: 'ResourceSwitcher' });
 
-const { items, activeId, heading } = defineProps<{
+const {
+  items, activeId, heading, pageId,
+} = defineProps<{
   items:    ResourceSwitcherItem[];
   activeId: string;
   /** The text above the list, such as the number of items. */
   heading:  string;
+  /** Names the page, so that each page remembers its own width. */
+  pageId:   string;
 }>();
 
 const emit = defineEmits<{ select: [id: string] }>();
@@ -93,16 +115,79 @@ const groups = computed(() => {
 
 // With a single group, a header doesn't separate anything.
 const showGroups = computed(() => groups.value.length > 1);
+
+const width = ref(storedSwitcherWidth(pageId) ?? SWITCHER_DEFAULT_WIDTH);
+let dragStart: { x: number, width: number } | undefined;
+
+/** Half the width of the list's row, the same limit as the CSS `max-width`. */
+function maxWidth(grab: Element) {
+  return (grab.parentElement?.parentElement?.clientWidth ?? Infinity) / 2;
+}
+
+function startDrag(event: PointerEvent) {
+  if (event.button !== 0) {
+    return;
+  }
+  const grab = event.currentTarget as Element;
+
+  // Keep the drag from selecting text.
+  event.preventDefault();
+  grab.setPointerCapture?.(event.pointerId);
+  // The CSS can show the list narrower than the width set here, so the drag
+  // starts from the width on screen.
+  dragStart = { x: event.clientX, width: grab.parentElement?.getBoundingClientRect().width ?? width.value };
+}
+
+function drag(event: PointerEvent) {
+  if (!dragStart) {
+    return;
+  }
+  const wanted = Math.round(dragStart.width + event.clientX - dragStart.x);
+
+  width.value = Math.max(SWITCHER_MIN_WIDTH, Math.min(maxWidth(event.currentTarget as Element), wanted));
+}
+
+function endDrag() {
+  if (!dragStart) {
+    return;
+  }
+  dragStart = undefined;
+  storeSwitcherWidth(pageId, width.value);
+}
+
+function resetWidth() {
+  width.value = SWITCHER_DEFAULT_WIDTH;
+  storeSwitcherWidth(pageId, width.value);
+}
 </script>
 
 <style lang="scss" scoped>
+// The script sets the width and the minimum width.  When the tabs would get
+// narrower than their row of controls, the list shrinks instead.  It never
+// takes more than half the row.
 .resource-switcher {
-  width: 220px;
-  flex-shrink: 0;
+  position: relative;
+  max-width: 50%;
+  flex-shrink: 1;
   display: flex;
   flex-direction: column;
   min-height: 0;
   border-right: 1px solid var(--border);
+}
+
+// Dragging the right border resizes the list.  The grab zone extends 2px past
+// the border over the tabs, so it must stack above them.  On a touchscreen,
+// the browser would start panning and end the drag, so touch input doesn't
+// pan here.
+.resource-switcher-grab {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: -3px;
+  width: 6px;
+  z-index: 1;
+  cursor: col-resize;
+  touch-action: none;
 }
 
 .resource-switcher-heading,
@@ -111,6 +196,9 @@ const showGroups = computed(() => groups.value.length > 1);
   text-transform: uppercase;
   color: var(--muted);
   padding: 0.5rem 0.75rem 0.25rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .resource-switcher-list {

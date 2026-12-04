@@ -16,6 +16,7 @@
         :active-id="containerId"
         :heading="t('containerInfo.switcher.heading', { count: switcherItems.length })"
         :items="switcherItems"
+        page-id="containers"
         @select="switchContainer"
       />
       <rd-tabbed
@@ -441,6 +442,10 @@ onBeforeUnmount(() => {
   flex-direction: column;
   min-height: 0;
   overflow: hidden;
+  // xterm gives its screen a width in pixels. Without containment, that width
+  // would keep the tabs from shrinking when the switcher list opens or widens,
+  // and the list would get squeezed instead.
+  contain: inline-size;
 }
 
 .container-info-body {

@@ -3,10 +3,17 @@
 // SPDX-FileCopyrightText: The Rancher Desktop Authors
 
 /**
- * Route query parameters for the resource switcher list on a details page.
- * `switcher=open` opens the list. Each `selected` parameter names an item to
- * list, and without any, the list shows every resource.
+ * Helpers for the resource switcher list on a details page.
+ *
+ * Route query parameters: `switcher=open` opens the list. Each `selected`
+ * parameter names an item to list, and without any, the list shows every
+ * resource.
+ *
+ * Widths: each page keeps its own list width, from a drag or a double-click,
+ * for as long as the main window stays open.
  */
+
+import isPlainObject from 'lodash/isPlainObject';
 
 import type { LocationQuery, LocationQueryRaw } from 'vue-router';
 
@@ -62,4 +69,34 @@ export function switcherQuery(selected: string[], opened: string): LocationQuery
     [SELECTED_QUERY]: selected.includes(opened) ? selected : [...selected, opened],
     [SWITCHER_QUERY]: 'open',
   };
+}
+
+export const SWITCHER_DEFAULT_WIDTH = 220;
+export const SWITCHER_MIN_WIDTH = 140;
+
+/** The `sessionStorage` key that holds `{ <page id>: <width in px> }` */
+const WIDTHS_KEY = 'resourceSwitcherWidths';
+
+function readWidths(): Record<string, unknown> {
+  try {
+    const stored = JSON.parse(sessionStorage.getItem(WIDTHS_KEY) ?? '{}');
+
+    return isPlainObject(stored) ? stored : {};
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * @returns The stored width for the page, or undefined when none is stored
+ * or the stored value isn't a usable width.
+ */
+export function storedSwitcherWidth(pageId: string): number | undefined {
+  const width = readWidths()[pageId];
+
+  return typeof width === 'number' && Number.isFinite(width) && width >= SWITCHER_MIN_WIDTH ? width : undefined;
+}
+
+export function storeSwitcherWidth(pageId: string, width: number) {
+  sessionStorage.setItem(WIDTHS_KEY, JSON.stringify({ ...readWidths(), [pageId]: width }));
 }
