@@ -12,6 +12,8 @@ import (
 	"os"
 
 	"github.com/lima-vm/lima/v2/pkg/limatmpl"
+	"github.com/lima-vm/lima/v2/pkg/limatype"
+	"github.com/lima-vm/lima/v2/pkg/registry"
 	"github.com/lima-vm/lima/v2/pkg/templatestore"
 
 	admissionregistrationv1 "k8s.io/api/admissionregistration/v1"
@@ -29,6 +31,7 @@ import (
 	"github.com/rancher-sandbox/rancher-desktop-daemon/pkg/apis/lima/v1alpha1"
 	"github.com/rancher-sandbox/rancher-desktop-daemon/pkg/controllers/base"
 	"github.com/rancher-sandbox/rancher-desktop-daemon/pkg/controllers/lima/limavm/controllers"
+	"github.com/rancher-sandbox/rancher-desktop-daemon/pkg/hostinfo"
 	"github.com/rancher-sandbox/rancher-desktop-daemon/pkg/instance"
 	"github.com/rancher-sandbox/rancher-desktop-daemon/pkg/limatemplates"
 	"github.com/rancher-sandbox/rancher-desktop-daemon/pkg/terminal"
@@ -203,7 +206,7 @@ func (c *controller) setupWebhookWithRuntimeConfig(mgr ctrl.Manager) error {
 			admissionregistrationv1.Update,
 			admissionregistrationv1.Delete,
 		},
-		Validator: &ConfigMapValidator{Client: mgr.GetClient()},
+		Validator: &ConfigMapValidator{Client: mgr.GetClient(), detectVMTypes: hostinfo.DetectVMTypes},
 	}
 
 	managers, err = base.SetupWebhookForResource(mgr, &corev1.ConfigMap{}, configMapWebhookConfig)
@@ -240,6 +243,14 @@ func (c *controller) RegisterWithManager(_ context.Context, mgr ctrl.Manager) er
 		return fmt.Errorf("failed to set LIMA_HOME: %w", err)
 	}
 	klog.Infof("Set LIMA_HOME to %s", instance.LimaHome())
+
+	// Lima's driver registry adds an external driver to a map, without a lock,
+	// the first time a lookup finds the driver's binary. The webhook and the
+	// reconcilers look drivers up concurrently, and concurrent writes to a Go
+	// map can crash rdd. So find every driver now, before either of them
+	// starts. Later lookups then only read the map, unless a new driver binary
+	// appears while rdd runs.
+	registry.List()
 
 	// Register the CRD types with the scheme
 	if err := v1alpha1.AddToScheme(mgr.GetScheme()); err != nil {
@@ -391,18 +402,30 @@ func (d *defaulter) embedTemplate(ctx context.Context, templateRef types.Namespa
 // ValidateDelete is inherited from the embedded OwnedDeletionGuard.
 type ConfigMapValidator struct {
 	Client client.Client
+	// detectVMTypes returns the host's VM types.
+	detectVMTypes func() []hostinfo.VMType
 	base.OwnedDeletionGuard[*corev1.ConfigMap]
 }
 
 var _ ctrlwebhookadmission.Validator[*corev1.ConfigMap] = &ConfigMapValidator{}
 
-// ValidateCreate validates template data in newly created ConfigMaps.
+// ValidateCreate validates template data in newly created ConfigMaps, and
+// checks that the host can run the template's VM type and mount type.
 func (v *ConfigMapValidator) ValidateCreate(ctx context.Context, configMap *corev1.ConfigMap) (ctrlwebhookadmission.Warnings, error) {
-	return v.validateTemplateConfigMap(ctx, configMap)
+	y, err := v.validateTemplateConfigMap(ctx, configMap)
+	if err != nil {
+		return nil, err
+	}
+	return nil, checkTemplateHostTypes(v.detectVMTypes, y, nil)
 }
 
 // ValidateUpdate rejects removing the template label while an owned finalizer is present,
-// and validates template data in updated ConfigMaps.
+// and validates template data in updated ConfigMaps. It checks the VM type and
+// mount type against the host only when the template's vmType, arch or
+// mountType changes. So a VM type that stops being available after the VM was
+// created, say because the user uninstalled QEMU, doesn't block other edits of
+// its template, or the patch that removes its finalizer when the LimaVM is
+// deleted.
 func (v *ConfigMapValidator) ValidateUpdate(ctx context.Context, oldConfigMap, newConfigMap *corev1.ConfigMap) (ctrlwebhookadmission.Warnings, error) {
 	// Reject removing the template label while an owned finalizer is present.
 	// Without the label the ObjectSelector stops routing DELETEs to this webhook,
@@ -412,13 +435,20 @@ func (v *ConfigMapValidator) ValidateUpdate(ctx context.Context, oldConfigMap, n
 			return nil, fmt.Errorf("cannot remove %s label: resource is owned", controllers.TemplateConfigMapLabel)
 		}
 	}
-	return v.validateTemplateConfigMap(ctx, newConfigMap)
+	y, err := v.validateTemplateConfigMap(ctx, newConfigMap)
+	if err != nil {
+		return nil, err
+	}
+	// If the old template does not load, old is nil and the check runs.
+	old, _ := loadTemplateData(ctx, oldConfigMap.Data)
+	return nil, checkTemplateHostTypes(v.detectVMTypes, y, old)
 }
 
-// validateTemplateConfigMap validates the template data in a ConfigMap.
-func (v *ConfigMapValidator) validateTemplateConfigMap(ctx context.Context, configMap *corev1.ConfigMap) (ctrlwebhookadmission.Warnings, error) {
+// validateTemplateConfigMap validates the template data in a ConfigMap and
+// returns the loaded template.
+func (v *ConfigMapValidator) validateTemplateConfigMap(ctx context.Context, configMap *corev1.ConfigMap) (*limatype.LimaYAML, error) {
 	if base.IsDryRun(ctx) {
 		klog.V(1).Infof("[DryRun] Webhook validating template ConfigMap %s/%s\n", configMap.Namespace, configMap.Name)
 	}
-	return validateTemplateData(ctx, configMap.Data)
+	return loadTemplateData(ctx, configMap.Data)
 }

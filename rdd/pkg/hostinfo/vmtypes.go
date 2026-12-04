@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	goruntime "runtime"
+	"slices"
 	"strings"
 )
 
@@ -50,6 +51,38 @@ func MountTypes(vmType string) []string {
 		return []string{MountTypeWSL2}
 	}
 	return nil
+}
+
+// CheckVMType returns nil when types lists vmType as available. Otherwise it
+// returns an error whose text starts with the quoted type, for the caller to
+// prefix with the name of the field that set it.
+func CheckVMType(types []VMType, vmType string) error {
+	for _, t := range types {
+		if t.Name != vmType {
+			continue
+		}
+		if !t.Available {
+			return fmt.Errorf("%q is not available on this host: %s", vmType, t.Reason)
+		}
+		return nil
+	}
+	return fmt.Errorf("%q is not supported on this host", vmType)
+}
+
+// CheckMountType returns an error when vmType does not accept mountType. An
+// empty mount type selects the VM type's default. The error text starts with
+// the quoted mount type, for the caller to prefix with the name of the field
+// that set it.
+func CheckMountType(vmType, mountType string) error {
+	if mountType == "" {
+		return nil
+	}
+	accepted := MountTypes(vmType)
+	if slices.Contains(accepted, mountType) {
+		return nil
+	}
+	return fmt.Errorf("%q is not supported by vmType %q; supported mount types: %s",
+		mountType, vmType, strings.Join(accepted, ", "))
 }
 
 // VMType describes one hypervisor that the host can offer.

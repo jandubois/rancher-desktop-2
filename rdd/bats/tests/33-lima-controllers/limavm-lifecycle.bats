@@ -8,8 +8,9 @@ NAMESPACE="lifecycle-test-ns"
 VM_NAME="test-vm"
 TEMPLATE_NAME="${VM_NAME}-template"
 
-# non-functional template, but passes Lima validation
-TEMPLATE='images: [{"location":"https://foo.test."}]'
+# non-functional template, but passes Lima validation and the host check
+TEMPLATE="vmType: $(builtin_vm_type)
+images: [{\"location\":\"https://foo.test.\"}]"
 
 local_setup_file() {
     setup_rdd_control_plane "lima"
@@ -97,10 +98,10 @@ EOF
 }
 
 @test "template ConfigMap modification is allowed if template key exists" {
-    run -0 rdd ctl patch configmap "${TEMPLATE_NAME}" --namespace "${NAMESPACE}" --type='merge' \
-        --patch='{"data":{"template":"images: [{\"location\":\"https://bar.test.\"}]"}}'
+    rdd ctl patch configmap "${TEMPLATE_NAME}" --namespace "${NAMESPACE}" --type='merge' \
+        --patch "$(jq --null-input --arg t "${TEMPLATE/foo.test./bar.test.}" '{"data":{"template":$t}}')"
     run -0 rdd ctl get configmap "${TEMPLATE_NAME}" --namespace "${NAMESPACE}" -o jsonpath='{.data.template}'
-    assert_output 'images: [{"location":"https://bar.test."}]'
+    assert_output "${TEMPLATE/foo.test./bar.test.}"
 }
 
 @test "template ConfigMap modification without template key is rejected" {
@@ -163,7 +164,7 @@ EOF
 }
 
 @test "delete LimaVM resource" {
-    rdd ctl delete limavm "${VM_NAME}" --namespace "${NAMESPACE}" --grace-period=0
+    rdd ctl delete limavm "${VM_NAME}" --namespace "${NAMESPACE}" --grace-period=0 --timeout=90s
 }
 
 @test "verify LimaVM is deleted" {

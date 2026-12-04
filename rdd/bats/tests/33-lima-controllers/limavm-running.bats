@@ -716,12 +716,15 @@ assert_running_message() {
         "limavm/${VM_NAME}" --namespace "${NAMESPACE}" --timeout="30s"
 
     # Since we can't interact with the editor in tests, we'll use a fake editor script that modifies the template file directly.
+    # The edited template sets vmType to builtin_vm_type. Without it, Windows would get Lima's default, qemu, which rdd doesn't build there.
+    # The image is named like a tar archive, because Lima's WSL2 driver rejects any other image, and Lima checks the image even to delete the instance. With another image, cleanup could never delete this LimaVM.
+    edited="{\"vmType\":\"$(builtin_vm_type)\",\"images\":[{\"location\":\"https://bar.test/rootfs.tar.gz\"}]}"
     # Set EDITOR to a script that modifies the file
     local editor_script="${BATS_TEST_TMPDIR}/fake-editor.sh"
-    cat >"${editor_script}" <<'SCRIPT'
+    cat >"${editor_script}" <<SCRIPT
 #!/bin/bash
 # Replace the template content
-echo 'images: [{"location":"https://bar.test."}]' > "$1"
+echo '${edited}' > "\$1"
 SCRIPT
 
     chmod +x "${editor_script}"
@@ -733,7 +736,7 @@ SCRIPT
     # Verify ConfigMap was updated
     run -0 rdd ctl get configmap "${TEMPLATE_NAME}" --namespace "${NAMESPACE}" \
         -o jsonpath='{.data.template}'
-    assert_output "images: [{\"location\":\"https://bar.test.\"}]"
+    assert_output "${edited}"
 }
 
 @test "limavm edit aborts when all content is deleted" {

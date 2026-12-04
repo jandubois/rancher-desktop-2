@@ -74,6 +74,8 @@ status:
 
     The `status.templateConfigMap` can be modified, but must pass Lima validation for the update to succeed. If `spec.running` is `true` and the template has changed, then the instance will be restarted. The `status.templateConfigMap` cannot be deleted, except by deleting the `LimaVM` resource itself, which will clean up owned resources automatically.
 
+    Admission also rejects a template whose VM type the host doesn't offer or can't run, or whose mount type that VM type doesn't accept, so a dry run reports the problem before the `LimaVM` exists. A template without `vmType` is checked as Lima's default for the host and the template's arch, and a template that names an external driver is not checked. An update is checked only when it changes the template's `vmType`, `arch` or `mountType`, so a VM whose type later stops being available can still have its template edited, and can still be deleted.
+
     A larger `disk` size in the template takes effect at the instance's next start, when the controller grows the disk as `limactl start` does. Lima cannot shrink a disk, so a smaller size fails the start and sets `Running` to `False` with reason `StartFailed`.
 
     When the first image for the instance's arch has a location starting with `embedded:`, the controller uses the distro image built into the binary that runs it, `rdd` or a standalone `lima-controller`. That image is the raw disk image, or on Windows the rootfs tarball that WSL2 imports. A binary built without the image fails to create such an instance and sets `Created` to `False` with reason `CreateFailed`. Lima downloads and decompresses any other image itself, and needs `xz` on the host for an `.xz` one.
@@ -189,7 +191,7 @@ sequenceDiagram
     User->>MW: Create LimaVM
     MW->>MW: Validate name uniqueness
     MW->>VW: Create template ConfigMap
-    VW->>VW: Validate template YAML
+    VW->>VW: Validate template YAML and its VM type
     MW->>MW: Add finalizer to LimaVM
     MW-->>User: LimaVM created
 
@@ -222,7 +224,7 @@ sequenceDiagram
 | Component | Responsibility | Hands off to |
 |-----------|---------------|--------------|
 | **Mutating Webhook** | Creates template ConfigMap, adds finalizer, validates name uniqueness | ConfigMap Validator |
-| **ConfigMap Validator** | Validates template YAML, blocks deletion of in-use templates | Reconciler |
+| **ConfigMap Validator** | Validates template YAML, checks its VM type and mount type against the host, blocks deletion of in-use templates | Reconciler |
 | **Reconciler** | Sets owner reference, creates Lima instance, manages running state | Finalizer (on deletion) |
 | **Finalizer** | Stops and deletes Lima instance, cleans up owned resources | — |
 

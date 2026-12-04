@@ -104,7 +104,7 @@ lima_instance_exists() {
 }
 
 @test "delete LimaVM resource" {
-    rdd ctl delete limavm "${VM_NAME}" --namespace "${NAMESPACE}"
+    rdd ctl delete limavm "${VM_NAME}" --namespace "${NAMESPACE}" --timeout=90s
 }
 
 @test "verify LimaVM is deleted" {
@@ -147,7 +147,7 @@ lima_instance_exists() {
 }
 
 @test "cleanup LimaVM after leftover test" {
-    rdd ctl delete limavm "${VM_NAME}" --namespace "${NAMESPACE}"
+    rdd ctl delete limavm "${VM_NAME}" --namespace "${NAMESPACE}" --timeout=90s
     try --max 30 --delay 1 --until-fail -- lima_instance_exists "${VM_NAME}"
 }
 
@@ -259,6 +259,6 @@ wait_for_template_applied() { # <resourceVersion>
 }
 
 @test "cleanup LimaVM after resource size test" {
-    rdd ctl delete limavm "${SIZED_VM_NAME}" --namespace "${NAMESPACE}"
+    rdd ctl delete limavm "${SIZED_VM_NAME}" --namespace "${NAMESPACE}" --timeout=90s
     try --max 30 --delay 1 --until-fail -- lima_instance_exists "${SIZED_VM_NAME}"
 }

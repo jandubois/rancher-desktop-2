@@ -148,7 +148,10 @@ delete_limavm() {
     local name=$1
     local namespace=$2
 
-    rdd ctl delete limavm "${name}" --namespace "${namespace}"
+    # Without --wait=false, rdd ctl delete waits up to a week for the LimaVM to
+    # go away, so a finalizer that never comes off would hang the whole suite.
+    # The bounded wait below fails the test instead.
+    rdd ctl delete limavm "${name}" --namespace "${namespace}" --wait=false
     # Wrap with an outer timeout because rdd ctl wait --timeout may not be
     # enforced when the reconciler is stalled. On WSL2, a failed
     # wsl.exe --unregister can deadlock wslservice.exe, blocking all

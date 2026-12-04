@@ -4,8 +4,10 @@ load '../../helpers/load'
 # while it admits a LimaVM, so these tests need only the control plane and
 # never boot a VM.
 
-# non-functional template, but passes Lima validation
-TEMPLATE='images: [{"location":"https://foo.test."}]'
+# non-functional template, but passes Lima validation and rdd's check that
+# the host can run its vmType. It stays on one line because
+# create_library_configmap puts it in a single-quoted YAML scalar.
+TEMPLATE="{\"vmType\":\"$(builtin_vm_type)\",\"images\":[{\"location\":\"https://foo.test.\"}]}"
 
 PATH_ANNOTATION=lima.rancherdesktop.io/template-path
 
@@ -57,6 +59,16 @@ assert_embedded_template() { # <vm> <namespace>
 }
 
 @test "template:default resolves through its chain of stock base templates" {
+    if is_windows; then
+        # The stock templates leave vmType unset, and Lima's default on Windows
+        # is qemu, which rdd doesn't build there. rdd checks the vmType against
+        # the host only after the chain of base templates has merged, so this
+        # error also shows that the chain resolved.
+        run -1 rdd lima create "stock-vm" "template:default" --dry-run
+        # logrus escapes the quotes inside its msg field.
+        assert_output --partial "Lima's default \\\"qemu\\\" is not supported on this host"
+        return
+    fi
     rdd lima create "stock-vm" "template:default" --dry-run
 }
 
