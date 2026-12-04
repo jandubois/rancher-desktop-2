@@ -222,9 +222,10 @@ export default defineComponent({
           openShell:            () => this.openShell(namespace, name),
           deleteVirtualMachine: async(rows?: RowItem[]) => {
             // The context menu passes the table's live selection, and the
-            // dialog leaves the table usable. Copy it so that the delete
-            // matches what the dialog lists. The page shows every namespace
-            // at once, so the dialog lists each VM with its namespace.
+            // dialog leaves the table usable. Copy it so that changing the
+            // selection while the dialog is open does not alter which VMs get
+            // deleted. The page shows every namespace at once, so the dialog
+            // names each VM with its namespace.
             const targets = rows?.length ? rows.map(row => row.metadata) : [{ namespace, name }];
 
             if (await this.confirmDelete(targets.map(target => `${ target.namespace }/${ target.name }`))) {

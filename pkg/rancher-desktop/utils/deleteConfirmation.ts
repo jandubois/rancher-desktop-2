@@ -14,7 +14,30 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
+import store from '@pkg/entry/store';
 import { ipcRenderer } from '@pkg/utils/ipcRenderer';
+
+/**
+ * The most names a delete confirmation lists. A native message box grows with
+ * its text, so a long list pushes the buttons off the screen.
+ */
+const maxListedNames = 20;
+
+/**
+ * List the names of the items to delete, one per line, for a confirmation
+ * dialog's detail text. When there are more than maxListedNames, list only the
+ * first maxListedNames and end with a line that counts the rest, such as
+ * "and 3 more".
+ */
+export function listNamesToDelete(names: string[]): string {
+  const listed = names.slice(0, maxListedNames);
+
+  if (names.length > listed.length) {
+    listed.push(store.getters['i18n/t']('generic.andMore', { count: names.length - listed.length }));
+  }
+
+  return listed.join('\n');
+}
 
 export interface DeleteConfirmationOptions {
   /** The dialog title. */
@@ -25,7 +48,7 @@ export interface DeleteConfirmationOptions {
   confirm: string;
   /** Label of the button that cancels. */
   cancel:  string;
-  /** Names of the items to delete, listed one per line under the question. */
+  /** Names of the items to delete, listed under the question by listNamesToDelete. */
   names:   string[];
 }
 
@@ -41,7 +64,7 @@ export async function showDeleteConfirmation(options: DeleteConfirmationOptions)
     type:    'question',
     title:   options.title,
     message: options.message,
-    detail:  options.names.join('\n'),
+    detail:  listNamesToDelete(options.names),
     buttons: Object.assign([], {
       [acceptId]: options.confirm,
       [cancelId]: options.cancel,

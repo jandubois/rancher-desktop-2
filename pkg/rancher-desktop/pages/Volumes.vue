@@ -165,8 +165,9 @@ export default defineComponent({
           ],
           deleteVolume: async(args?: Volume[]) => {
             // The context menu passes the table's live selection, and the
-            // dialog leaves the table usable. Copy it so that the delete
-            // matches what the dialog lists.
+            // dialog leaves the table usable. Copy it so that changing the
+            // selection while the dialog is open does not alter which
+            // volumes get deleted.
             const targets = args?.length ? [...args] : [volume];
 
             if (await this.confirmDelete(targets)) {

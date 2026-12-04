@@ -14,6 +14,7 @@ const showMessageBox = jest.fn<(channel: string, options: any) => Promise<{ resp
 mockModules({
   '@pkg/components/ImagesOutputWindow.vue': componentStub,
   '@pkg/entry/store':                       {
+    default:           { getters: { 'i18n/t': t } },
     mapTypedActions:   jest.fn(() => ({})),
     mapTypedGetters:   jest.fn(() => ({})),
     mapTypedMutations: jest.fn(() => ({})),
@@ -82,6 +83,16 @@ describe('Images deleteImages', () => {
       detail:  'one:latest\ntwo:latest',
     }));
     expect(ctx.imageDelete.mock.calls).toEqual([[{ image: one }], [{ image: two }]]);
+  });
+
+  it('lists the first 20 images and counts the rest', async() => {
+    const images = Array.from({ length: 21 }, (_, i) => ({ id: `sha256:${ i }`, reference: `image${ i }:latest` }));
+
+    showMessageBox.mockResolvedValue({ response: cancelButton });
+    await (Images as any).methods.deleteImages.call(context(images));
+
+    expect(showMessageBox.mock.lastCall?.[1].detail).toBe(
+      `${ images.slice(0, 20).map(image => image.reference).join('\n') }\nand 1 more`);
   });
 
   it('deletes nothing when the user cancels', async() => {

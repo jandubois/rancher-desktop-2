@@ -109,6 +109,7 @@ import ImagesOutputWindow from '@pkg/components/ImagesOutputWindow.vue';
 import ViewTable from '@pkg/components/TableViews/ViewTable.vue';
 import Checkbox from '@pkg/components/form/Checkbox.vue';
 import { mapTypedActions, mapTypedMutations, mapTypedState } from '@pkg/entry/store';
+import { listNamesToDelete } from '@pkg/utils/deleteConfirmation';
 import getImageOutputCuller, { ImageOutputCuller } from '@pkg/utils/imageOutputCuller';
 import { ipcRenderer } from '@pkg/utils/ipcRenderer';
 import { hasField } from '@pkg/utils/iterator';
@@ -386,10 +387,11 @@ export default defineComponent({
     },
     async deleteImages() {
       // The table's live selection can change while the dialog is open, so
-      // delete exactly the images the dialog lists.
+      // read the images to delete once, before opening it, and delete
+      // that list.
       const images = this.imagesToDelete;
       const message = this.t('images.confirmDelete.multiple', { count: images.length });
-      const detail = images.map(image => image.reference || image.id).join('\n');
+      const detail = listNamesToDelete(images.map(image => image.reference || image.id));
 
       const options: Electron.MessageBoxOptions = {
         message,

@@ -276,8 +276,9 @@ export default defineComponent({
             restartContainer: () => this.containerRequestAction({ container, state: 'restart' }),
             deleteContainer:  async(args?: Container[]) => {
               // The context menu passes the table's live selection, and the
-              // dialog leaves the table usable. Copy it so that the delete
-              // matches what the dialog lists.
+              // dialog leaves the table usable. Copy it so that changing the
+              // selection while the dialog is open does not alter which
+              // containers get deleted.
               const targets = args?.length ? [...args] : [container];
 
               if (await this.confirmDelete(targets)) {
