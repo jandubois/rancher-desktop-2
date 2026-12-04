@@ -57,7 +57,7 @@ function vmIn(namespace: string, name: string, state: 'Running' | 'Starting' | '
 
 async function mountPage(current: TestVM, {
   hash = '#tab-shell', others = [] as TestVM[], query = '', listed = true, loaded = undefined as TestVM[] | undefined,
-  shellAction = false, listArrives = Promise.resolve(),
+  shellAction = false, listArrives = Promise.resolve(), translate = t,
 } = {}) {
   const limaVMs = listed ? [current, ...others] : others;
   const setRunning = jest.fn((_payload: unknown) => Promise.resolve());
@@ -76,7 +76,7 @@ async function mountPage(current: TestVM, {
       'rdd-connection': { config: { getCurrentCluster: () => ({ server: 'https://rdd.test' }) } },
     },
     mutations: { 'rdd/SET_ERROR': () => {} },
-    getters:   { 'i18n/t': () => t },
+    getters:   { 'i18n/t': () => translate },
     actions:   {
       'rdd/watchResources':   () => Promise.resolve(),
       'rdd/unwatchResources': () => Promise.resolve(),
@@ -106,7 +106,7 @@ async function mountPage(current: TestVM, {
   const wrapper = mount(VirtualMachineInfo, {
     global: {
       plugins:    [store, router],
-      mocks:      { t },
+      mocks:      { t: translate },
       directives: { cleanHtml: {}, cleanTooltip: {} },
       stubs:      { t: true },
     },
@@ -328,6 +328,16 @@ describe('VirtualMachineInfo Logs tab', () => {
     expect(wrapper.find('[data-testid="search-widget"]').exists()).toBe(true);
     expect(terminalTarget(wrapper)).toBeUndefined();
     expect(wrapper.find('[data-testid="shell-no-session"]').exists()).toBe(false);
+  });
+
+  it('comes first and opens by default in a locale whose Shell label sorts before its Logs label', async() => {
+    const japanese: Record<string, string> = { 'detailsPage.tab.logs': 'ログ', 'detailsPage.tab.shell': 'シェル' };
+    const { wrapper } = await mountPage(vmIn('a', 'web', 'Running'), {
+      hash: '', translate: (key, args) => japanese[key] ?? t(key, args),
+    });
+
+    expect(wrapper.findAll('li.tab').map(tab => tab.text())).toEqual(['ログ', 'シェル']);
+    expect(wrapper.get('li.tab.active').text()).toBe('ログ');
   });
 
   it('opens a shell for a click on the Shell tab', async() => {

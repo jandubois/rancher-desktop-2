@@ -53,7 +53,7 @@ function mountTable(rows: Row[], extraProps: Record<string, any> = {}) {
       ...extraProps,
     },
     slots: {
-      'col:containerName': '<td><a class="container-name-link">{{ params.row.containerName }}</a></td>',
+      'col:containerName': '<td><a class="details-link">{{ params.row.containerName }}</a></td>',
     },
     global: sortableTableGlobal(),
   });
@@ -76,7 +76,7 @@ function clickCell(wrapper: any, rowIndex: number, modifiers: Record<string, boo
 }
 
 function clickContainerNameLink(wrapper: any, rowIndex: number, modifiers: Record<string, boolean> = {}) {
-  return click(wrapper, rowIndex, '.container-name-link', modifiers);
+  return click(wrapper, rowIndex, '.details-link', modifiers);
 }
 
 function selectedRowsOf(wrapper: any) {

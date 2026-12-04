@@ -59,8 +59,10 @@
         <td>
           <a
             v-tooltip="getTooltipConfig(row.status?.name || row.metadata?.name || 'unknown')"
-            class="container-name-link"
+            class="details-link"
+            tabindex="0"
             @click="onContainerNameClick($event, row)"
+            @keydown.enter.prevent="viewInfo(row)"
           >
             {{ shortSha(row.status?.name || row.metadata?.name || 'unknown') }}
           </a>
@@ -152,6 +154,7 @@ import {
   containerGroupLabel, containerProjectGroup, isListedContainer,
 } from '@pkg/utils/containerList';
 import { showDeleteConfirmation } from '@pkg/utils/deleteConfirmation';
+import { openOnPlainClick, topmostDrawn } from '@pkg/utils/detailsLink';
 import { hasField } from '@pkg/utils/iterator';
 import { isSelectionClick } from '@pkg/utils/platform';
 import { switcherQuery } from '@pkg/utils/resourceSwitcher';
@@ -408,12 +411,7 @@ export default defineComponent({
       }
     },
     onContainerNameClick(event: MouseEvent, container: Container) {
-      if (isSelectionClick(event)) {
-        return;
-      }
-      event.preventDefault();
-      event.stopPropagation();
-      this.viewInfo(container);
+      openOnPlainClick(event, () => this.viewInfo(container));
     },
     onPortClick(event: MouseEvent, hostPort: number) {
       if (isSelectionClick(event)) {
@@ -428,10 +426,9 @@ export default defineComponent({
      * Open the details page on whichever given container is nearest the top of the table.
      */
     viewSelectedInfo(containers: Container[]) {
-      const names = containers.map(container => container.metadata?.name);
       const shown: RowItem[] = (this.$refs.sortableTableRef as any)?.shownRows ?? [];
 
-      this.openDetails(shown.find(row => names.includes(row.id)) ?? containers[0]);
+      this.openDetails(topmostDrawn<Container>(shown, containers, container => container.metadata?.name));
     },
     openShell(container: Container) {
       requestShell(container.metadata!.name!);
@@ -607,17 +604,6 @@ export default defineComponent({
 
 .containersTable :deep(.bulk) {
   align-self: flex-end;
-}
-
-.container-name-link {
-  color: var(--link);
-  cursor: pointer;
-  text-decoration: none;
-
-  &:hover {
-    text-decoration: underline;
-    color: var(--link-hover);
-  }
 }
 
 .port-container {

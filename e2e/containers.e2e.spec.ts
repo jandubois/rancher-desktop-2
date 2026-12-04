@@ -91,7 +91,7 @@ test.describe('Containers', () => {
     const testContainerName = testContainer.status!.name;
 
     const row = await containersPage.waitForContainerToAppear(testContainerId);
-    await expect(row.locator('.container-name-link')).toHaveText(testContainerName);
+    await expect(row.locator('.details-link')).toHaveText(testContainerName);
     await containersPage.viewContainerInfo(testContainerId);
 
     await page.waitForURL(`**/containers/info/${ testContainerId }**`, {

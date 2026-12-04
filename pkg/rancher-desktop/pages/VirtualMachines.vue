@@ -24,6 +24,18 @@
       default-sort-by="Name"
       :loading="!limaVMs"
     >
+      <template #col:Name="{ row } : { row: RowItem }">
+        <td>
+          <a
+            class="details-link"
+            tabindex="0"
+            @click="onVirtualMachineNameClick($event, row)"
+            @keydown.enter.prevent="row.openInfo()"
+          >
+            {{ row.metadata.name }}
+          </a>
+        </td>
+      </template>
       <template #col:Status="{ row } : { row: RowItem }">
         <td data-testid="virtual-machine-status-cell">
           <virtual-machine-status-badge :vm="row.vm" />
@@ -84,6 +96,7 @@ import ViewTable from '@pkg/components/TableViews/ViewTable.vue';
 import VirtualMachineStatusBadge from '@pkg/components/VirtualMachineStatusBadge.vue';
 import { mapTypedActions, mapTypedMutations, mapTypedState } from '@pkg/entry/store';
 import { showDeleteConfirmation } from '@pkg/utils/deleteConfirmation';
+import { openOnPlainClick, topmostDrawn } from '@pkg/utils/detailsLink';
 import { LimaVMStatus, isAppOwned, limaVMStatus } from '@pkg/utils/limaVMStatus';
 import parseQuantity from '@pkg/utils/parseQuantity';
 import { switcherQuery } from '@pkg/utils/resourceSwitcher';
@@ -117,7 +130,8 @@ interface RowItem {
   startVirtualMachine:  () => Promise<void>;
   stopVirtualMachine:   () => Promise<void>;
   deleteVirtualMachine: (rows?: RowItem[]) => Promise<void>;
-  openLogs:             () => void;
+  openInfo:             () => void;
+  openSelectedInfo:     (rows: RowItem[]) => void;
   openShell:            () => void;
 }
 
@@ -203,7 +217,8 @@ export default defineComponent({
           availableActions:     this.getVirtualMachineActions(vm, status),
           startVirtualMachine:  () => this.limaVMSetRunning({ namespace, name, running: true }),
           stopVirtualMachine:   () => this.limaVMSetRunning({ namespace, name, running: false }),
-          openLogs:             () => this.openDetails(namespace, name, '#tab-logs'),
+          openInfo:             () => this.openDetails(namespace, name),
+          openSelectedInfo:     (selection: RowItem[]) => this.openSelectedInfo(selection),
           openShell:            () => this.openShell(namespace, name),
           deleteVirtualMachine: async(rows?: RowItem[]) => {
             // The context menu passes the table's live selection, and the
@@ -243,8 +258,8 @@ export default defineComponent({
      * Return the row menu and bulk actions for a LimaVM. Start and Stop set
      * `spec.running`, so each is enabled only when it would change that
      * field. Delete also needs a VM that has stopped, has failed or has not
-     * been created yet. These three leave the App's own VM alone. Logs and
-     * Shell do not change the VM, so they work for the App's VM too. Logs is
+     * been created yet. These three leave the App's own VM alone. Info and
+     * Shell do not change the VM, so they work for the App's VM too. Info is
      * enabled in every state, and Shell needs a running VM.
      */
     getVirtualMachineActions(vm: LimaVM, status: LimaVMStatus): Action[] {
@@ -253,6 +268,13 @@ export default defineComponent({
       const atRest = ['Stopped', 'Pending', 'Failed'].includes(status.state);
 
       return [
+        {
+          label:      this.t('virtualMachines.action.info'),
+          action:     'openInfo',
+          enabled:    true,
+          bulkable:   true,
+          bulkAction: 'openSelectedInfo',
+        },
         {
           label:    this.t('virtualMachines.action.start'),
           action:   'startVirtualMachine',
@@ -273,18 +295,25 @@ export default defineComponent({
           bulkAction: 'deleteVirtualMachine',
         },
         {
-          label:    this.t('virtualMachines.action.logs'),
-          action:   'openLogs',
-          enabled:  true,
-          bulkable: false,
-        },
-        {
           label:    this.t('virtualMachines.action.shell'),
           action:   'openShell',
           enabled:  status.state === 'Running',
           bulkable: false,
         },
       ];
+    },
+    onVirtualMachineNameClick(event: MouseEvent, row: RowItem) {
+      openOnPlainClick(event, () => row.openInfo());
+    },
+    /**
+     * Open the details page for the given VM nearest the top of the table.
+     * VM names are unique only within a namespace, so match by uid.
+     */
+    openSelectedInfo(rows: RowItem[]) {
+      const shown: RowItem[] = (this.$refs.virtualMachinesTable as any)?.shownRows ?? [];
+      const { namespace, name } = topmostDrawn(shown, rows, row => row.metadata.uid).metadata;
+
+      this.openDetails(namespace ?? '', name ?? '');
     },
     openShell(namespace: string, name: string) {
       requestShell(`${ namespace }/${ name }`);
@@ -294,7 +323,7 @@ export default defineComponent({
      * Open the VM's details page. When rows are selected in the table, the
      * page opens with its switcher list showing those VMs and this one.
      */
-    openDetails(namespace: string, name: string, hash: string) {
+    openDetails(namespace: string, name: string, hash?: string) {
       const selected: RowItem[] = (this.$refs.virtualMachinesTable as any)?.selectedRows ?? [];
       const query = switcherQuery(selected.map(row => `${ row.metadata.namespace }/${ row.metadata.name }`), `${ namespace }/${ name }`);
 

@@ -240,7 +240,7 @@ describe('Containers methods', () => {
       const wrapper = await mountPage([web]);
 
       expect(wrapper.find('[data-testid="container-state"]').attributes('label')).toBe(ContainerStatus.Exited);
-      expect(wrapper.find('.container-name-link').text()).toBe('web');
+      expect(wrapper.find('.details-link').text()).toBe('web');
       expect(wrapper.findAll('tr.main-row td').map(cell => cell.text())).toEqual(expect.arrayContaining([
         'nginx',
         dayjs(startedAt).toNow(true),
@@ -279,7 +279,7 @@ describe('Containers methods', () => {
         const wrapper = await mountPage([idle, attached, stopped], { $router: { push } });
 
         return Object.fromEntries(wrapper.findAll('tr.main-row').map(row => [
-          row.get('.container-name-link').text(),
+          row.get('.details-link').text(),
           row.get('[data-testid="shell-session-button"]'),
         ]));
       }
@@ -331,7 +331,7 @@ describe('Containers methods', () => {
       async function openWithSelection(selected: string[], opened: string) {
         const { wrapper, push } = await mountWithSelection(selected);
 
-        await wrapper.findAll('.container-name-link').find(link => link.text() === opened)!.trigger('click');
+        await wrapper.findAll('.details-link').find(link => link.text() === opened)!.trigger('click');
 
         return push;
       }
@@ -389,6 +389,15 @@ describe('Containers methods', () => {
       it('leaves the query empty without a selection', async() => {
         expect(await openWithSelection([], 'cache'))
           .toHaveBeenCalledWith({ path: '/containers/info/cache-id', query: {}, hash: undefined });
+      });
+
+      it('lets Tab reach a container\'s name link and opens the container on Enter', async() => {
+        const { wrapper, push } = await mountWithSelection([]);
+        const link = wrapper.findAll('.details-link').find(link => link.text() === 'cache')!;
+
+        expect(link.attributes('tabindex')).toBe('0');
+        await link.trigger('keydown', { key: 'Enter' });
+        expect(push).toHaveBeenCalledWith({ path: '/containers/info/cache-id', query: {}, hash: undefined });
       });
     });
 
