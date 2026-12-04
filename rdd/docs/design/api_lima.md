@@ -33,6 +33,15 @@ status:
   observedTemplateResourceVersion: "12345"
   restartNeeded: false
   restartCount: 3
+  portForwards:
+  - protocol: tcp
+    hostIP: 127.0.0.1
+    hostPort: 8080
+    guestIP: 0.0.0.0
+    guestPort: 8080
+  cpus: 4
+  memory: 4Gi
+  disk: 100Gi
   conditions:
   - type: Created
     status: "True"
@@ -55,11 +64,19 @@ status:
 
 - **spec.templateRef**: Specifies the `lima.yaml` template for the machine. The template must pass Lima validation or the `LimaVM` creation will fail. 
 
-    Initially the only way to specify a template is via a ConfigMap that will store the "fully embedded" template under the `template` key. It cannot reference external base templates or scripts. This will change eventually when `spec.templateRef.name` can also be set to a URL. The default for `spec.templateRef.namespace` is the same as `metadata.namespace`.
+    The template is stored in a ConfigMap under the `template` key. The default for `spec.templateRef.namespace` is the same as `metadata.namespace`.
 
-    The `LimaVM` controller will create a new ConfigMap (in `metadata.namespace`) with the `metadata.name` and a `"-template"` suffix to store a copy of the validated template. This name is stored under `status.templateConfigMap`. The original `spec.templateRef` source is never accessed again after this, and can be modified or deleted without affecting the `LimaVM` resource. The `spec.templateRef` is immutable after creation and only serves as documentation.
+    The template can reference base templates and provision scripts, as Lima templates do. A probe's script has to be inline, because Lima doesn't embed a probe's `file:` reference. A `template:` name, such as `template:_images/ubuntu`, resolves to a ConfigMap in the `lima-templates` namespace. A relative or absolute path resolves to a ConfigMap in the `spec.templateRef` namespace. Only ConfigMaps labeled `lima.rancherdesktop.io/template-library: "true"` can be referenced, and each one's `lima.rancherdesktop.io/template-path` annotation gives its path, such as `common.yaml`. A path reference must spell that path exactly, extension included. A namespace can hold only one ConfigMap for each path. `http(s):` and `github:` references are fetched as `limactl` fetches them.
+
+    rdd writes Lima's stock templates into `lima-templates` at every start. It rewrites any stock template that was edited, and takes over any other ConfigMap at a stock template's path. So if you add your own template to `lima-templates` and a later Lima release ships one at the same path, rdd replaces yours. To change a stock template, copy it into the `spec.templateRef` namespace under its own path and reference it by that path.
+
+    The `LimaVM` controller will create a new ConfigMap (in `metadata.namespace`) with the `metadata.name` and a `"-template"` suffix to store the validated template, with every reference embedded. This name is stored under `status.templateConfigMap`. The original `spec.templateRef` source is never accessed again after this, and can be modified or deleted without affecting the `LimaVM` resource. The `spec.templateRef` is immutable after creation and is only documentation.
 
     The `status.templateConfigMap` can be modified, but must pass Lima validation for the update to succeed. If `spec.running` is `true` and the template has changed, then the instance will be restarted. The `status.templateConfigMap` cannot be deleted, except by deleting the `LimaVM` resource itself, which will clean up owned resources automatically.
+
+    Admission also rejects a template whose VM type the host doesn't offer or can't run, or whose mount type that VM type doesn't accept, so a dry run reports the problem before the `LimaVM` exists. A template without `vmType` is checked as Lima's default for the host and the template's arch, and a template that names an external driver is not checked. An update is checked only when it changes the template's `vmType`, `arch` or `mountType`, so a VM whose type later stops being available can still have its template edited, and can still be deleted.
+
+    A larger `disk` size in the template takes effect at the instance's next start, when the controller grows the disk as `limactl start` does. Lima cannot shrink a disk, so a smaller size fails the start and sets `Running` to `False` with reason `StartFailed`.
 
     When the first image for the instance's arch has a location starting with `embedded:`, the controller uses the distro image built into the binary that runs it, `rdd` or a standalone `lima-controller`. That image is the raw disk image, or on Windows the rootfs tarball that WSL2 imports. A binary built without the image fails to create such an instance and sets `Created` to `False` with reason `CreateFailed`. Lima downloads and decompresses any other image itself, and needs `xz` on the host for an `.xz` one.
 
@@ -74,6 +91,20 @@ status:
 - **status.restartNeeded**: Indicates a restart has been requested but not yet executed. The reconciler sets this field when it processes a `restartRequested` annotation or detects a template change on a running instance. The reconciler clears the flag when stopping the instance (before the restart begins), not after the restart completes. When the instance is already stopped, the reconciler clears the flag immediately. When the instance is starting, the reconciler waits for boot to finish before stopping.
 
 - **status.restartCount**: Tracks how many times the instance has reached the Running state. The reconciler increments this counter each time it sets `Running=True/Started`. Because the next value is predictable, callers can use `kubectl wait --for=jsonpath` to block until a restart completes — something `lastTransitionTime` cannot support since `kubectl wait` matches exact values, not comparisons.
+
+- **status.portForwards**: Lists the guest ports forwarded to the host, sorted by host port. Each entry has `protocol` (`tcp` or `udp`), `hostIP`, `hostPort`, `guestIP`, and `guestPort`. The reconciler builds the list from the `portForward` events in the hostagent's event stream, and clears it whenever the instance is neither starting nor running. When a guest process listens on a port over both IPv4 and IPv6, the port shows up twice, once per guest address, with the same host address. For a TCP port on macOS and Linux, only one of the two host listeners can bind that address, but the list keeps both entries.
+
+    The list leaves out socket forwards, such as the Docker and containerd sockets in the App's template. Lima forwards a guest socket without an event, and rdd skips a forward whose host address is a socket path. The list also leaves out `static: true` rules, because Lima sets them up without events. Lima reports a forward before it binds the host port and doesn't report a failed bind, so a host port held by another process still shows up in the list. On Windows, host-switch forwards container and Kubernetes service ports, and the list doesn't include them.
+
+    To print the App VM's list:
+
+    ```shell
+    rdd ctl get limavm rd --namespace rancher-desktop --output jsonpath='{range .status.portForwards[*]}{.protocol} {.hostIP}:{.hostPort} -> {.guestIP}:{.guestPort}{"\n"}{end}'
+    ```
+
+- **status.shellSessionOpen**: `true` while rdd has a shell session open in the instance, whether or not a client is attached; absent otherwise. The [shell endpoint](#shell) opens these sessions.
+
+- **status.cpus**, **status.memory**, **status.disk**: The CPU count, memory size and main disk size configured for the instance, after Lima fills in its defaults. The disk size is the configured size, not the space that the disk uses on the host. The reconciler reads them from the instance's `lima.yaml` once the instance exists, and again after each template change. So for a running instance, they show the new values before the restart applies them. On WSL2, where Lima cannot set them per instance, all three stay unset.
 
 - **status.conditions**: Standard Kubernetes conditions tracking the LimaVM state.
 
@@ -123,6 +154,29 @@ The `rdd limavm` commands would support:
 
 Currently, the reconciler force-stops the instance on deletion. Graceful shutdown on delete could be added via the grace period mechanism described above.
 
+### Shell
+
+An endpoint at `/passthrough/limavm/shell/${namespace}/${name}` opens an interactive shell in the instance. [Terminal sessions](terminal-sessions.md) describes the endpoint, its wire format, and how sessions outlive their clients.
+
+### Logs
+
+An endpoint at `/passthrough/limavm/logs/${namespace}/${name}` streams the instance's host agent log, `ha.stderr.log`, over a WebSocket. rdd sends each line of the log, with its newline, as one binary message and discards any message from the client.
+
+The endpoint takes two query parameters.
+
+| Parameter | Description | Default |
+|-----------|-------------|---------|
+| `tail` | Start with the log's last N lines, where N is a non-negative integer. | The whole log |
+| `follow` | Keep the stream open and send lines as the host agent writes them. | `true` |
+
+A followed stream waits for a log that doesn't exist yet, such as the log of an instance that has never started. With `follow=false`, the stream closes at once instead. rdd renames the log whenever the instance starts, and a followed stream then sends the rest of the old log and goes on with the new log from its first line. The stream checks for a new log four times a second. So if rdd replaces a log less than a quarter of a second after creating it, the stream can skip that log.
+
+A followed stream sends a line once the host agent ends it with a newline. The stream sends an unfinished last line only when rdd renames the log, or at the end of the log with `follow=false`, and it adds the missing newline.
+
+A followed stream stays open after its LimaVM is deleted, until the client closes it. If a LimaVM with the same name is created, in any namespace, the stream goes on with that LimaVM's log.
+
+Before it upgrades the connection to a WebSocket, rdd answers an invalid path or parameter with HTTP status 400, a LimaVM that doesn't exist with 404, and a failure to read the LimaVM with 500. When reading the log fails after the upgrade, rdd closes the WebSocket with code 1011 and the error message, cut to its first 123 bytes.
+
 ### LimaVM Component Interactions
 
 ```mermaid
@@ -137,7 +191,7 @@ sequenceDiagram
     User->>MW: Create LimaVM
     MW->>MW: Validate name uniqueness
     MW->>VW: Create template ConfigMap
-    VW->>VW: Validate template YAML
+    VW->>VW: Validate template YAML and its VM type
     MW->>MW: Add finalizer to LimaVM
     MW-->>User: LimaVM created
 
@@ -148,6 +202,7 @@ sequenceDiagram
     R->>R: Extract embedded image
     R->>Lima: Prepare (download, disks)
     R->>R: Set Created=True
+    R->>R: Set status.cpus, memory, disk
 
     User->>R: Set spec.running=true
     R->>R: Set Running=False (Starting)
@@ -169,7 +224,7 @@ sequenceDiagram
 | Component | Responsibility | Hands off to |
 |-----------|---------------|--------------|
 | **Mutating Webhook** | Creates template ConfigMap, adds finalizer, validates name uniqueness | ConfigMap Validator |
-| **ConfigMap Validator** | Validates template YAML, blocks deletion of in-use templates | Reconciler |
+| **ConfigMap Validator** | Validates template YAML, checks its VM type and mount type against the host, blocks deletion of in-use templates | Reconciler |
 | **Reconciler** | Sets owner reference, creates Lima instance, manages running state | Finalizer (on deletion) |
 | **Finalizer** | Stops and deletes Lima instance, cleans up owned resources | — |
 
@@ -181,7 +236,7 @@ A watcher goroutine monitors each hostagent process. If the hostagent crashes, t
 
 ### Running State Lifecycle
 
-The reconciler manages the hostagent process for each `LimaVM`. A watcher goroutine monitors the hostagent and triggers reconciles on state changes. The reconciler reads the watcher's in-memory phase and writes Kubernetes conditions — the watcher never writes conditions directly.
+The reconciler manages the hostagent process for each `LimaVM`. A watcher goroutine monitors the hostagent and triggers reconciles on state changes. The reconciler reads the watcher's in-memory phase and port-forward set, and writes the Kubernetes conditions and `status.portForwards`. The watcher never writes the status itself.
 
 #### Normal Start
 

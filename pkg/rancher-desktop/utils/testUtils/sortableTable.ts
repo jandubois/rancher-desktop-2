@@ -7,8 +7,12 @@
  */
 
 import { jest } from '@jest/globals';
+import { Dropdown } from 'floating-vue';
+import { createStore } from 'vuex';
 
 import { t } from './translations';
+
+import { getters as prefsGetters } from '@pkg/store/prefs';
 
 /**
  * The `global` mount options shared by the specs that render a SortableTable,
@@ -16,6 +20,7 @@ import { t } from './translations';
  */
 export function sortableTableGlobal(mocks: Record<string, unknown> = {}) {
   return {
+    components: { VDropdown: Dropdown },
     directives: {
       'clean-html':      {},
       'clean-tooltip':   {},
@@ -24,9 +29,13 @@ export function sortableTableGlobal(mocks: Record<string, unknown> = {}) {
       tooltip:           {},
       'trim-whitespace': {},
     },
-    mocks: {
+    plugins: [createStore({ getters: { 'i18n/t': () => t } })],
+    mocks:   {
       $store: {
         getters:  {
+          'i18n/t':                                    t,
+          // The real getter over an empty state, so every preference has its default.
+          'prefs/get':                                 prefsGetters.get({ data: {} }),
           'resource-fetch/isTooManyItemsToAutoUpdate': false,
           'resource-fetch/manualRefreshIsLoading':     false,
         },

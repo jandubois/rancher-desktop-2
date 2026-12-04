@@ -2,9 +2,11 @@ import { watch } from 'vue';
 import { Plugin } from 'vuex';
 
 import type { RootState } from '@pkg/entry/store';
-import { defineResource, resourceMutations, resourceState, resourceWatchActions } from '@pkg/store/rddConnection';
+import { defineResource, isNotFound, resourceMutations, resourceState, resourceWatchActions } from '@pkg/store/rddConnection';
 import { ActionTree, GetterTree, MutationsType } from '@pkg/store/ts-helpers';
 import ipcRenderer from '@pkg/utils/ipcRenderer';
+import { LIMA_TEMPLATE_LIBRARY_LABEL, LIMA_TEMPLATE_LIBRARY_NAMESPACE } from '@pkg/utils/limaTemplates';
+import type { VMCreateDialogResult } from '@pkg/utils/vmCreateDialog';
 import * as RDDClient from '@rdd-client';
 
 type RDDState = ReturnType<typeof state>;
@@ -24,6 +26,14 @@ const resources = [
     list:       client => client.listNamespacedConfigMap({ namespace: 'rdd-system' }),
   }),
   defineResource({
+    name:          'limaTemplates',
+    type:          'ConfigMap',
+    path:          () => `/api/v1/namespaces/${ LIMA_TEMPLATE_LIBRARY_NAMESPACE }/configmaps`,
+    labelSelector: () => `${ LIMA_TEMPLATE_LIBRARY_LABEL }=true`,
+    makeClient:    config => config.makeApiClient(RDDClient.CoreV1Api),
+    list:          (client, { labelSelector }) => client.listNamespacedConfigMap({ namespace: LIMA_TEMPLATE_LIBRARY_NAMESPACE, labelSelector }),
+  }),
+  defineResource({
     name:       'apps',
     type:       'App',
     path:       () => '/apis/app.rancherdesktop.io/v1alpha1/apps',
@@ -35,7 +45,50 @@ const resources = [
     path:       () => '/apis/rdd.rancherdesktop.io/v1alpha1/hostinfos',
     makeClient: config => config.makeApiClient(RDDClient.RddRancherdesktopIoV1alpha1Api),
   }),
+  defineResource({
+    name:       'limaVMs',
+    type:       'LimaVM',
+    path:       () => '/apis/lima.rancherdesktop.io/v1alpha1/limavms',
+    makeClient: config => config.makeApiClient(RDDClient.LimaRancherdesktopIoV1alpha1Api),
+    list:       client => client.listLimaVMForAllNamespaces(),
+  }),
+  defineResource({
+    name:       'rancherManagers',
+    type:       'RancherManager',
+    path:       () => '/apis/app.rancherdesktop.io/v1alpha1/ranchermanagers',
+    makeClient: config => config.makeApiClient(RDDClient.AppRancherdesktopIoV1alpha1Api),
+  }),
 ] as const;
+
+/**
+ * The name of the draft ConfigMap and dry-run LimaVM that check the Create VM
+ * dialog's template overlay.  At most one Create VM dialog is open, so one
+ * name is enough.
+ */
+const templateDraftName = 'vm-create-dialog-draft';
+/** The draft ConfigMap's namespace, which always exists. */
+const templateDraftNamespace = 'default';
+/** The field manager of the draft ConfigMap's server-side apply. */
+const templateDraftFieldManager = 'rancher-desktop-vm-create-dialog';
+
+/** Request options that abort the request when `signal` aborts. */
+function signalOptions(signal: AbortSignal): RDDClient.ConfigurationOptions<RDDClient.ObservableMiddleware> {
+  const middleware: RDDClient.ObservableMiddleware = {
+    pre(context) {
+      context.setSignal(signal);
+
+      return new RDDClient.Observable(Promise.resolve(context));
+    },
+    post(context) {
+      return new RDDClient.Observable(Promise.resolve(context));
+    },
+  };
+
+  return { middleware: [middleware], middlewareMergeStrategy: 'append' };
+}
+
+/** The name of the RancherManager singleton, which rdd creates only on macOS. */
+export const RancherManagerName = 'rancher-manager';
 
 export const state = () => ({
   ...resourceState(resources),
@@ -56,6 +109,9 @@ export const getters = {
   },
   settled(state, getters) {
     return getters.status('Settled');
+  },
+  rancherManager(state): RDDClient.IoRancherdesktopAppV1alpha1RancherManager | undefined {
+    return state.rancherManagers?.find(item => item.metadata?.name === RancherManagerName);
   },
 } satisfies GetterTree<RDDState>;
 
@@ -148,6 +204,205 @@ export const actions = {
       console.error(err);
       commit('SET_ERROR', err);
     });
+  },
+
+  /** Ask the LimaVM controller to start or stop the given LimaVM. */
+  async limaVMSetRunning({ rootState, commit }, { namespace, name, running }: { namespace: string, name: string, running: boolean }) {
+    const { config } = rootState['rdd-connection'];
+    const client = config.makeApiClient(RDDClient.LimaRancherdesktopIoV1alpha1Api);
+
+    await client.patchNamespacedLimaVM(
+      { namespace, name, body: { spec: { running } } },
+      RDDClient.setHeaderOptions('Content-Type', RDDClient.PatchStrategy.MergePatch),
+    ).catch((err: Error) => {
+      commit('SET_ERROR', err);
+    });
+  },
+
+  /** Delete the given LimaVM. */
+  async limaVMDelete({ rootState, commit }, { namespace, name }: { namespace: string, name: string }) {
+    const { config } = rootState['rdd-connection'];
+    const client = config.makeApiClient(RDDClient.LimaRancherdesktopIoV1alpha1Api);
+
+    await client.deleteNamespacedLimaVM({ namespace, name }).catch((err: Error) => {
+      if (!isNotFound(err)) {
+        commit('SET_ERROR', err);
+      }
+    });
+  },
+
+  /**
+   * Create a LimaVM from a library template, as `rdd limavm create` does: a
+   * ConfigMap holding the template, then the LimaVM referring to it, which
+   * then owns the ConfigMap so that deleting the VM deletes it too.  With
+   * `createNamespace` it first creates the namespace, and deletes it again
+   * when the ConfigMap or the LimaVM cannot be created.
+   */
+  async limaVMCreate({ rootState, commit }, {
+    namespace, createNamespace, name, overlay, running,
+  }: Omit<VMCreateDialogResult, 'createNamespace'> & { createNamespace?: boolean }) {
+    const { config } = rootState['rdd-connection'];
+    const coreClient = config.makeApiClient(RDDClient.CoreV1Api);
+    const limaClient = config.makeApiClient(RDDClient.LimaRancherdesktopIoV1alpha1Api);
+    const deleteNamespace = async() => {
+      if (!createNamespace) {
+        return;
+      }
+      await coreClient.deleteNamespace({ name: namespace }).catch((deleteErr: Error) => {
+        if (!isNotFound(deleteErr)) {
+          console.error(deleteErr);
+        }
+      });
+    };
+
+    if (createNamespace) {
+      try {
+        await coreClient.createNamespace({
+          body: { apiVersion: 'v1', kind: 'Namespace', metadata: { name: namespace } },
+        });
+      } catch (err) {
+        commit('SET_ERROR', err as Error);
+
+        return;
+      }
+    }
+
+    try {
+      await coreClient.createNamespacedConfigMap({
+        namespace,
+        body: {
+          apiVersion: 'v1',
+          kind:       'ConfigMap',
+          metadata:   { name },
+          data:       { template: overlay },
+        },
+      });
+    } catch (err) {
+      await deleteNamespace();
+      commit('SET_ERROR', err as Error);
+
+      return;
+    }
+
+    let vm: RDDClient.IoRancherdesktopLimaV1alpha1LimaVM;
+
+    try {
+      vm = await limaClient.createNamespacedLimaVM({
+        namespace,
+        body: {
+          apiVersion: 'lima.rancherdesktop.io/v1alpha1',
+          kind:       'LimaVM',
+          metadata:   { name },
+          spec:       { templateRef: { name }, running },
+        },
+      });
+    } catch (err) {
+      await coreClient.deleteNamespacedConfigMap({ namespace, name }).catch((deleteErr: Error) => {
+        if (!isNotFound(deleteErr)) {
+          console.error(deleteErr);
+        }
+      });
+      await deleteNamespace();
+      commit('SET_ERROR', err as Error);
+
+      return;
+    }
+
+    const ownerReferences = [{
+      apiVersion:         'lima.rancherdesktop.io/v1alpha1',
+      kind:               'LimaVM',
+      name,
+      uid:                vm.metadata?.uid,
+      controller:         true,
+      blockOwnerDeletion: true,
+    }];
+
+    await coreClient.patchNamespacedConfigMap(
+      { namespace, name, body: { metadata: { ownerReferences } } },
+      RDDClient.setHeaderOptions('Content-Type', RDDClient.PatchStrategy.MergePatch),
+    ).catch((err: Error) => {
+      commit('SET_ERROR', err);
+    });
+  },
+
+  /**
+   * Check a new VM's template overlay the way creating the VM would.  The LimaVM
+   * webhook merges and validates a template only when the ConfigMap in its
+   * templateRef exists.  So this stores the overlay in a draft ConfigMap in
+   * `default`, then dry-runs a LimaVM that references the draft.  A dry run in a
+   * namespace that doesn't exist yet fails, so for a new namespace the dialog
+   * passes `default`.  The webhook looks up file paths in the overlay among
+   * the library ConfigMaps of the draft's namespace, `default`, but creating
+   * the VM looks them up in the VM's own namespace.  So for an overlay with a
+   * file path, the check and the create can give different results.
+   *
+   * It throws the dry run's error when the check fails, and the signal's
+   * reason when `signal` aborts.
+   */
+  async limaVMTemplateCheck({ dispatch }, { overlay, namespace, signal }: { overlay: string, namespace: string, signal: AbortSignal }) {
+    const config: RDDClient.KubeConfig = await dispatch('rdd-connection/fetchConfig', undefined, { root: true });
+    const coreClient = config.makeApiClient(RDDClient.CoreV1Api);
+    const limaClient = config.makeApiClient(RDDClient.LimaRancherdesktopIoV1alpha1Api);
+
+    signal.throwIfAborted();
+    // The draft must not have the template-configmap label, because rdd's
+    // template validator rejects an overlay that has a `base`.
+    await coreClient.patchNamespacedConfigMap(
+      {
+        namespace:    templateDraftNamespace,
+        name:         templateDraftName,
+        fieldManager: templateDraftFieldManager,
+        force:        true,
+        body:         {
+          apiVersion: 'v1',
+          kind:       'ConfigMap',
+          metadata:   {
+            name:      templateDraftName,
+            namespace: templateDraftNamespace,
+            labels:    { 'lima.rancherdesktop.io/template-draft': 'true' },
+          },
+          data: { template: overlay },
+        },
+      },
+      RDDClient.setHeaderOptions('Content-Type', RDDClient.PatchStrategy.ServerSideApply, signalOptions(signal)),
+    );
+    signal.throwIfAborted();
+    await limaClient.createNamespacedLimaVM(
+      {
+        namespace,
+        dryRun: 'All',
+        body:   {
+          apiVersion: 'lima.rancherdesktop.io/v1alpha1',
+          kind:       'LimaVM',
+          metadata:   { name: templateDraftName },
+          spec:       { templateRef: { name: templateDraftName, namespace: templateDraftNamespace }, running: false },
+        },
+      },
+      signalOptions(signal),
+    );
+  },
+
+  /** Delete the draft ConfigMap of limaVMTemplateCheck, if there is one. */
+  async limaVMTemplateDraftDelete({ dispatch }) {
+    const config: RDDClient.KubeConfig = await dispatch('rdd-connection/fetchConfig', undefined, { root: true });
+    const coreClient = config.makeApiClient(RDDClient.CoreV1Api);
+
+    await coreClient.deleteNamespacedConfigMap({ namespace: templateDraftNamespace, name: templateDraftName }).catch((err: Error) => {
+      if (!isNotFound(err)) {
+        throw err;
+      }
+    });
+  },
+
+  /** Merge the given fields into the RancherManager's spec. */
+  async patchRancherManagerSpec({ rootState }, spec: RDDClient.IoRancherdesktopAppV1alpha1RancherManagerSpec) {
+    const { config } = rootState['rdd-connection'];
+    const client = config.makeApiClient(RDDClient.AppRancherdesktopIoV1alpha1Api);
+
+    await client.patchRancherManager(
+      { name: RancherManagerName, body: { spec } },
+      RDDClient.setHeaderOptions('Content-Type', RDDClient.PatchStrategy.MergePatch),
+    );
   },
 } satisfies ActionTree<RDDState, RootState, typeof mutations, typeof getters>;
 

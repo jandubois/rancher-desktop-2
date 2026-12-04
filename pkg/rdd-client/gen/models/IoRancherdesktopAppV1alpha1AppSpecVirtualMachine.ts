@@ -13,7 +13,7 @@
 import { HttpFile } from '../http/http';
 
 /**
-* virtualMachine specifies the VM resource allocation (CPUs and memory).
+* virtualMachine specifies the VM\'s CPUs, memory and provisioning script.
 */
 export class IoRancherdesktopAppV1alpha1AppSpecVirtualMachine {
     /**
@@ -21,9 +21,25 @@ export class IoRancherdesktopAppV1alpha1AppSpecVirtualMachine {
     */
     'cpus'?: number;
     /**
+    * disk is the size of the VM\'s disk, as a Kubernetes resource quantity (e.g. \"150Gi\"). It must be at least 100Gi, Lima\'s default. The disk can only grow, so the admission controller rejects a size below the current one. When unset, the admission controller fills in 100Gi. WSL2 ignores it. Changing it restarts the VM.
+    */
+    'disk'?: any;
+    /**
     * memory is the amount of RAM to allocate to the VM, as a Kubernetes resource quantity (e.g. \"4Gi\", \"2048Mi\"). Must be at least 2Gi and no greater than the total memory on the host. When unset, the admission controller fills in the default amount.
     */
     'memory'?: any;
+    /**
+    * mountType selects how host directories are shared into the VM. When unset, rdd uses the VM type\'s default: virtiofs for vz and krunkit, 9p for qemu, and wsl2 for wsl2. The App webhook rejects a mount type that the VM type does not accept.
+    */
+    'mountType'?: IoRancherdesktopAppV1alpha1AppSpecVirtualMachineMountTypeEnum;
+    /**
+    * provisionScript is a script that runs as root inside the VM each time the VM starts, before the container engine and Kubernetes start. Because it runs on every start, it should be safe to run again. A shebang line picks the interpreter; without one, bash runs it. When it fails, the VM still starts, and the journal of the guest\'s rancher-desktop-provision unit records the exit status. Changing it restarts the VM.
+    */
+    'provisionScript'?: string;
+    /**
+    * vmType selects the hypervisor that runs the VM. When unset, rdd uses vz on macOS, qemu on Linux, and wsl2 on Windows.
+    */
+    'vmType'?: IoRancherdesktopAppV1alpha1AppSpecVirtualMachineVmTypeEnum;
 
     static readonly discriminator: string | undefined = undefined;
 
@@ -37,9 +53,33 @@ export class IoRancherdesktopAppV1alpha1AppSpecVirtualMachine {
             "format": ""
         },
         {
+            "name": "disk",
+            "baseName": "disk",
+            "type": "any",
+            "format": ""
+        },
+        {
             "name": "memory",
             "baseName": "memory",
             "type": "any",
+            "format": ""
+        },
+        {
+            "name": "mountType",
+            "baseName": "mountType",
+            "type": "IoRancherdesktopAppV1alpha1AppSpecVirtualMachineMountTypeEnum",
+            "format": ""
+        },
+        {
+            "name": "provisionScript",
+            "baseName": "provisionScript",
+            "type": "string",
+            "format": ""
+        },
+        {
+            "name": "vmType",
+            "baseName": "vmType",
+            "type": "IoRancherdesktopAppV1alpha1AppSpecVirtualMachineVmTypeEnum",
             "format": ""
         }    ];
 
@@ -50,3 +90,18 @@ export class IoRancherdesktopAppV1alpha1AppSpecVirtualMachine {
     public constructor() {
     }
 }
+
+export enum IoRancherdesktopAppV1alpha1AppSpecVirtualMachineMountTypeEnum {
+    Virtiofs = 'virtiofs',
+    _9p = '9p',
+    ReverseSshfs = 'reverse-sshfs',
+    Wsl2 = 'wsl2'
+}
+export enum IoRancherdesktopAppV1alpha1AppSpecVirtualMachineVmTypeEnum {
+    Vz = 'vz',
+    Qemu = 'qemu',
+    Krunkit = 'krunkit',
+    Wsl2 = 'wsl2',
+    Hcs = 'hcs'
+}
+

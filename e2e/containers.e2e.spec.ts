@@ -8,7 +8,7 @@ import { ContainerShellPage } from './pages/container-shell-page';
 import { ContainerStatsPage } from './pages/container-stats-page';
 import { ContainersPage } from './pages/containers-page';
 import { NavPage } from './pages/nav-page';
-import { getRDDConfig, startSlowerDesktop, teardown, tool } from './utils/TestUtils';
+import { getRDDConfig, isWindowEnabled, startSlowerDesktop, teardown, tool } from './utils/TestUtils';
 
 import { APP_NAMESPACE } from '@pkg/utils/rdd';
 import * as RDDClient from '@rdd-client';
@@ -54,6 +54,20 @@ test.describe('Containers', () => {
     return container;
   }
 
+  const mainWindowEnabled = () => isWindowEnabled(electronApp, page);
+  // The API server builds a CRD's storage on the first request for it,
+  // and a list that arrives before the new cache is ready fails with 429.
+  const listCreateRequests = async() => {
+    let items: RDDClient.IoRancherdesktopContainersV1alpha1ContainerCreateRequest[] = [];
+
+    await expect(async() => {
+      ({ items } = await client.listNamespacedContainerCreateRequest({ namespace: APP_NAMESPACE }));
+    }).toPass({ timeout: 10_000 });
+
+    return items;
+  };
+  const createRequestNames = async() => (await listCreateRequests()).map(request => request.metadata?.name);
+
   /**
    * Return some unspecified container.
    */
@@ -77,7 +91,7 @@ test.describe('Containers', () => {
     const testContainerName = testContainer.status!.name;
 
     const row = await containersPage.waitForContainerToAppear(testContainerId);
-    await expect(row.locator('.container-name-link')).toHaveText(testContainerName);
+    await expect(row.locator('.details-link')).toHaveText(testContainerName);
     await containersPage.viewContainerInfo(testContainerId);
 
     await page.waitForURL(`**/containers/info/${ testContainerId }**`, {
@@ -339,6 +353,45 @@ test.describe('Containers', () => {
         } catch {}
       }
     }
+  });
+
+  test('should request a container from the Create dialog', async() => {
+    const name = `created-${ randomBytes(4).toString('hex') }`;
+
+    containersPage = await new NavPage(page).navigateTo('Containers');
+    await expect(containersPage.createButton).toBeEnabled({ timeout: 15_000 });
+    const dialog = await containersPage.openCreateDialog(electronApp);
+
+    // On macOS, a disabled main window blocks clicks on its child windows, the dialog included.
+    expect(await mainWindowEnabled()).toBe(true);
+    await dialog.image.fill('nginx:latest');
+    await dialog.name.fill(name);
+    await dialog.addPort('8080', '80', 'tcp');
+    await dialog.addEnv('GREETING', 'hello');
+    await Promise.all([dialog.page.waitForEvent('close'), dialog.createButton.click()]);
+
+    // The mock control plane doesn't reconcile create requests, so the
+    // container never appears. Check the request that the dialog made.
+    await expect.poll(async() => (await listCreateRequests())
+      .find(request => request.spec?.name === name)?.spec)
+      .toMatchObject({
+        image: 'nginx:latest',
+        name,
+        env:   { GREETING: 'hello' },
+        ports: [{ name: '80/tcp', bindings: [{ hostIP: '', hostPort: '8080' }] }],
+        state: 'running',
+      });
+  });
+
+  test('should not request a container when the Create dialog is cancelled', async() => {
+    containersPage = await new NavPage(page).navigateTo('Containers');
+    await expect(containersPage.createButton).toBeEnabled({ timeout: 15_000 });
+    const before = await createRequestNames();
+    const dialog = await containersPage.openCreateDialog(electronApp);
+
+    await dialog.image.fill('nginx:latest');
+    await Promise.all([dialog.page.waitForEvent('close'), dialog.cancelButton.click()]);
+    expect(await createRequestNames()).toEqual(before);
   });
 });
 

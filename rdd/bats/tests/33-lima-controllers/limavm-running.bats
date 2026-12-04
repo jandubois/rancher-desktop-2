@@ -26,9 +26,13 @@ local_teardown_file() {
     # Clean up any WSL2 distros created by tests.
     # Use a timeout because wsl.exe --unregister can hang.
     if is_windows; then
-        for vm in "${VM_NAME}" "stopped-vm"; do
-            timeout 30 bash -c "MSYS_NO_PATHCONV=1 wsl.exe --unregister 'lima-${vm}'" 2>/dev/null || true
-        done
+        timeout 30 bash -c "MSYS_NO_PATHCONV=1 wsl.exe --unregister 'lima-${VM_NAME}'" 2>/dev/null || true
+    fi
+    # Stop the client that follows the host agent log, if the test started it
+    # and it is still running.
+    if load_var LOGS_CLIENT_PID; then
+        # shellcheck disable=SC2031 # Loaded via load_var, not subshell
+        kill "${LOGS_CLIENT_PID}" 2>/dev/null || true
     fi
 }
 
@@ -82,12 +86,6 @@ get_hostagent_pid() {
     cat "${RDD_LIMA_HOME}/${name}/ha.pid"
 }
 
-assert_shell_succeeds() {
-    local name=$1
-    shift
-    rdd lima shell "${name}" "$@"
-}
-
 # On Windows, rdd.exe can't execute MSYS2 paths directly. Use "bash <path>"
 # so the editor command is resolved by bash, and convert the path for Win32.
 editor_cmd() {
@@ -96,21 +94,6 @@ editor_cmd() {
         echo "bash '$(cygpath -m "${script}")'"
     else
         echo "${script}"
-    fi
-}
-
-delete_test_vm() {
-    rdd ctl delete limavm "${VM_NAME}" --namespace "${NAMESPACE}"
-    # Wrap with an outer timeout because rdd ctl wait --timeout may not be
-    # enforced when the reconciler is stalled. On WSL2, a failed
-    # wsl.exe --unregister can deadlock wslservice.exe, blocking all
-    # subsequent wsl.exe calls (including store.Inspect in the reconciler).
-    # If the wait hangs, kill wslservice.exe to recover.
-    if ! timeout 90 rdd ctl wait --for=delete "limavm/${VM_NAME}" --namespace "${NAMESPACE}" --timeout=60s; then
-        if is_windows; then
-            MSYS_NO_PATHCONV=1 taskkill.exe /F /IM wslservice.exe || true
-        fi
-        false
     fi
 }
 
@@ -165,10 +148,52 @@ delete_test_vm() {
     try --max 60 --delay 5 -- assert_stdout_logs_contain "${VM_NAME}" "sshLocalPort"
 }
 
+@test "logs endpoint streams the host agent log" {
+    if ! curl_has_websocket_support; then
+        skip "curl does not support WebSocket"
+    fi
+    do_websocket "/passthrough/limavm/logs/${NAMESPACE}/${VM_NAME}?follow=false"
+    assert_output --partial "hostagent socket created"
+}
+
+@test "logs endpoint returns the last N lines for tail=N" {
+    if ! curl_has_websocket_support; then
+        skip "curl does not support WebSocket"
+    fi
+    do_websocket "/passthrough/limavm/logs/${NAMESPACE}/${VM_NAME}?follow=false&tail=2"
+    # Count the host agent's log lines, which are JSON objects; curl also
+    # prints the close frame's payload.
+    run -0 grep --count '^{' <<<"${output}"
+    assert_output 2
+}
+
+@test "logs endpoint refuses a negative tail" {
+    if ! curl_has_websocket_support; then
+        skip "curl does not support WebSocket"
+    fi
+    do_websocket_refused "/passthrough/limavm/logs/${NAMESPACE}/${VM_NAME}?tail=-1"
+    assert_output 400
+}
+
+@test "logs endpoint refuses a LimaVM that does not exist" {
+    if ! curl_has_websocket_support; then
+        skip "curl does not support WebSocket"
+    fi
+    do_websocket_refused "/passthrough/limavm/logs/${NAMESPACE}/no-such-vm"
+    assert_output 404
+}
+
 @test "shell executes command in running VM" {
-    # SSH inside the guest may not be ready immediately after Running=True
-    try --max 12 --delay 5 -- assert_shell_succeeds "${VM_NAME}" uname -s
+    run -0 rdd lima shell "${VM_NAME}" uname -s
     assert_line "Linux"
+}
+
+@test "guest interface gets the name set in Lima's network-config" {
+    skip_on_windows "rd-init does not run in the WSL2 guest"
+    # The user-mode network interface's set-name in Lima's network-config is
+    # eth0. If rd-init doesn't rename it, the guest keeps the name that udev
+    # gave it, such as enp0s1.
+    rdd lima shell "${VM_NAME}" ip link show dev eth0
 }
 
 @test "shell propagates the remote exit code" {
@@ -184,28 +209,38 @@ delete_test_vm() {
     assert_line "${expected}"
 }
 
-@test "shell fails when VM is not running" {
-    # Create a stopped VM to test shell error
-    rdd ctl apply -f - <<EOF
-apiVersion: lima.rancherdesktop.io/v1alpha1
-kind: LimaVM
-metadata:
-  name: stopped-vm
-  namespace: ${NAMESPACE}
-spec:
-  templateRef:
-    name: source-template
-    namespace: ${NAMESPACE}
-  running: false
-EOF
-    rdd ctl wait --for=condition=Created \
-        "limavm/stopped-vm" --namespace "${NAMESPACE}" --timeout=120s
+# Print the path of the file that receives the logs client's output.
+logs_client_output() {
+    echo "${BATS_FILE_TMPDIR}/logs-client.out"
+}
 
-    run -1 rdd lima shell "stopped-vm"
-    assert_output --partial "is not running"
+assert_logs_client_output_contains() { # <expected>
+    run -0 cat "$(logs_client_output)"
+    assert_output --partial "$1"
+}
 
-    # Cleanup
-    rdd ctl delete limavm "stopped-vm" --namespace "${NAMESPACE}" --grace-period=0
+assert_logs_client_output_after_shutdown_contains() { # <expected>
+    # shellcheck disable=SC2016 # $ is sed's last line
+    run -0 sed -n '/Shutting down the host agent/,$p' "$(logs_client_output)"
+    assert_output --partial "$1"
+}
+
+@test "logs endpoint follows the host agent log" {
+    if ! curl_has_websocket_support; then
+        skip "curl does not support WebSocket"
+    fi
+    websocket_endpoint "/passthrough/limavm/logs/${NAMESPACE}/${VM_NAME}?tail=1"
+    # The client follows the log across the stop and the restart in the tests
+    # below, and their waits add up to less than 15 minutes. Closing fd 3
+    # keeps bats from waiting for the client when this test ends.
+    timeout 1200 curl --header "Authorization: Bearer ${WEBSOCKET_TOKEN}" --insecure --no-buffer \
+        --no-progress-meter "${WEBSOCKET_URL}" </dev/null >"$(logs_client_output)" 2>&1 3>&- &
+    # shellcheck disable=SC2030 # Persisted via save_var, not subshell
+    LOGS_CLIENT_PID=$!
+    save_var LOGS_CLIENT_PID
+    # tail=1 sends the log's last line, a JSON object with a "msg" field, as
+    # soon as the stream connects.
+    try --max 30 --delay 1 -- assert_logs_client_output_contains '"msg":'
 }
 
 @test "stop the VM by setting running=false" {
@@ -222,8 +257,30 @@ EOF
         --reason=Stopped --timeout=300s
 }
 
+@test "logs endpoint streams the host agent's shutdown" {
+    if ! curl_has_websocket_support; then
+        skip "curl does not support WebSocket"
+    fi
+    try --max 30 --delay 1 -- assert_logs_client_output_contains "Shutting down the host agent"
+}
+
 @test "verify hostagent PID file is removed" {
     try --max 30 --delay 1 --until-fail -- assert_instance_running "${VM_NAME}"
+}
+
+@test "shell starts a stopped VM and waits for ssh" {
+    run -0 rdd lima shell "${VM_NAME}" uname -s
+    assert_line "Linux"
+    assert_instance_running "${VM_NAME}"
+}
+
+@test "logs endpoint follows the new log after a restart" {
+    if ! curl_has_websocket_support; then
+        skip "curl does not support WebSocket"
+    fi
+    # rdd renames the log at each VM start. The client prints this line after
+    # the shutdown only if it reads the new log.
+    try --max 30 --delay 1 -- assert_logs_client_output_after_shutdown_contains "hostagent socket created"
 }
 
 # Crash recovery tests
@@ -426,6 +483,33 @@ EOF
     refute_output
 }
 
+@test "shell waits for a restart requested while the VM boots" {
+    rdd limavm stop "${VM_NAME}"
+    rdd limavm start --wait=false "${VM_NAME}"
+    rdd ctl wait-condition "limavm/${VM_NAME}" Running=False --namespace "${NAMESPACE}" \
+        --reason=Starting --timeout=60s
+    # The controller lets this boot finish, then stops the VM and boots it
+    # again.
+    rdd limavm restart --wait=false "${VM_NAME}"
+
+    # Lima writes a new instance ID to /run/lima-ssh-ready each time its host
+    # agent starts the VM.
+    run_e -0 rdd limavm shell "${VM_NAME}" cat /run/lima-ssh-ready
+    # shellcheck disable=SC2030
+    SHELL_IID="${output}"
+    save_var SHELL_IID
+    assert_info "Waiting for ssh to LimaVM \"${VM_NAME}\": a restart is pending"
+}
+
+@test "shell ran on the boot after the restart" {
+    rdd ctl wait --for=condition=Running=True \
+        "limavm/${VM_NAME}" --namespace "${NAMESPACE}" --timeout=300s
+    load_var SHELL_IID
+    run_e -0 rdd limavm shell "${VM_NAME}" cat /run/lima-ssh-ready
+    # shellcheck disable=SC2031
+    assert_output "${SHELL_IID}"
+}
+
 @test "stop VM for stopped-restart test" {
     rdd ctl patch limavm "${VM_NAME}" --namespace "${NAMESPACE}" \
         --type=merge --patch '{"spec":{"running":false}}'
@@ -473,8 +557,10 @@ assert_restart_annotation_absent() {
 # We use Lima's env: field because it writes to /etc/environment on every boot,
 # so we can verify the new template took effect inside the guest.
 
-# Append an env variable to the original template.
+# Append an env variable to the original template. The disk line grows the
+# disk from Lima's 100GiB default on the same restart.
 MODIFIED_TEMPLATE="${RUNNING_TEMPLATE}
+disk: \"120GiB\"
 env:
   TEMPLATE_CHANGE_MARKER: applied"
 
@@ -529,8 +615,17 @@ assert_guest_env_var() {
 }
 
 @test "verify guest applied template change" {
-    # SSH may not be ready immediately after Running=True
-    try --max 12 --delay 5 -- assert_guest_env_var "${VM_NAME}" "TEMPLATE_CHANGE_MARKER" "applied"
+    assert_guest_env_var "${VM_NAME}" "TEMPLATE_CHANGE_MARKER" "applied"
+}
+
+@test "guest root filesystem grew past Lima's 100GiB default" {
+    if is_windows; then
+        skip "Lima doesn't create a disk file for a WSL2 instance"
+    fi
+    # Use --separate-stderr to avoid Lima driver warnings leaking into output.
+    run --separate-stderr -0 rdd lima shell "${VM_NAME}" df --block-size=1G --output=size /
+    size=${lines[-1]// /}
+    assert [ "${size}" -gt 100 ]
 }
 
 @test "stop VM for stopped-template-change test" {
@@ -567,8 +662,50 @@ env:
         --reason=Stopped --timeout=30s
 }
 
+# The disk is 120GiB now, and Lima cannot shrink it.
+SHRINK_TEMPLATE="${RUNNING_TEMPLATE}
+disk: \"110GiB\""
+
+@test "patch template ConfigMap to shrink the disk while instance is stopped" {
+    if is_windows; then
+        skip "Lima doesn't create a disk file for a WSL2 instance"
+    fi
+    rdd ctl patch configmap "${TEMPLATE_NAME}" --namespace "${NAMESPACE}" --type='merge' \
+        --patch "$(jq -n --arg t "${SHRINK_TEMPLATE}" '{"data":{"template":$t}}')"
+
+    run -0 rdd ctl get configmap "${TEMPLATE_NAME}" --namespace "${NAMESPACE}" \
+        --output jsonpath='{.metadata.resourceVersion}'
+    # shellcheck disable=SC2030
+    SHRINK_TEMPLATE_RV="${output}"
+    save_var SHRINK_TEMPLATE_RV
+}
+
+assert_running_message() {
+    local expected=$1
+    run -0 rdd ctl get limavm "${VM_NAME}" --namespace "${NAMESPACE}" \
+        --output jsonpath='{.status.conditions[?(@.type=="Running")].message}'
+    assert_output --partial "${expected}"
+}
+
+@test "a template that shrinks the disk fails the start" {
+    if is_windows; then
+        skip "Lima doesn't create a disk file for a WSL2 instance"
+    fi
+    load_var SHRINK_TEMPLATE_RV
+    # shellcheck disable=SC2031
+    rdd ctl wait --for=jsonpath='{.status.observedTemplateResourceVersion}'="${SHRINK_TEMPLATE_RV}" \
+        "limavm/${VM_NAME}" --namespace "${NAMESPACE}" --timeout=30s
+    rdd ctl patch limavm "${VM_NAME}" --namespace "${NAMESPACE}" \
+        --type=merge --patch '{"spec":{"running":true}}'
+    rdd ctl wait-condition "limavm/${VM_NAME}" Running=False --namespace "${NAMESPACE}" \
+        --reason=StartFailed --timeout=120s
+    # Each retry of the failed start sets the Starting condition again before
+    # it fails, so poll for the failure's message.
+    try --max 10 --delay 1 -- assert_running_message "cannot shrink the disk"
+}
+
 @test "cleanup LimaVM running test" {
-    delete_test_vm
+    delete_limavm "${VM_NAME}" "${NAMESPACE}"
 }
 
 @test "limavm edit command updates template ConfigMap" {
@@ -579,12 +716,15 @@ env:
         "limavm/${VM_NAME}" --namespace "${NAMESPACE}" --timeout="30s"
 
     # Since we can't interact with the editor in tests, we'll use a fake editor script that modifies the template file directly.
+    # The edited template sets vmType to builtin_vm_type. Without it, Windows would get Lima's default, qemu, which rdd doesn't build there.
+    # The image is named like a tar archive, because Lima's WSL2 driver rejects any other image, and Lima checks the image even to delete the instance. With another image, cleanup could never delete this LimaVM.
+    edited="{\"vmType\":\"$(builtin_vm_type)\",\"images\":[{\"location\":\"https://bar.test/rootfs.tar.gz\"}]}"
     # Set EDITOR to a script that modifies the file
     local editor_script="${BATS_TEST_TMPDIR}/fake-editor.sh"
-    cat >"${editor_script}" <<'SCRIPT'
+    cat >"${editor_script}" <<SCRIPT
 #!/bin/bash
 # Replace the template content
-echo 'images: [{"location":"https://bar.test."}]' > "$1"
+echo '${edited}' > "\$1"
 SCRIPT
 
     chmod +x "${editor_script}"
@@ -596,7 +736,7 @@ SCRIPT
     # Verify ConfigMap was updated
     run -0 rdd ctl get configmap "${TEMPLATE_NAME}" --namespace "${NAMESPACE}" \
         -o jsonpath='{.data.template}'
-    assert_output "images: [{\"location\":\"https://bar.test.\"}]"
+    assert_output "${edited}"
 }
 
 @test "limavm edit aborts when all content is deleted" {
@@ -652,5 +792,5 @@ SCRIPT
 }
 
 @test "cleanup LimaVM edit test" {
-    delete_test_vm
+    delete_limavm "${VM_NAME}" "${NAMESPACE}"
 }

@@ -77,7 +77,7 @@ func LinkBundledBinaries() error {
 	}
 	paths.binDir = instance.BinDir()
 	paths.pluginDir = instance.DockerCliPluginsDir()
-	exe := exeSuffix(runtime.GOOS)
+	exe := ExeSuffix(runtime.GOOS)
 	// RDD_NO_SYMLINKS forces hardlinks, so tests can exercise the fallback that
 	// real systems hit when symlinks need absent privileges.
 	useSymlink := os.Getenv("RDD_NO_SYMLINKS") == ""
@@ -174,10 +174,10 @@ func pluginTargets(pluginsSrcDir string) map[string]string {
 	return want
 }
 
-// exeSuffix is the executable extension for goos: ".exe" on Windows, empty
+// ExeSuffix is the executable extension for goos, ".exe" on Windows and empty
 // elsewhere. Bundled binaries carry it in their own names; only the links rdd
 // invents (the multicall links, and the standalone rdd) need it appended.
-func exeSuffix(goos string) string {
+func ExeSuffix(goos string) string {
 	if goos == "windows" {
 		return ".exe"
 	}
@@ -200,7 +200,7 @@ func inAppBundle(execPath, goos string) bool {
 	case "windows":
 		sep = `\`
 	}
-	tail := strings.Join([]string{resources, goos, "bin", "rdd" + exeSuffix(goos)}, sep)
+	tail := strings.Join([]string{resources, goos, "bin", "rdd" + ExeSuffix(goos)}, sep)
 	return strings.HasSuffix(execPath, sep+tail)
 }
 

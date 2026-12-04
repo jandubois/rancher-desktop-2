@@ -56,12 +56,18 @@ let asking = false;
 
 /** Keep the window open while there are unsaved changes, and ask whether to discard them. */
 function confirmUnload(event: BeforeUnloadEvent) {
+  // A slider's box holds back a typed value until typing pauses, and passes it
+  // on at once when the box loses focus.  So blur the focused field before
+  // checking, or the check would miss that value.
+  const focused = document.activeElement as HTMLElement | null;
+
+  focused?.blur();
   if (!isDirty.value) {
     return;
   }
   event.preventDefault();
   if (!asking) {
-    askToDiscard();
+    askToDiscard(focused);
   }
 }
 /** Button indexes in the discard question. */
@@ -69,7 +75,8 @@ enum Buttons {
   Discard,
   Cancel,
 }
-async function askToDiscard() {
+/** Ask whether to discard the changes; on Cancel, give the focus back to `focused`. */
+async function askToDiscard(focused: HTMLElement | null) {
   asking = true;
   try {
     const result = await ipcRenderer.invoke('show-message-box', {
@@ -86,6 +93,8 @@ async function askToDiscard() {
 
     if (result.response === Buttons.Discard) {
       await closePreferences();
+    } else {
+      focused?.focus();
     }
   } catch (ex) {
     console.error('Failed to close Preferences with unsaved changes:', ex);
@@ -182,7 +191,12 @@ onBeforeUnmount(() => {
     grid-area: nav;
   }
 
-  .preferences-body {
+  /*
+   * Only the grid cell scrolls.  The class also reaches the root element of
+   * each page and tab through $attrs.  If those roots could scroll as well,
+   * they would clip content that hangs below them, such as a slider's labels.
+   */
+  .modal-grid > .preferences-body {
     grid-area: body;
     max-height: 100%;
     overflow: auto;

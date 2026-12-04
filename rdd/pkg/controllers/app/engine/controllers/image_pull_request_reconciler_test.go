@@ -34,6 +34,8 @@ type testEngine struct {
 	pullImageHook func(ctx context.Context, repoTag string, onProgress func(int64, int64, int64, string), onComplete func(error))
 	pullCalled    bool
 	pullRepoTag   string
+	// createContainerHook runs in place of createContainer when set.
+	createContainerHook func(ctx context.Context, spec *containersv1alpha1.ContainerCreateRequestSpec) (string, error)
 }
 
 func (*testEngine) alive() bool { return true }
@@ -52,6 +54,12 @@ func (*testEngine) getLogs(_ context.Context, _ *containersv1alpha1.Container, _
 	return nil, nil
 }
 
+// testShellCommand is the command line that testEngine returns for every
+// container.
+const testShellCommand = "test-shell"
+
+func (*testEngine) shellCommand(_ *containersv1alpha1.Container) string { return testShellCommand }
+
 func (e *testEngine) pullImage(
 	ctx context.Context,
 	repoTag string,
@@ -64,6 +72,13 @@ func (e *testEngine) pullImage(
 		e.pullImageHook(ctx, repoTag, onProgress, onComplete)
 	}
 	return e.pullImageErr
+}
+
+func (e *testEngine) createContainer(ctx context.Context, spec *containersv1alpha1.ContainerCreateRequestSpec) (string, error) {
+	if e.createContainerHook != nil {
+		return e.createContainerHook(ctx, spec)
+	}
+	return "", nil
 }
 
 func (*testEngine) deleteContainer(_ context.Context, _ *containersv1alpha1.Container) error {
@@ -84,8 +99,9 @@ func newEngineImagePullReconcilerTestClient(t *testing.T, objs ...client.Object)
 		WithScheme(scheme).
 		WithObjects(objs...)
 	for _, obj := range objs {
-		if req, ok := obj.(*containersv1alpha1.ImagePullRequest); ok {
-			builder = builder.WithStatusSubresource(req)
+		switch obj.(type) {
+		case *containersv1alpha1.ImagePullRequest, *containersv1alpha1.ContainerCreateRequest:
+			builder = builder.WithStatusSubresource(obj)
 		}
 	}
 

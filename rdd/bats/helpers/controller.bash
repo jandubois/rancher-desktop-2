@@ -86,6 +86,50 @@ patch_resource() {
     rdd ctl patch "${resource_type}" "${name}" -n "${RDD_NAMESPACE}" --type='merge' -p="${patch}"
 }
 
+# Apply a ContainerCreateRequest named <name>. Its spec comes on stdin,
+# indented by two spaces.
+apply_container_create_request() { # <name>
+    local spec
+    spec=$(cat)
+    rdd ctl apply -f - <<EOF
+apiVersion: containers.rancherdesktop.io/v1alpha1
+kind: ContainerCreateRequest
+metadata:
+  name: $1
+  namespace: ${RDD_NAMESPACE}
+spec:
+${spec}
+EOF
+}
+
+# Print the status, reason and message of the Failed condition of the
+# ContainerCreateRequest <name>. The Settled condition's reason is Errored
+# for every failure, so only the Failed condition says what went wrong.
+container_create_failed_condition() { # <name>
+    rdd ctl get containercreaterequest "$1" --namespace="${RDD_NAMESPACE}" \
+        --output=jsonpath='{range .status.conditions[?(@.type=="Failed")]}{.status} {.reason}: {.message}{end}'
+}
+
+# Wait until the ContainerCreateRequest <name> succeeds, and set CONTAINER_ID
+# to the ID of the container it created. The suite's local_teardown removes
+# the container.
+wait_for_container_created() { # <name>
+    wait_for_resource_condition ContainerCreateRequest "$1" Settled status True
+    run -0 container_create_failed_condition "$1"
+    assert_output --regexp '^False Succeeded: '
+    assert_resource_status ContainerCreateRequest "$1" 'conditions[?(@.type=="Settled")].reason' ContainerCreated
+    run -0 get_resource_status ContainerCreateRequest "$1" name
+    assert_output
+    CONTAINER_ID=${output}
+}
+
+# Wait until the ContainerCreateRequest <name> fails with <reason>.
+wait_for_container_create_failed() { # <name> <reason>
+    wait_for_resource_condition ContainerCreateRequest "$1" Settled status True
+    run -0 container_create_failed_condition "$1"
+    assert_output --regexp "^True $2: "
+}
+
 setup_rdd_control_plane() {
     local controllers=${1:-"*"}
 
@@ -97,6 +141,28 @@ setup_rdd_control_plane() {
     rdd svc delete --timeout=120s
     rdd svc create --controllers="${controllers}"
     rdd svc start
+}
+
+# Delete a LimaVM and wait until it is gone.
+delete_limavm() {
+    local name=$1
+    local namespace=$2
+
+    # Without --wait=false, rdd ctl delete waits up to a week for the LimaVM to
+    # go away, so a finalizer that never comes off would hang the whole suite.
+    # The bounded wait below fails the test instead.
+    rdd ctl delete limavm "${name}" --namespace "${namespace}" --wait=false
+    # Wrap with an outer timeout because rdd ctl wait --timeout may not be
+    # enforced when the reconciler is stalled. On WSL2, a failed
+    # wsl.exe --unregister can deadlock wslservice.exe, blocking all
+    # subsequent wsl.exe calls (including store.Inspect in the reconciler).
+    # If the wait hangs, kill wslservice.exe to recover.
+    if ! timeout 90 rdd ctl wait --for=delete "limavm/${name}" --namespace "${namespace}" --timeout=60s; then
+        if is_windows; then
+            MSYS_NO_PATHCONV=1 taskkill.exe /F /IM wslservice.exe || true
+        fi
+        false
+    fi
 }
 
 # assert_action_consumed reports success once the reconciler has

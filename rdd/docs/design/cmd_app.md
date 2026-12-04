@@ -44,7 +44,7 @@ rdd set --wait=false running=true
 
 ## `rdd start`
 
-Start Rancher Desktop by setting `running=true` on the App singleton, creating the App with default settings if it does not yet exist. This is shorthand for `rdd set running=true`, sharing its `--wait`, `--timeout`, and exit-code behavior.
+Start Rancher Desktop by setting `running=true` on the App singleton, creating the App with default settings if it does not yet exist. This is shorthand for `rdd set running=true`, sharing its `--wait`, `--timeout`, and exit-code behavior. When the wait succeeds, `rdd start` prints `Rancher Desktop is running.` to stdout. With `--wait=false`, it returns without printing that line.
 
 ## `rdd stop`
 
@@ -58,7 +58,7 @@ Delete the `App` and all owned objects, like the `LimaVM` and the `K3sVersions`,
 Equivalent to
 
 ```bash
-rdd ctl delete namespace rancher-desktop
+rdd ctl delete app app
 ```
 
 ## `rdd reset`
@@ -92,26 +92,29 @@ docker run --rm hello-world
 
 ## `rdd shell-profile`
 
-> **Not implemented yet.** `rdd shell-profile` is a planned command. PATH management (see below) does **not** use it today; it writes the `export PATH` line directly.
-
-It would print a list of shell commands to STDOUT to put the `~/.rd2/bin` directory on the `PATH` and load completions for `rdd` and any bundled utilities (`docker`, `helm`, ...).
+`rdd shell-profile SHELL` prints commands for a shell startup file. `--path` prints the line that puts the instance's bin directory on `PATH`, and `--completions` prints a line for each of `rdd`, `kubectl`, `nerdctl`, `docker` and `helm` that loads the tool's completion script. The output leaves out any of these tools that the bin directory doesn't hold; Rancher Desktop fills the bin directory when it starts. At least one of the two flags is required. SHELL is `bash`, `zsh`, `fish`, `powershell`, `csh` or `tcsh`, and csh and tcsh take only `--path`, since the tools don't provide completion scripts for them. On Windows, `--path` converts the bin directory for every shell except `powershell` with `cygpath --unix`, or to the `/c/...` form when cygpath isn't on `PATH`.
 
 ```console
-$ rdd shell-profile bash --path --completions
-export PATH="$HOME/.rd2/bin:$PATH"
-source <(rdd completion bash)
-source <(docker completions bash)
-source <(helm completions bash)
-...
+$ rdd shell-profile zsh --path --completions
+export PATH="/Users/me/.rd2/bin:$PATH"
+eval "$("/Users/me/.rd2/bin/rdd" completion zsh)"
+eval "$("/Users/me/.rd2/bin/kubectl" completion zsh)"
+eval "$("/Users/me/.rd2/bin/nerdctl" completion zsh)"
+eval "$("/Users/me/.rd2/bin/docker" completion zsh)"
+eval "$("/Users/me/.rd2/bin/helm" completion zsh)"
 ```
 
-What PATH management actually inserts today is the literal `export PATH` line, fenced by markers so it can be updated or removed later (on an `addPath` change, or on deletion) without disturbing the rest of the file:
+Users who want completions add one line to their startup file, such as `eval "$(rdd shell-profile zsh --completions)"` in `~/.zshrc`. `rdd shell-profile --help` gives the line for each shell. The line runs `rdd` by name, so it has to come after the line that puts the bin directory on `PATH`. In zsh it also has to come after `compinit`, because the completion scripts call `compdef`. PATH management doesn't write its line at all under the default `addPath: manual`. And when `addPath` changes to `front` or `back` later, PATH management appends its block to the end of the file, below the user's line. In both cases users call `rdd` by its full path and add `--path`. PATH management doesn't add the completion line itself, because the line made each new zsh start about 330 ms slower (measured on an arm64 Mac on 2026-11-30), and the scripts would replace any `docker` or `kubectl` completion that the user had set up.
+
+The `nerdctl` in the bin directory runs nerdctl inside the VM, but it prints its completion script itself, so the startup file can load the script even while the VM is stopped or runs the moby engine. Each TAB then asks the nerdctl in the VM for its completions, the same way that `rdd nerdctl` does (see [Shell completion](cmd_other.md#shell-completion)).
+
+PATH management writes the `export PATH` line into the startup files itself, fenced by markers so it can be updated or removed later (on an `addPath` change, or on deletion) without disturbing the rest of the file:
 
 ```bash
 ### MANAGED BY RANCHER DESKTOP 2 START (DO NOT EDIT)
-export PATH="$HOME/.rd2/bin:$PATH"
+export PATH="/Users/me/.rd2/bin:$PATH"
 ### MANAGED BY RANCHER DESKTOP 2 END (DO NOT EDIT)
 ```
 
-With `addPath: back` the line is `export PATH="$PATH:$HOME/.rd2/bin"` instead; csh/tcsh and fish get the equivalent line for their syntax. Completions are not configured today — that is what the planned `rdd shell-profile` would add.
+With `addPath: back` the line is `export PATH="$PATH:/Users/me/.rd2/bin"` instead; csh/tcsh and fish get the equivalent line for their syntax.
 

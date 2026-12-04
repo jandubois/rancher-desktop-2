@@ -24,7 +24,7 @@ import (
 )
 
 func TestDeleteOwnedResources(t *testing.T) {
-	cfg := testapiserver.Start(t)
+	cfg := testapiserver.Start(t).Config
 
 	c, err := client.New(cfg, client.Options{})
 	assert.NilError(t, err, "failed to create client")
@@ -126,6 +126,41 @@ func TestDeleteOwnedResources(t *testing.T) {
 			assert.Check(t, cmp.ErrorIs(err, nil), "failed to get unrelated object")
 		})
 	}
+}
+
+func TestDeleteOwnedResourcesClusterScopedOwner(t *testing.T) {
+	cfg := testapiserver.Start(t).Config
+	c, err := client.New(cfg, client.Options{})
+	assert.NilError(t, err, "failed to create client")
+	mgr, err := ctrl.NewManager(cfg, ctrl.Options{})
+	assert.NilError(t, err, "failed to create manager")
+
+	// A Namespace stands in for any cluster-scoped owner.
+	owner := &corev1.Namespace{Name: "owner"}
+	assert.NilError(t, c.Create(t.Context(), owner), "failed to create owner namespace")
+	ownerRef := metav1.OwnerReference{APIVersion: "v1", Kind: "Namespace", Name: owner.Name, UID: owner.UID}
+
+	var owned []*corev1.ConfigMap
+	for i, ns := range []string{"first", "second"} {
+		assert.NilError(t, c.Create(t.Context(), &corev1.Namespace{Name: ns}), "failed to create namespace %s", ns)
+		cm := &corev1.ConfigMap{Name: fmt.Sprintf("owned-%d", i), Namespace: ns}
+		cm.SetOwnerReferences([]metav1.OwnerReference{ownerRef})
+		owned = append(owned, cm)
+	}
+	owned[1].SetFinalizers([]string{OwnedFinalizerFor("Namespace")})
+	for _, cm := range owned {
+		assert.NilError(t, c.Create(t.Context(), cm), "failed to create owned config map %s/%s", cm.Namespace, cm.Name)
+	}
+	unowned := &corev1.ConfigMap{Name: "unowned", Namespace: "first"}
+	assert.NilError(t, c.Create(t.Context(), unowned), "failed to create unowned config map")
+
+	assert.NilError(t, DeleteOwnedResources(t.Context(), c, owner, mgr), "failed to delete owned resources")
+
+	for _, cm := range owned {
+		err := c.Get(t.Context(), client.ObjectKeyFromObject(cm), cm)
+		assert.Check(t, apierrors.IsNotFound(err), "owned config map %s/%s was not deleted: %v", cm.Namespace, cm.Name, err)
+	}
+	assert.Check(t, c.Get(t.Context(), client.ObjectKeyFromObject(unowned), unowned), "unowned config map was deleted")
 }
 
 func TestOwnedFinalizerOwner(t *testing.T) {

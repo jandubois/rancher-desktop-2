@@ -10,7 +10,7 @@ const prefItemData = defineNavItems([
     labelKey: 'preferences.nav.application',
     tabs:     [
       ['general', 'preferences.tabs.general'],
-      // ['behavior', 'preferences.tabs.behavior'],
+      ['behavior', 'preferences.tabs.behavior'],
       ['environment', 'preferences.tabs.environment'],
     ],
   },
@@ -22,6 +22,8 @@ const prefItemData = defineNavItems([
     labelKey: 'preferences.nav.virtualMachine',
     tabs:      [
       ['hardware', 'preferences.tabs.hardware'],
+      ['hypervisor', 'preferences.tabs.hypervisor'],
+      ['provision', 'preferences.tabs.provision'],
       // ['volumes', 'preferences.tabs.volumes'],
       // ['network', 'preferences.tabs.network'],
       // ['emulation', 'preferences.tabs.emulation'],

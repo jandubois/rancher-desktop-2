@@ -1,6 +1,7 @@
 import { RootState } from '@pkg/entry/store';
-import { defineResource, resourceMutations, resourceState, resourceWatchActions, ResourceNames } from '@pkg/store/rddConnection';
+import { defineResource, isNotFound, resourceMutations, resourceState, resourceWatchActions, ResourceNames } from '@pkg/store/rddConnection';
 import { ActionContext, ActionTree, GetterTree, MutationsType } from '@pkg/store/ts-helpers';
+import { APP_NAMESPACE } from '@pkg/utils/rdd';
 import { defined, RecursivePartial } from '@pkg/utils/typeUtils';
 import * as RDDClient from '@rdd-client';
 
@@ -19,14 +20,6 @@ function resourceFieldSelector(untypedContext: any): string | undefined {
   const currentNamespace = context.getters.currentNamespace;
 
   return currentNamespace ? `status.namespace=${ currentNamespace }` : undefined;
-}
-
-/**
- * Whether a delete failed because the resource no longer exists. The user
- * wanted it gone, so the delete actions do not report this as an error.
- */
-function isNotFound(error: unknown): error is RDDClient.ApiException<unknown> {
-  return error instanceof RDDClient.ApiException && error.code === 404;
 }
 
 const resources = [
@@ -176,6 +169,44 @@ export const actions = {
       commit('SET_ERROR', { error, source: 'containers' });
     }
   },
+  /**
+   * Request a new container.  This returns as soon as rdd accepts the
+   * request.  A background poll then waits for the request to settle and
+   * reports a failure through SET_ERROR.  A successful create doesn't need
+   * handling here, because the new container appears through the containers
+   * watch.
+   */
+  async containerCreate(
+    { rootState, commit },
+    { spec }: {
+      spec: RDDClient.IoRancherdesktopContainersV1alpha1ContainerCreateRequestSpec,
+    },
+  ) {
+    const config: RDDClient.KubeConfig = rootState['rdd-connection'].config;
+    const client = config.makeApiClient(RDDClient.ContainersRancherdesktopIoV1alpha1Api);
+    let request: RDDClient.IoRancherdesktopContainersV1alpha1ContainerCreateRequest;
+
+    try {
+      request = await client.createNamespacedContainerCreateRequest({
+        namespace: APP_NAMESPACE,
+        body:      {
+          apiVersion: 'containers.rancherdesktop.io/v1alpha1',
+          kind:       'ContainerCreateRequest',
+          metadata:   { namespace: APP_NAMESPACE, generateName: 'create-' },
+          spec,
+        },
+      });
+    } catch (error: any) {
+      commit('SET_ERROR', { error, source: 'containers' });
+      return;
+    }
+
+    watchContainerCreateRequest(client, request.metadata!.name!).then((error) => {
+      if (error) {
+        commit('SET_ERROR', { error, source: 'containers' });
+      }
+    });
+  },
   imagePush(
     { rootState },
     { image }: {
@@ -314,6 +345,57 @@ async function deleteResource<
     return;
   }
   throw new Error(`Failed to delete ${ kind } ${ name }: got unexpected response kind ${ result.kind }`);
+}
+
+/** How often to read a ContainerCreateRequest while waiting for it to settle. */
+const createRequestPollInterval = 1_000;
+/** How long to wait for a ContainerCreateRequest to settle before giving up. */
+const createRequestPollLimit = 30 * 60 * 1_000;
+
+/**
+ * Wait for a ContainerCreateRequest to settle.
+ *
+ * Read errors other than NotFound don't stop the poll, because a dropped
+ * connection to rdd is usually brief.  If the limit passes while reads are
+ * still failing, this returns the last read error.
+ *
+ * @returns The error to report if the create failed, or undefined if it
+ * succeeded, the request was deleted, or the limit passed while the request
+ * was still unsettled.
+ */
+async function watchContainerCreateRequest(
+  client: RDDClient.ContainersRancherdesktopIoV1alpha1Api,
+  name: string,
+): Promise<Error | undefined> {
+  const deadline = Date.now() + createRequestPollLimit;
+  let readError: Error | undefined;
+
+  while (Date.now() < deadline) {
+    await new Promise(resolve => setTimeout(resolve, createRequestPollInterval));
+    let request: RDDClient.IoRancherdesktopContainersV1alpha1ContainerCreateRequest;
+    try {
+      request = await client.readNamespacedContainerCreateRequest({ name, namespace: APP_NAMESPACE });
+      readError = undefined;
+    } catch (error: any) {
+      if (isNotFound(error)) {
+        return undefined;
+      }
+      readError = error;
+      continue;
+    }
+    const conditions = request.status?.conditions ?? [];
+    const settled = conditions.find(c => c.type === 'Settled');
+    if (settled?.status !== 'True') {
+      continue;
+    }
+    const failed = conditions.find(c => c.type === 'Failed');
+    if (failed?.status === 'True') {
+      return new Error(failed.message || failed.reason);
+    }
+    return undefined;
+  }
+
+  return readError;
 }
 
 export const plugins: Plugin<RootState>[] = [

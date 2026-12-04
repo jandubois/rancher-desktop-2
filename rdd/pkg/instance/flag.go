@@ -9,11 +9,17 @@ import (
 	"os"
 	"os/exec"
 	"strings"
+
+	"github.com/spf13/cobra"
 )
 
 // ParseFlag handles the --instance flag before Cobra processes any flags. It
 // sets RDD_INSTANCE from the flag and returns args with the flag removed. Only
-// args[1] is examined, so --instance must come directly after the command name.
+// the first argument after the command name is examined, so --instance must
+// come directly after the command name. A shell's completion request is
+// `rdd __complete WORDS...`, so there the flag may follow `__complete`. The
+// flag stays when it or its value is the word being completed, so that Cobra
+// can offer instance names.
 //
 // Cobra's own flag parsing would come too late. This package caches instance
 // names, suffixes and directories with sync.OnceValue on first access, and it
@@ -24,26 +30,43 @@ import (
 // os.Args to kubectlcmd.NewDefaultKubectlCommand(), which fails on an unknown
 // --instance flag.
 func ParseFlag(args []string) []string {
-	if len(args) < 2 {
+	i := 1
+	completing := IsCompleting(args)
+	if completing {
+		i = 2
+	}
+	if len(args) <= i {
 		return args
 	}
-	if after, ok := strings.CutPrefix(args[1], "--instance="); ok {
+	if after, ok := strings.CutPrefix(args[i], "--instance="); ok {
+		if completing && len(args) == i+1 {
+			return args
+		}
 		if after != "" {
 			_ = os.Setenv("RDD_INSTANCE", after)
 		}
-		return append(args[:1], args[2:]...)
+		return append(args[:i], args[i+1:]...)
 	}
-	if args[1] == "--instance" {
-		if len(args) > 2 {
-			value := args[2]
+	if args[i] == "--instance" {
+		if completing && len(args) <= i+2 {
+			return args
+		}
+		if len(args) > i+1 {
+			value := args[i+1]
 			if value != "" && !strings.HasPrefix(value, "-") {
 				_ = os.Setenv("RDD_INSTANCE", value)
-				return append(args[:1], args[3:]...)
+				return append(args[:i], args[i+2:]...)
 			}
 		}
-		return append(args[:1], args[2:]...)
+		return append(args[:i], args[i+1:]...)
 	}
 	return args
+}
+
+// IsCompleting reports whether args, which start with the program name, are a
+// shell's request for completions.
+func IsCompleting(args []string) bool {
+	return len(args) > 1 && (args[1] == cobra.ShellCompRequestCmd || args[1] == cobra.ShellCompNoDescRequestCmd)
 }
 
 // Command returns a command that runs the current executable with

@@ -68,7 +68,8 @@ button,
     color: var(--primary-text);
   }
 
-  &:focus {
+  // Native mode keeps a focused button's fill.
+  :where(:root:not(.native-controls)) &:focus {
     background-color: var(--primary-hover-bg);
     color: var(--primary-text);
   }
@@ -100,6 +101,12 @@ button,
   color: var(--link) !important;
 }
 
+// An icon-only button. Like a toolbar or header button on macOS, GNOME and KDE, it is flat at rest
+.role-tool {
+  background: transparent;
+  @include tool-button;
+}
+
 .role-multi-action {
   background: var(--accent-btn);
   border: solid thin var(--primary);
@@ -117,8 +124,11 @@ button,
 .btn[disabled],
 fieldset[disabled] .btn {
   cursor: not-allowed;
-  color: var(--disabled-text) !important;
-  &:not(.role-link){
+  // A tool button takes its disabled look from the tool-button mixin.
+  &:not(.role-tool){
+    color: var(--disabled-text) !important;
+  }
+  &:not(.role-link, .role-tool){
     background-color: var(--disabled-bg) !important;
   }
 }
@@ -143,6 +153,11 @@ fieldset[disabled] .btn {
 
     &.active {
       @extend .bg-primary;
+
+      // .role-secondary sets its text color with !important.  In classic mode
+      // that color is --primary, the same as this fill, so without this rule
+      // the selected segment's label disappears.
+      color: var(--primary-text) !important;
     }
 
     &:first-child {

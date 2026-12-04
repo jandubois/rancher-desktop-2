@@ -80,10 +80,80 @@ func newVersionCommand() *cobra.Command {
 		Use:   "version",
 		Short: "Print RDD version information",
 		Long:  help.Doc(`Print RDD version information and exit.`),
+		Args:  cobra.NoArgs,
 		Run: func(cmd *cobra.Command, _ []string) {
 			fmt.Fprintln(cmd.OutOrStdout(), version.Get().String())
 		},
 	}
+}
+
+// commandRan is set when a command's Run or RunE starts. An error before that
+// is a mistake in the command line, such as an unknown flag or a wrong number
+// of arguments, and main prints the command's usage with it.
+var commandRan bool
+
+// trackCommandRuns wraps the Run or RunE of command and of every command below
+// it to set commandRan.
+func trackCommandRuns(command *cobra.Command) {
+	switch {
+	case command.RunE != nil:
+		runE := command.RunE
+		command.RunE = func(cmd *cobra.Command, args []string) error {
+			commandRan = true
+			return runE(cmd, args)
+		}
+	case command.Run != nil:
+		run := command.Run
+		command.Run = func(cmd *cobra.Command, args []string) {
+			commandRan = true
+			run(cmd, args)
+		}
+	}
+	for _, child := range command.Commands() {
+		trackCommandRuns(child)
+	}
+}
+
+// rejectUnknownSubcommands makes every command group below command fail on an
+// unknown subcommand. A group is a command with subcommands and no Run. Cobra
+// rejects an unknown subcommand only at the root. Below the root, cobra prints
+// the help of a command without a Run before it checks Args, and exits 0. The
+// RunE lets cobra check NoArgs, and it still prints the help for the group
+// alone.
+func rejectUnknownSubcommands(command *cobra.Command) {
+	for _, child := range command.Commands() {
+		if child.HasSubCommands() && !child.Runnable() {
+			child.Args = cobra.NoArgs
+			child.RunE = func(cmd *cobra.Command, _ []string) error {
+				return cmd.Help()
+			}
+		}
+		rejectUnknownSubcommands(child)
+	}
+}
+
+// printUsage prints the usage of the command in os.Args, or the root's usage
+// for an unknown top-level command.
+func printUsage(root *cobra.Command) {
+	cmd, _, err := root.Find(os.Args[1:])
+	if err != nil {
+		cmd = root
+	}
+	cmd.PrintErrln(cmd.UsageString())
+}
+
+// completesInstanceFlag reports whether completion can offer --instance or its
+// value for the request in args. rdd accepts --instance only as the first
+// word, so completion can offer it only while the first word is the one being
+// completed or is the flag itself. args is os.Args after instance.ParseFlag,
+// and argCount is its length before. ParseFlag strips --instance and its value
+// once both are complete. So when the lengths differ, the request already names
+// an instance, and completion must not offer the flag again.
+func completesInstanceFlag(args []string, argCount int) bool {
+	if !instance.IsCompleting(args) || len(args) < 3 || len(args) != argCount {
+		return false
+	}
+	return len(args) == 3 || strings.HasPrefix(args[2], "--instance")
 }
 
 func main() {
@@ -97,11 +167,16 @@ func main() {
 	if name := instanceFromName(os.Args[0]); name != "" {
 		_ = os.Setenv("RDD_INSTANCE", name)
 	}
+	argCount := len(os.Args)
 	os.Args = instance.ParseFlag(os.Args)
 	// One check covers RDD_INSTANCE, --instance and the command name. It runs
 	// before anything else reads the instance.
 	if err := instance.ValidateSuffix(instance.Suffix()); err != nil {
 		logrus.Fatal(err)
+	}
+
+	if runDelegatedCompletion() {
+		return
 	}
 
 	cmd := &cobra.Command{
@@ -110,6 +185,10 @@ func main() {
 		Long: help.Doc(`
 			RDD manages the Rancher Desktop 2 background services.
 		`),
+		// main prints the usage itself, and only for a mistake in the
+		// command line. Cobra would print it with every error. Leaving
+		// SilenceUsage false would not even do that for a subcommand,
+		// because cli.RunNoErrOutput then sets it to true on the root.
 		SilenceUsage:      true,
 		SilenceErrors:     true,
 		PersistentPreRunE: setLogOptions,
@@ -127,6 +206,11 @@ func main() {
 	}
 	cmd.PersistentFlags().String("log-level", "", "Log level: "+strings.Join(levels, ", "))
 	cmd.PersistentFlags().String("log-format", "text", "Log format: text or json")
+	completeFlag(cmd, "log-level", completeFixed(levels...))
+	completeFlag(cmd, "log-format", completeFixed("text", "json"))
+	if completesInstanceFlag(os.Args, argCount) {
+		addInstanceFlagForCompletion(cmd)
+	}
 
 	ctlCmd := newCtlCommand()
 	ctlCmd.Hidden = !developer.Mode()
@@ -151,11 +235,24 @@ func main() {
 		newRunCommand(),
 		newServiceCommand(context.Background()),
 		newSetCommand(),
+		newShellProfileCommand(),
 		newStartCommand(),
 		newStopCommand(),
+		newTerminalCommand(),
 		newVersionCommand(),
 	)
+	completeEnumFlags(cmd)
+	// Cobra adds its help and completion commands only once Execute runs,
+	// so add them now for rejectUnknownSubcommands and trackCommandRuns to
+	// reach them.
+	cmd.InitDefaultHelpCmd()
+	cmd.InitDefaultCompletionCmd()
+	rejectUnknownSubcommands(cmd)
+	trackCommandRuns(cmd)
 	if err := cli.RunNoErrOutput(cmd); err != nil {
+		if !commandRan {
+			printUsage(cmd)
+		}
 		// *cliexit.Error lets a subcommand opt into a specific exit code; everything else gets exit 1.
 		if exitErr, ok := errors.AsType[*cliexit.Error](err); ok {
 			if _, ok := logrus.StandardLogger().Formatter.(*logrus.JSONFormatter); ok {

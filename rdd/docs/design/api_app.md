@@ -32,6 +32,24 @@ All user data is stored on the `LimaDisk`. Which means all images and also all l
 
 Lightweight app snapshots only copy this data disk, and not the full VM image.
 
+#### Provisioning script
+
+The App spec field `virtualMachine.provisionScript` holds a script that runs as root on every VM start, before the container engine and Kubernetes start. The Lima template writes it to `/etc/rancher-desktop/user-provision.sh` in the guest, and `rancher-desktop-provision.service` runs it. On WSL that unit runs inside Rancher Desktop's network namespace, so the script can resolve host names there. A shebang line picks the interpreter, and bash runs a script without one. The App controller converts CRLF line endings to LF, so a script saved on Windows runs too.
+
+If the script fails, the VM still starts, and the unit's journal records the exit status. Changing the script restarts the VM.
+
+```shell
+rdd set "virtualMachine.provisionScript=$(cat provision.sh)"
+```
+
+#### Disk size
+
+The App spec field `virtualMachine.disk` sets the size of the VM's main disk, which holds the guest's root filesystem. It defaults to 100Gi, which is also the minimum. Lima cannot shrink a disk, so the App webhook rejects a size below the current one. Changing the size restarts the VM. The LimaVM controller grows the disk before the VM starts again, and the guest grows its root partition and filesystem while it boots. WSL2 ignores the setting.
+
+```shell
+rdd set virtualMachine.disk=150Gi
+```
+
 ### Docker and Kube Contexts
 
 When the `App` is starting it sets up the kubeconfig in `~/.kube/config`, and on the moby backend it also creates the Docker context. containerd has no Docker endpoint to point a context at, so it creates none, and removes one an earlier moby session left behind.
@@ -63,6 +81,8 @@ metadata:
 spec:
   application:
     locale: en-zz
+    theme: system
+    controlStyle: classic
     updates:
       enabled: true
     addPath: manual
@@ -97,6 +117,14 @@ status:
 
 - **spec.application.locale**: The display language to be used by the application; this may also
   affect other text for display.  Defaults to `en-us`.
+
+- **spec.application.theme**: The color scheme of the App's windows. Valid values: `system`
+  (follow the operating system; the **default**), `light` and `dark`.
+
+- **spec.application.controlStyle**: How the App draws its buttons and which highlight color it
+  uses. Valid values: `classic` (Rancher Desktop's own buttons and highlight color; the
+  **default**) and `native` (imitate the operating system's controls and use the system accent
+  color). It only takes effect where the App implements it, currently macOS.
 
 - **spec.application.updates.enabled**: For use by the Electron front end, to control whether the
   application will attempt to update itself.  Defaults to `true`.

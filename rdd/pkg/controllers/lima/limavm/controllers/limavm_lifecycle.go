@@ -8,13 +8,20 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"time"
 
+	"github.com/docker/go-units"
 	"github.com/go-logr/logr"
+	"github.com/lima-vm/go-qcow2reader"
+	"github.com/lima-vm/go-qcow2reader/image/vhdx"
+	"github.com/lima-vm/lima/v2/pkg/cacheutil"
+	"github.com/lima-vm/lima/v2/pkg/imgutil/proxyimgutil"
 	limainstance "github.com/lima-vm/lima/v2/pkg/instance"
 	"github.com/lima-vm/lima/v2/pkg/limatype"
 	"github.com/lima-vm/lima/v2/pkg/limatype/filenames"
@@ -129,6 +136,19 @@ func (r *LimaVMReconciler) handleRunningState(ctx context.Context, limaVM *v1alp
 	phase := r.getInstancePhase(limaVM.Name)
 
 	logger.Info("Checking running state", "shouldRun", shouldRun, "phase", phase)
+
+	// Sync the forwarded ports before the state machine, because most of its
+	// paths return early. getPortForwards returns nil unless the instance is
+	// starting or running, so the sync also clears a list written before an
+	// rdd restart. The list is only for display, so a failed write doesn't
+	// stop the state machine below from starting or stopping the instance.
+	if forwards := r.getPortForwards(limaVM.Name); !slices.Equal(forwards, limaVM.Status.PortForwards) {
+		patch := client.MergeFrom(limaVM.DeepCopy())
+		limaVM.Status.PortForwards = forwards
+		if err := r.Status().Patch(ctx, limaVM, patch); err != nil {
+			logger.Error(err, "Failed to update port forwards")
+		}
+	}
 
 	// After a controller restart, the Running condition may be stale (persisted
 	// in kine from the previous controller lifetime). Without a watcher, we
@@ -303,12 +323,14 @@ func (r *LimaVMReconciler) handleRestartNeeded(ctx context.Context, limaVM *v1al
 		r.shutdownHostagent(ctx, limaVM.Name, nil)
 		r.stopWatcher(limaVM.Name)
 
-		// Clear restartNeeded and set Stopped condition in one write.
-		// This is inlined (rather than calling stopInstance) so both changes
-		// land in a single patch — stopInstance's updateCondition would take
-		// its own DeepCopy and miss the RestartNeeded change.
+		// Clear restartNeeded and the port forwards, and set the Stopped
+		// condition, in one patch. This code doesn't call stopInstance,
+		// because stopInstance builds its patch from its own copy of limaVM.
+		// That copy already has restartNeeded cleared, so the patch would
+		// leave the change out.
 		patch := client.MergeFrom(limaVM.DeepCopy())
 		limaVM.Status.RestartNeeded = false
+		limaVM.Status.PortForwards = nil
 		r.setCondition(ctx, limaVM, ConditionRunning, metav1.ConditionFalse, ReasonStopped, "Stopped for restart")
 		return ctrl.Result{}, r.Status().Patch(ctx, limaVM, patch)
 
@@ -393,6 +415,14 @@ func (r *LimaVMReconciler) startInstance(ctx context.Context, limaVM *v1alpha1.L
 		}
 	}
 
+	if err := growDisk(ctx, inst); err != nil {
+		logger.Error(err, "Failed to grow the disk")
+		if updateErr := r.updateCondition(ctx, limaVM, ConditionRunning, metav1.ConditionFalse, ReasonStartFailed, err.Error()); updateErr != nil {
+			logger.Error(updateErr, "Failed to update status after start failure")
+		}
+		return ctrl.Result{}, err
+	}
+
 	// Build hostagent command arguments
 	haPIDPath := filepath.Join(inst.Dir, filenames.HostAgentPID)
 	haSockPath := filepath.Join(inst.Dir, filenames.HostAgentSock)
@@ -405,6 +435,21 @@ func (r *LimaVMReconciler) startInstance(ctx context.Context, limaVM *v1alpha1.L
 	}
 	if logger.V(1).Enabled() {
 		args = append(args, "--debug")
+	}
+	// The hostagent copies this archive onto the cidata disk, where the guest's
+	// containerd boot script expects it.
+	// Passing true says the instance already exists, so Lima reuses a cached
+	// download.
+	nerdctlArchive, err := cacheutil.EnsureNerdctlArchiveCache(ctx, inst.Config, true)
+	if err != nil {
+		logger.Error(err, "Failed to prepare nerdctl archive")
+		if updateErr := r.updateCondition(ctx, limaVM, ConditionRunning, metav1.ConditionFalse, ReasonStartFailed, err.Error()); updateErr != nil {
+			logger.Error(updateErr, "Failed to update status after start failure")
+		}
+		return ctrl.Result{}, err
+	}
+	if nerdctlArchive != "" {
+		args = append(args, "--nerdctl-archive", nerdctlArchive)
 	}
 	args = append(args, inst.Name)
 
@@ -492,6 +537,61 @@ func (r *LimaVMReconciler) startInstance(ctx context.Context, limaVM *v1alpha1.L
 	return ctrl.Result{}, nil
 }
 
+// diskSectorSize is the sector size Lima's native disk resize rounds up to.
+const diskSectorSize = 512
+
+// growDisk grows the instance's disk to the size in its lima.yaml. Lima
+// cannot shrink a disk, so a smaller size is an error.
+//
+// Lima resizes the disk in instance.Prepare, but rdd calls Prepare only
+// when it creates the instance, and startInstance launches the hostagent
+// without calling Prepare. So this function is the only place where a
+// larger size in a changed template reaches the disk. It follows Lima's
+// unexported prepareDisk.
+func growDisk(ctx context.Context, inst *limatype.Instance) error {
+	disk := filepath.Join(inst.Dir, filenames.Disk)
+	if _, err := os.Stat(disk); err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			// Lima's WSL2 driver doesn't create a disk file, so a WSL2 instance returns here.
+			return nil
+		}
+		return err
+	}
+
+	f, err := os.Open(disk)
+	if err != nil {
+		return err
+	}
+	img, err := qcow2reader.Open(f)
+	if err != nil {
+		_ = f.Close()
+		return err
+	}
+	size := img.Size()
+	isVHDX := img.Type() == vhdx.Type
+	if err := f.Close(); err != nil {
+		return err
+	}
+	if isVHDX {
+		// go-qcow2reader cannot read the size of a vhdx image, and Lima skips it too.
+		return nil
+	}
+
+	// Lima's native resize rounds the size up to whole 512-byte sectors, and
+	// qemu-img doesn't. Rounding first makes both produce the same size, so the
+	// next start doesn't read the extra bytes as a shrink.
+	wantSize := (inst.Disk + diskSectorSize - 1) / diskSectorSize * diskSectorSize
+	switch {
+	case wantSize == size:
+		return nil
+	case wantSize < size:
+		return fmt.Errorf("cannot shrink the disk from %s to %s", units.BytesSize(float64(size)), units.BytesSize(float64(wantSize)))
+	}
+	log.FromContext(ctx).Info("Growing the disk", "instance", inst.Name,
+		"from", units.BytesSize(float64(size)), "to", units.BytesSize(float64(wantSize)))
+	return proxyimgutil.NewDiskUtil(ctx).ResizeDisk(ctx, disk, wantSize)
+}
+
 // waitForPIDFile waits for the hostagent PID file to be created.
 func (r *LimaVMReconciler) waitForPIDFile(haPIDPath, haStderrPath string) error {
 	deadline := time.Now().Add(5 * time.Second)
@@ -536,7 +636,12 @@ func (r *LimaVMReconciler) stopInstance(ctx context.Context, limaVM *v1alpha1.Li
 	}
 
 	logger.Info("Stopped Lima instance", "instance", limaVM.Name)
-	if err := r.updateCondition(ctx, limaVM, ConditionRunning, metav1.ConditionFalse, ReasonStopped, "Lima instance stopped successfully"); err != nil {
+	// Clear the port forwards in the same write that sets Running=False, so a
+	// stopped instance never lists them.
+	patch := client.MergeFrom(limaVM.DeepCopy())
+	limaVM.Status.PortForwards = nil
+	r.setCondition(ctx, limaVM, ConditionRunning, metav1.ConditionFalse, ReasonStopped, "Lima instance stopped successfully")
+	if err := r.Status().Patch(ctx, limaVM, patch); err != nil {
 		logger.Error(err, "Failed to update status after stop")
 		return ctrl.Result{}, err
 	}

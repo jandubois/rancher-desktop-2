@@ -25,6 +25,7 @@ import (
 
 	appv1alpha1 "github.com/rancher-sandbox/rancher-desktop-daemon/pkg/apis/app/v1alpha1"
 	containersv1alpha1 "github.com/rancher-sandbox/rancher-desktop-daemon/pkg/apis/containers/v1alpha1"
+	"github.com/rancher-sandbox/rancher-desktop-daemon/pkg/terminal"
 )
 
 const (
@@ -106,8 +107,16 @@ type engine interface {
 	hasTTY(ctx context.Context, c *containersv1alpha1.Container) (bool, error)
 	// getLogs returns a reader for the container's logs.
 	getLogs(ctx context.Context, c *containersv1alpha1.Container, opts ...engineLogOptions) (io.ReadCloser, error)
+	// shellCommand returns the command line that the App's VM runs to open a
+	// shell in the container.
+	shellCommand(c *containersv1alpha1.Container) string
 	// pullImage pulls an image from its repository tag and reports progress.
 	pullImage(ctx context.Context, repoTag string, onProgress func(start, current, total int64, units string), onComplete func(error)) error
+	// createContainer creates a container and, unless spec.State is
+	// created, starts it. It blocks until it is done, and returns the
+	// container's ID whenever the container exists, even when the start
+	// failed.
+	createContainer(ctx context.Context, spec *containersv1alpha1.ContainerCreateRequestSpec) (string, error)
 	// deleteContainer removes a container from the engine.
 	deleteContainer(ctx context.Context, c *containersv1alpha1.Container) error
 	// deleteImage removes an image from the engine.
@@ -169,6 +178,19 @@ type EngineReconciler struct {
 	imagePullRequestMu sync.Mutex
 	// imagePullRequestState maps image pull request UIDs to their state.
 	imagePullRequestState map[types.UID]imagePullRequestState
+
+	// containerCreateMu guards containerCreateInFlight.
+	containerCreateMu sync.Mutex
+	// containerCreateInFlight holds the UIDs of the ContainerCreateRequests
+	// whose create this process started. A UID stays until its request is
+	// deleted.
+	containerCreateInFlight map[types.UID]struct{}
+
+	// shells holds the container shell sessions of the exec endpoint.
+	shells *terminal.Registry
+	// startPTY runs a command under a pty in the App's VM. Tests replace
+	// it; nil means startAppVMPTY.
+	startPTY func(ctx context.Context, command string, columns, rows int) (terminal.Shell, error)
 }
 
 // Reconcile dispatches requests by source kind.
@@ -182,6 +204,8 @@ func (r *EngineReconciler) Reconcile(ctx context.Context, req engineRequest) (ct
 		return r.reconcileWatcher(ctx, &app)
 	case containersv1alpha1.ImagePullRequestKind:
 		return r.reconcileImagePullRequest(ctx, req)
+	case containersv1alpha1.ContainerCreateRequestKind:
+		return r.reconcileContainerCreateRequest(ctx, req)
 	default:
 		logf.FromContext(ctx).Error(
 			errors.New("unsupported reconcile request kind"),
@@ -200,6 +224,11 @@ func (r *EngineReconciler) SetupWithManager(mgr ctrl.Manager) error {
 	r.reconcileImagePullRequestChan = make(chan event.GenericEvent, 1)
 	r.apiReader = mgr.GetAPIReader()
 	r.imagePullRequestState = make(map[types.UID]imagePullRequestState)
+	r.containerCreateInFlight = make(map[types.UID]struct{})
+	r.shells = terminal.NewRegistry()
+	if err := setupContainerShellSessionReconciler(mgr, r.shells); err != nil {
+		return fmt.Errorf("failed to set up the container shell session controller: %w", err)
+	}
 
 	// Create the watcher-scoped context and register a shutdown
 	// hook that cancels it and stops the active watcher. The hook
@@ -224,6 +253,15 @@ func (r *EngineReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		func(_ context.Context, obj client.Object) []engineRequest {
 			return []engineRequest{{
 				Kind:           containersv1alpha1.ImagePullRequestKind,
+				NamespacedName: client.ObjectKeyFromObject(obj),
+				UID:            obj.GetUID(),
+			}}
+		})
+	// When a ContainerCreateRequest changes, enqueue a reconcile request for that object.
+	enqueueRequestsForContainerCreateRequest := handler.TypedEnqueueRequestsFromMapFunc(
+		func(_ context.Context, obj client.Object) []engineRequest {
+			return []engineRequest{{
+				Kind:           containersv1alpha1.ContainerCreateRequestKind,
 				NamespacedName: client.ObjectKeyFromObject(obj),
 				UID:            obj.GetUID(),
 			}}
@@ -256,6 +294,7 @@ func (r *EngineReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		Watches(&containersv1alpha1.Container{}, enqueueRequestsForApp).
 		Watches(&containersv1alpha1.Image{}, enqueueRequestsForApp).
 		Watches(&containersv1alpha1.ImagePullRequest{}, enqueueRequestsForImagePullRequest).
+		Watches(&containersv1alpha1.ContainerCreateRequest{}, enqueueRequestsForContainerCreateRequest).
 		Watches(&containersv1alpha1.Volume{}, enqueueRequestsForApp).
 		Watches(&containersv1alpha1.ContainerNamespace{}, enqueueRequestsForApp).
 		Complete(r)

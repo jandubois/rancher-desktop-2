@@ -103,6 +103,36 @@ describe('Preferences window', () => {
     expect(window.close).toHaveBeenCalledTimes(closes);
   });
 
+  it('lets the focused field pass on its edit before checking for unsaved changes', async() => {
+    const store = mountPreferences();
+    const input = document.createElement('input');
+
+    await store.dispatch('preferences/clear');
+    input.addEventListener('blur', () => store.commit('preferences/SET_CHANGES', { 'virtualMachine.memoryInGB': 6 }));
+    document.body.appendChild(input);
+    input.focus();
+    try {
+      expect(beforeUnloadCancelled()).toBe(true);
+    } finally {
+      input.remove();
+    }
+  });
+
+  it('gives the focus back when the close is cancelled', async() => {
+    mountPreferences();
+    const input = document.createElement('input');
+
+    document.body.appendChild(input);
+    input.focus();
+    try {
+      expect(beforeUnloadCancelled()).toBe(true);
+      await flushPromises();
+      expect(document.activeElement).toBe(input);
+    } finally {
+      input.remove();
+    }
+  });
+
   it('closes without asking when there are no unsaved changes', async() => {
     const store = mountPreferences();
 

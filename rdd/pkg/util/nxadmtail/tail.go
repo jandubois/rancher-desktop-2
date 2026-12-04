@@ -18,6 +18,10 @@
 //
 // We copied the patched code from pulumi to avoid depending on the full
 // pulumi SDK for this single package.
+//
+// Unlike upstream, waitForChanges sends the rest of a renamed or deleted file
+// to Lines before it reopens the path or stops. So the lines written just
+// before a log rotation still reach the caller.
 package nxadmtail
 
 import (
@@ -54,7 +58,9 @@ type SeekInfo struct {
 	Whence int
 }
 
-type logger interface {
+// Logger receives a tail's messages about waiting for its file and
+// reopening it.
+type Logger interface {
 	Fatal(v ...any)
 	Fatalf(format string, v ...any)
 	Fatalln(v ...any)
@@ -75,6 +81,11 @@ type Config struct {
 	Poll      bool      // Poll for file changes instead of using the default inotify
 	Pipe      bool      // The file is a named pipe (mkfifo)
 
+	// LocationFunc, when set, replaces Location. The tail calls it with the
+	// file on its first open and seeks to the location it returns. An error
+	// from LocationFunc stops the tail.
+	LocationFunc func(file *os.File) (SeekInfo, error)
+
 	// Generic IO
 	Follow        bool // Continue looking for new lines (tail -f)
 	MaxLineSize   int  // If non-zero, split longer lines into multiple lines
@@ -82,7 +93,7 @@ type Config struct {
 
 	// Optionally use a Logger. When nil, the Logger is set to tail.DefaultLogger.
 	// To disable logging, set it to tail.DiscardingLogger
-	Logger logger
+	Logger Logger
 }
 
 // Tail tracks and reads lines from a file, following appends and rotations.
@@ -278,8 +289,17 @@ func (tail *Tail) tailFileSync() {
 	}
 
 	// Seek to requested location on first open of the file.
-	if tail.Location != nil {
-		_, err := tail.file.Seek(tail.Location.Offset, tail.Location.Whence)
+	location := tail.Location
+	if tail.LocationFunc != nil {
+		loc, err := tail.LocationFunc(tail.file)
+		if err != nil {
+			_ = tail.Killf("Location error on %s: %s", tail.Filename, err)
+			return
+		}
+		location = &loc
+	}
+	if location != nil {
+		_, err := tail.file.Seek(location.Offset, location.Whence)
 		if err != nil {
 			_ = tail.Killf("Seek error on %s: %s", tail.Filename, err)
 			return
@@ -398,6 +418,11 @@ func (tail *Tail) waitForChanges() error {
 		return nil
 	case <-tail.changes.Deleted:
 		tail.changes = nil
+		// The path no longer names the open file, and both reopening the
+		// path and stopping close that file. So send the rest of it first.
+		if err := tail.readRest(); err != nil {
+			return err
+		}
 		if tail.ReOpen {
 			// XXX: we must not log from a library.
 			tail.Logger.Printf("Re-opening moved/deleted file %s ...", tail.Filename)
@@ -421,6 +446,29 @@ func (tail *Tail) waitForChanges() error {
 		return nil
 	case <-tail.Dying():
 		return ErrStop
+	}
+}
+
+// readRest sends the lines left in the open file, an unfinished last line
+// included.
+func (tail *Tail) readRest() error {
+	for {
+		line, err := tail.readLine()
+		if err == nil {
+			tail.sendLine(line)
+			continue
+		}
+		if !errors.Is(err, io.EOF) {
+			return fmt.Errorf("error reading %s: %w", tail.Filename, err)
+		}
+		if tail.CompleteLines {
+			line = tail.lineBuf.String()
+			tail.lineBuf.Reset()
+		}
+		if line != "" {
+			tail.sendLine(line)
+		}
+		return nil
 	}
 }
 

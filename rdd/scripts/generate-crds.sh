@@ -38,11 +38,10 @@ for apigroup in $API_GROUPS; do
 		# this kind in this apigroup.
 		flag_var="SEEN_${apigroup}_${kind}"
 		if [ -z "${!flag_var:-}" ]; then
+			mkdir -p "$(dirname "$out_path")"
 			cp "$TMPDIR/header.txt" "$out_path"
 			eval "${flag_var}=true"
 		fi
-
-		mkdir -p "$(dirname "$out_path")"
 
 		if [ -z "${seen_mock:-}" ]; then
 			cp "$TMPDIR/header.txt" "$mock_path"
@@ -53,3 +52,9 @@ for apigroup in $API_GROUPS; do
 		cat "$crd_path" >> "$mock_path"
 	done
 done
+
+# The Cluster API provider CRDs go into the guest cluster, not into rdd's API
+# server, so they are bundled on their own.
+rm -f "$TMPDIR"/*.yaml
+go tool controller-gen "crd:omitToolVersion=true" "paths=./pkg/capi/..." "output:crd:dir=${TMPDIR}"
+cat "$TMPDIR/header.txt" "$TMPDIR"/*.yaml > pkg/capi/crds.yaml

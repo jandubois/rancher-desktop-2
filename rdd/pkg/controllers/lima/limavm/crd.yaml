@@ -22,6 +22,15 @@ spec:
     - jsonPath: .spec.running
       name: Running
       type: boolean
+    - jsonPath: .status.cpus
+      name: CPUs
+      type: integer
+    - jsonPath: .status.memory
+      name: Memory
+      type: string
+    - jsonPath: .status.disk
+      name: Disk
+      type: string
     name: v1alpha1
     schema:
       openAPIV3Schema:
@@ -148,6 +157,31 @@ spec:
                 x-kubernetes-list-map-keys:
                 - type
                 x-kubernetes-list-type: map
+              cpus:
+                description: |-
+                  cpus is the number of CPUs configured for the instance, after Lima
+                  fills in its defaults. Unset on WSL2, where Lima cannot set it per instance.
+                format: int32
+                type: integer
+              disk:
+                anyOf:
+                - type: integer
+                - type: string
+                description: |-
+                  disk is the configured size of the instance's main disk, after Lima
+                  fills in its defaults; it is not the space that the disk uses on the host.
+                  Unset on WSL2, where Lima cannot set it per instance.
+                pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                x-kubernetes-int-or-string: true
+              memory:
+                anyOf:
+                - type: integer
+                - type: string
+                description: |-
+                  memory is the memory size configured for the instance, after Lima
+                  fills in its defaults. Unset on WSL2, where Lima cannot set it per instance.
+                pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                x-kubernetes-int-or-string: true
               observedTemplateResourceVersion:
                 description: |-
                   observedTemplateResourceVersion tracks the resourceVersion of the template
@@ -157,6 +191,45 @@ spec:
                   When this differs from the ConfigMap's current resourceVersion, the
                   reconciler checks for template changes.
                 type: string
+              portForwards:
+                description: |-
+                  portForwards lists the guest ports forwarded to the host, sorted by host
+                  port. It is empty while the instance is neither starting nor running.
+                items:
+                  description: PortForward describes a guest port forwarded to the
+                    host.
+                  properties:
+                    guestIP:
+                      description: guestIP is the address of the guest's listener.
+                      type: string
+                    guestPort:
+                      description: guestPort is the port of the guest's listener.
+                      format: int32
+                      type: integer
+                    hostIP:
+                      description: hostIP is the address of the hostagent's listener
+                        on the host.
+                      type: string
+                    hostPort:
+                      description: hostPort is the port of the hostagent's listener
+                        on the host.
+                      format: int32
+                      type: integer
+                    protocol:
+                      description: protocol is tcp or udp.
+                      enum:
+                      - tcp
+                      - udp
+                      type: string
+                  required:
+                  - guestIP
+                  - guestPort
+                  - hostIP
+                  - hostPort
+                  - protocol
+                  type: object
+                type: array
+                x-kubernetes-list-type: atomic
               restartCount:
                 description: |-
                   restartCount tracks how many times the instance has reached the Running state.
@@ -169,6 +242,12 @@ spec:
                   Set by the reconciler when it processes a restartRequested annotation or
                   detects a template change on a running instance. Cleared when the instance
                   stops (before the restart starts) or immediately if already stopped.
+                type: boolean
+              shellSessionOpen:
+                description: |-
+                  shellSessionOpen is true while rdd has a shell session open in this
+                  instance, whether or not a client is attached to it. The LimaVM `shell`
+                  passthrough endpoint opens these sessions.
                 type: boolean
               templateConfigMap:
                 description: |-

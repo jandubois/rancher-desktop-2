@@ -17,6 +17,13 @@ const AppKind = "App"
 // requests to the engine.
 const AppNamespace = "rancher-desktop"
 
+// AppLimaVMName is the name of the App's LimaVM in AppNamespace.
+const AppLimaVMName = "rd"
+
+// GuestContainerdSocket is the containerd socket inside the App's VM. It must
+// match the guestSocket forward in the App controller's lima-template.yaml.
+const GuestContainerdSocket = "/run/k3s/containerd/containerd.sock"
+
 // EngineControllerName is the registry name of the engine controller.
 // Both the engine controller's own registration and the App reconciler's
 // discovery query reference this constant so they cannot drift.
@@ -181,7 +188,7 @@ const (
 	EngineReasonConnectFailed = "ConnectFailed"
 )
 
-// VirtualMachineSpec defines the resource allocation for the Lima VM.
+// VirtualMachineSpec defines the resources and provisioning of the Lima VM.
 type VirtualMachineSpec struct {
 	// cpus is the number of vCPUs to allocate to the VM.
 	// Must be no greater than the number of CPUs on the host.
@@ -194,6 +201,45 @@ type VirtualMachineSpec struct {
 	// controller fills in the default amount.
 	// +optional
 	Memory *resource.Quantity `json:"memory,omitempty"`
+	// disk is the size of the VM's disk, as a Kubernetes resource quantity
+	// (e.g. "150Gi"). It must be at least 100Gi, Lima's default. The disk can
+	// only grow, so the admission controller rejects a size below the current
+	// one. When unset, the admission controller fills in 100Gi. WSL2 ignores
+	// it. Changing it restarts the VM.
+	// +optional
+	Disk *resource.Quantity `json:"disk,omitempty"`
+	// provisionScript is a script that runs as root inside the VM each time
+	// the VM starts, before the container engine and Kubernetes start.
+	// Because it runs on every start, it should be safe to run again.
+	// A shebang line picks the interpreter; without one, bash runs it.
+	// When it fails, the VM still starts, and the journal of the guest's
+	// rancher-desktop-provision unit records the exit status.
+	// Changing it restarts the VM.
+	// +optional
+	ProvisionScript string `json:"provisionScript,omitempty"`
+	// vmType selects the hypervisor that runs the VM. When unset, rdd uses
+	// vz on macOS, qemu on Linux, and wsl2 on Windows.
+	// +kubebuilder:validation:Enum=vz;qemu;krunkit;wsl2;hcs
+	// +optional
+	VMType string `json:"vmType,omitempty"`
+	// mountType selects how host directories are shared into the VM. When
+	// unset, rdd uses the VM type's default: virtiofs for vz and krunkit, 9p
+	// for qemu, and wsl2 for wsl2. The App webhook rejects a mount type that
+	// the VM type does not accept.
+	// +kubebuilder:validation:Enum=virtiofs;9p;reverse-sshfs;wsl2
+	// +optional
+	MountType string `json:"mountType,omitempty"`
+}
+
+// VirtualMachineStatus reports the VM type and mount type that the VM's
+// template names.
+type VirtualMachineStatus struct {
+	// vmType is the hypervisor that the VM's template names.
+	VMType string `json:"vmType"`
+	// mountType is the mount type that the VM's template names. It is empty
+	// when the VM type has no mount type.
+	// +optional
+	MountType string `json:"mountType,omitempty"`
 }
 
 // ContainerEngineSpec defines the desired container engine configuration.
@@ -255,7 +301,48 @@ type ApplicationSpec struct {
 	// +optional
 	// +kubebuilder:default="en-us"
 	Locale string `json:"locale,omitempty"`
+	// theme is the color scheme of the App's windows; "system" follows the
+	// operating system.
+	// +optional
+	// +kubebuilder:validation:Enum=system;light;dark
+	// +kubebuilder:default=system
+	Theme Theme `json:"theme,omitempty"`
+	// controlStyle is how the App draws its buttons and which highlight color
+	// it uses: "classic" uses Rancher Desktop's own buttons and highlight
+	// color; "native" imitates the operating system's controls and uses the
+	// system accent color. It only takes effect where the App implements it,
+	// currently macOS.
+	// +optional
+	// +kubebuilder:validation:Enum=classic;native
+	// +kubebuilder:default=classic
+	ControlStyle ControlStyle `json:"controlStyle,omitempty"`
 }
+
+// Theme selects the color scheme of the App's windows.
+type Theme string
+
+const (
+	// ThemeSystem follows the operating system's color scheme.  This is the
+	// default value.
+	ThemeSystem Theme = "system"
+	// ThemeLight always uses the light color scheme.
+	ThemeLight Theme = "light"
+	// ThemeDark always uses the dark color scheme.
+	ThemeDark Theme = "dark"
+)
+
+// ControlStyle selects how the App draws its buttons and which highlight color
+// it uses.
+type ControlStyle string
+
+const (
+	// ControlStyleClassic uses Rancher Desktop's own buttons and highlight
+	// color.  This is the default value.
+	ControlStyleClassic ControlStyle = "classic"
+	// ControlStyleNative imitates the operating system's controls and uses the
+	// system accent color.
+	ControlStyleNative ControlStyle = "native"
+)
 
 // AddPathStrategy selects whether and where the Rancher Desktop bin directory is
 // added to the user's PATH.
@@ -296,7 +383,7 @@ type AppSpec struct {
 	// kubernetes specifies the Kubernetes configuration.
 	// +optional
 	Kubernetes KubernetesSpec `json:"kubernetes,omitempty"`
-	// virtualMachine specifies the VM resource allocation (CPUs and memory).
+	// virtualMachine specifies the VM's CPUs, memory and provisioning script.
 	// +optional
 	VirtualMachine VirtualMachineSpec `json:"virtualMachine,omitempty"`
 	// application specifies the settings for the Rancher Desktop Electron frontend.
@@ -330,6 +417,12 @@ type AppStatus struct {
 	// first write, so absence means unknown.
 	// +optional
 	SupportsNamespaces *bool `json:"supportsNamespaces,omitempty"`
+	// virtualMachine reports the VM type and mount type that the VM's
+	// template names, with rdd's defaults filled in. The App controller
+	// writes it once the LimaVM has applied the current template; the field
+	// is absent until that first write.
+	// +optional
+	VirtualMachine *VirtualMachineStatus `json:"virtualMachine,omitempty"`
 	// conditions represent the current state of the App resource.
 	// +listType=map
 	// +listMapKey=type
@@ -363,9 +456,4 @@ type AppList struct {
 
 func init() {
 	registerTypes(&App{}, &AppList{})
-}
-
-// GetResourceNamespace implements the base.ResourceNamespace interface.
-func (a *App) GetResourceNamespace() string {
-	return AppNamespace
 }

@@ -7,8 +7,9 @@
     >
       {{ errorMessage }}
     </banner>
-    <SortableTable
+    <ViewTable
       ref="sortableTableRef"
+      table-id="containers"
       class="containersTable"
       :headers="headers"
       key-field="id"
@@ -16,11 +17,9 @@
       no-rows-key="containers.sortableTables.noRows"
       :row-actions="true"
       :paging="true"
-      :rows-per-page="10"
-      :has-advanced-filtering="false"
       :loading="containers === null"
-      group-by="projectGroup"
-      :group-sort="['projectGroup']"
+      :groupings="groupings"
+      default-group-by="group:projectGroup"
     >
       <template #header-middle>
         <div class="header-middle">
@@ -43,24 +42,26 @@
           </div>
         </div>
       </template>
-      <template #col:containerState="{ row }: { row: RowItem }">
+      <template #col:state="{ row }: { row: RowItem }">
         <td>
           <container-status-badge :container="row" />
         </td>
       </template>
-      <template #col:imageName="{ row }: { row: RowItem }">
+      <template #col:image="{ row }: { row: RowItem }">
         <td>
           <span v-tooltip="getTooltipConfig(row.status?.image || 'unknown')">
             {{ shortSha(row.imageName || 'unknown') }}
           </span>
         </td>
       </template>
-      <template #col:containerName="{ row }: { row: RowItem }">
+      <template #col:name="{ row }: { row: RowItem }">
         <td>
           <a
             v-tooltip="getTooltipConfig(row.status?.name || row.metadata?.name || 'unknown')"
-            class="container-name-link"
+            class="details-link"
+            tabindex="0"
             @click="onContainerNameClick($event, row)"
+            @keydown.enter.prevent="viewInfo(row)"
           >
             {{ shortSha(row.status?.name || row.metadata?.name || 'unknown') }}
           </a>
@@ -103,12 +104,21 @@
           </div>
         </td>
       </template>
-      <template #group-row="{ group }">
+      <template #col:shell="{ row }: { row: RowItem }">
+        <td>
+          <shell-session-button
+            :open="!!row.status?.shellSessionOpen"
+            :disabled="!isRunning(row)"
+            @click="openShell(row)"
+          />
+        </td>
+      </template>
+      <template #group-row="{ group, fullColspan }">
         <tr
           class="group-row"
           :aria-expanded="!collapsed[group.ref]"
         >
-          <td :colspan="headers.length + 1">
+          <td :colspan="fullColspan">
             <div class="group-tab">
               <i
                 data-title="Toggle Expand"
@@ -125,7 +135,7 @@
           </td>
         </tr>
       </template>
-    </SortableTable>
+    </ViewTable>
   </div>
 </template>
 
@@ -136,11 +146,18 @@ import { defineComponent } from 'vue';
 
 import Banner from '@pkg/components/Banner.vue';
 import ContainerStatusBadge from '@pkg/components/ContainerStatusBadge.vue';
-import SortableTable from '@pkg/components/SortableTable';
+import ShellSessionButton from '@pkg/components/ShellSessionButton.vue';
+import ViewTable from '@pkg/components/TableViews/ViewTable.vue';
 import { mapTypedActions, mapTypedGetters, mapTypedMutations, mapTypedState } from '@pkg/entry/store';
+import {
+  containerGroupLabel, containerProjectGroup, isListedContainer,
+} from '@pkg/utils/containerList';
 import { showDeleteConfirmation } from '@pkg/utils/deleteConfirmation';
+import { openOnPlainClick, topmostDrawn } from '@pkg/utils/detailsLink';
 import { hasField } from '@pkg/utils/iterator';
 import { isSelectionClick } from '@pkg/utils/platform';
+import { switcherQuery } from '@pkg/utils/resourceSwitcher';
+import { requestShell } from '@pkg/utils/shellRequest';
 import { defined } from '@pkg/utils/typeUtils';
 import { IoRancherdesktopContainersV1alpha1Container as Container } from '@rdd-client';
 
@@ -165,19 +182,15 @@ type RowItem = Container & {
   restartContainer:  (this: Container) => void;
   deleteContainer:   (containers?: Container[]) => Promise<void>;
   viewInfo:          (this: Container) => void;
+  viewSelectedInfo:  (containers: Container[]) => void;
   portList:          (readonly [number, number])[];
 };
 
-/**
- * The projectGroup of containers outside any compose project or Kubernetes pod.
- * It doubles as the grouping and sort key, so it stays untranslated;
- * groupLabel() shows a translated label in its place.
- */
-const STANDALONE_CONTAINERS_GROUP = 'Standalone Containers';
-
 export default defineComponent({
   name:       'Containers',
-  components: { SortableTable, ContainerStatusBadge, Banner },
+  components: {
+    ViewTable, ContainerStatusBadge, Banner, ShellSessionButton,
+  },
   data() {
     return {
       // The type cast is necessary to correctly type `collapsed`.
@@ -186,37 +199,42 @@ export default defineComponent({
     };
   },
   computed: {
-    // Without a `search` key, the table searches the row field named after the column.
+    groupings() {
+      return [{ value: 'projectGroup', label: this.t('containers.manage.table.group.project'), field: 'projectGroup' }];
+    },
     headers() {
       return [
         {
-          name:   'containerState',
-          label:  this.t('containers.manage.table.header.state'),
-          search: 'status.status',
+          name:  'state',
+          label: this.t('containers.manage.table.header.state'),
+          sort:  ['status.status', 'status.name', 'imageName'],
         },
         {
-          name:   'containerName',
-          label:  this.t('containers.manage.table.header.containerName'),
-          search: 'status.name',
-          sort:   ['status.name', 'imageName'],
+          name:  'name',
+          label: this.t('containers.manage.table.header.containerName'),
+          sort:  ['status.name', 'imageName'],
         },
         {
-          name:  'imageName',
+          name:  'image',
           label: this.t('containers.manage.table.header.image'),
           sort:  ['imageName', 'status.name'],
         },
         {
-          name:   'ports',
-          label:  this.t('containers.manage.table.header.ports'),
-          // Search the host:container pairs that the column shows.
-          search: [(row: RowItem) => row.portList.map(([hostPort, containerPort]) => `${ hostPort }:${ containerPort }`)],
-          sort:   ['portsSortKey', 'status.name', 'imageName'],
+          name:  'ports',
+          label: this.t('containers.manage.table.header.ports'),
+          // The host:container pairs that the column shows.
+          value: (row: RowItem) => row.portList.map(([hostPort, containerPort]) => `${ hostPort }:${ containerPort }`),
+          sort:  ['portsSortKey', 'status.name', 'imageName'],
         },
         {
-          name:  'uptime',
+          name:  'started',
           label: this.t('containers.manage.table.header.started'),
+          value: 'uptime',
           sort:  ['status.startedAt', 'status.name', 'imageName'],
           width: 120,
+        },
+        {
+          name: 'shell', label: '', tableViews: false, width: 40,
         },
       ];
     },
@@ -227,10 +245,7 @@ export default defineComponent({
       return (this.containers ?? [])
         .filter(hasField('metadata'))
         .filter(hasField('status'))
-        .filter(container => {
-          // Filter out containers from the 'kube-system' namespace
-          return this.supportsNamespaces || container.status.labels?.['io.kubernetes.pod.namespace'] !== 'kube-system';
-        })
+        .filter(container => isListedContainer(container, this.supportsNamespaces))
         .sort((a, b) => {
           // Sort by status, showing running first.
           if ((a.status.status === StatusRunning || b.status.status === StatusRunning) && a.status.status !== b.status.status) {
@@ -244,24 +259,14 @@ export default defineComponent({
           const portList = this.getPortList(container);
           return {
             ...container,
+            metadata:         { ...container.metadata, labels: container.status.labels },
             uptime:           container.status.startedAt ? dayjs(container.status.startedAt).toNow(true) : '',
             id:               container.metadata.name!,
             imageName: (() => {
               const image = this.images?.find(image => image.status?.id === container.status?.image);
               return image?.status?.repoTag ?? container.status?.image;
             })(),
-            projectGroup:     (() => {
-              const labels = container.status.labels ?? {};
-              const k8sPodName = labels['io.kubernetes.pod.name'];
-              const k8sNamespace = labels['io.kubernetes.pod.namespace'];
-              const composeProject = labels['com.docker.compose.project'];
-              if (k8sPodName && k8sNamespace) {
-                return `${ k8sNamespace }/${ k8sPodName }`;
-              } else if (composeProject) {
-                return composeProject;
-              }
-              return STANDALONE_CONTAINERS_GROUP;
-            })(),
+            projectGroup:     containerProjectGroup(container),
             availableActions: this.getContainerActions(container),
             startContainer:   () => this.containerRequestAction({ container, state: 'start' }),
             stopContainer:    () => this.containerRequestAction({ container, state: 'stop' }),
@@ -270,8 +275,9 @@ export default defineComponent({
             restartContainer: () => this.containerRequestAction({ container, state: 'restart' }),
             deleteContainer:  async(args?: Container[]) => {
               // The context menu passes the table's live selection, and the
-              // dialog leaves the table usable. Copy it so that the delete
-              // matches what the dialog lists.
+              // dialog leaves the table usable. Copy it so that changing the
+              // selection while the dialog is open does not alter which
+              // containers get deleted.
               const targets = args?.length ? [...args] : [container];
 
               if (await this.confirmDelete(targets)) {
@@ -279,6 +285,7 @@ export default defineComponent({
               }
             },
             viewInfo:         () => this.viewInfo(container),
+            viewSelectedInfo: (selection: Container[]) => this.viewSelectedInfo(selection),
             portList,
             portsSortKey:     portList.map(([hostPort]) => hostPort).sort((a, b) => a - b),
           };
@@ -300,6 +307,7 @@ export default defineComponent({
   mounted() {
     this.setHeader({
       titleKey: 'containers.title',
+      action:   'ContainersButtonCreate',
     });
   },
   beforeUnmount() {
@@ -331,7 +339,8 @@ export default defineComponent({
           label:      this.t('containers.manage.table.action.info'),
           action:     'viewInfo',
           enabled:    true,
-          bulkable:   false,
+          bulkable:   true,
+          bulkAction: 'viewSelectedInfo',
         },
         {
           label:      this.t('containers.manage.table.action.start'),
@@ -402,12 +411,7 @@ export default defineComponent({
       }
     },
     onContainerNameClick(event: MouseEvent, container: Container) {
-      if (isSelectionClick(event)) {
-        return;
-      }
-      event.preventDefault();
-      event.stopPropagation();
-      this.viewInfo(container);
+      openOnPlainClick(event, () => this.viewInfo(container));
     },
     onPortClick(event: MouseEvent, hostPort: number) {
       if (isSelectionClick(event)) {
@@ -416,7 +420,30 @@ export default defineComponent({
       this.openUrl(hostPort);
     },
     viewInfo(container: Container) {
-      this.$router.push(`/containers/info/${ container.metadata!.name }`);
+      this.openDetails(container);
+    },
+    /**
+     * Open the details page on whichever given container is nearest the top of the table.
+     */
+    viewSelectedInfo(containers: Container[]) {
+      const shown: RowItem[] = (this.$refs.sortableTableRef as any)?.shownRows ?? [];
+
+      this.openDetails(topmostDrawn<Container>(shown, containers, container => container.metadata?.name));
+    },
+    openShell(container: Container) {
+      requestShell(container.metadata!.name!);
+      this.openDetails(container, '#tab-shell');
+    },
+    /**
+     * Open the container's details page. When rows are selected in the table,
+     * the page opens with its switcher list showing those containers and this one.
+     */
+    openDetails(container: Container, hash?: string) {
+      const name = container.metadata!.name!;
+      const selected: Container[] = (this.$refs.sortableTableRef as any)?.selectedRows ?? [];
+      const query = switcherQuery(selected.map(row => row.metadata!.name!), name);
+
+      this.$router.push({ path: `/containers/info/${ name }`, query, hash });
     },
     isRunning(container: Container) {
       return container.status?.status === 'running';
@@ -490,9 +517,7 @@ export default defineComponent({
      * @returns The text shown in the group's header row.
      */
     groupLabel(group: string): string {
-      // Compose project and pod names are user data; only the standalone group
-      // has a fixed English key that needs a translated label.
-      return group === STANDALONE_CONTAINERS_GROUP ? this.t('containers.manage.table.group.standalone') : group;
+      return containerGroupLabel(group, key => this.t(key));
     },
 
     clearError() {
@@ -577,22 +602,8 @@ export default defineComponent({
   min-width: 8rem;
 }
 
-.containersTable :deep(.search-box) {
-  align-self: flex-end;
-}
 .containersTable :deep(.bulk) {
   align-self: flex-end;
-}
-
-.container-name-link {
-  color: var(--link);
-  cursor: pointer;
-  text-decoration: none;
-
-  &:hover {
-    text-decoration: underline;
-    color: var(--link-hover);
-  }
 }
 
 .port-container {

@@ -27,6 +27,12 @@ func newYQCommand() *cobra.Command {
 
 func yqAction(*cobra.Command, []string) error {
 	os.Args = os.Args[1:]
+	runYQ()
+	return nil
+}
+
+// runYQ runs the yq in this binary on os.Args[1:].
+func runYQ() {
 	cmd := command.New()
 	args := os.Args[1:]
 	if len(args) > 0 {
@@ -39,5 +45,4 @@ func yqAction(*cobra.Command, []string) error {
 	if err := cmd.Execute(); err != nil {
 		os.Exit(1) //nolint:revive // yq already printed the error; returning it would double-print via logrus.Fatal
 	}
-	return nil
 }

@@ -15,11 +15,14 @@ import (
 	"sync"
 )
 
-// Suffix returns the instance suffix from the RDD_INSTANCE environment variable, defaulting to "2".
+// DefaultSuffix is the instance suffix when RDD_INSTANCE is unset or empty.
+const DefaultSuffix = "2"
+
+// Suffix returns the instance suffix from the RDD_INSTANCE environment variable, defaulting to DefaultSuffix.
 var Suffix = sync.OnceValue(func() string {
 	instance := os.Getenv("RDD_INSTANCE")
 	if instance == "" {
-		return "2"
+		return DefaultSuffix
 	}
 	return instance
 })
@@ -86,6 +89,32 @@ func SharedDataDir() (string, error) {
 	}
 }
 
+// List returns the suffixes of the instances that have been created, sorted.
+// A directory counts only when its suffix is a valid instance name and the
+// instance has saved its service arguments. That leaves out a Windows log
+// directory (see logDirSuffix) and any stray directory.
+func List() ([]string, error) {
+	dir, err := SharedDataDir()
+	if err != nil {
+		return nil, err
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return nil, err
+	}
+	var suffixes []string
+	for _, entry := range entries {
+		suffix, ok := strings.CutPrefix(entry.Name(), "rancher-desktop-")
+		if !ok || ValidateSuffix(suffix) != nil {
+			continue
+		}
+		if _, err := os.Stat(filepath.Join(dir, entry.Name(), "args.json")); err == nil {
+			suffixes = append(suffixes, suffix)
+		}
+	}
+	return suffixes, nil
+}
+
 // Dir returns the OS-specific data directory for this instance.
 var Dir = sync.OnceValue(func() string {
 	dir, err := SharedDataDir()
@@ -149,6 +178,11 @@ var K3sConfig = sync.OnceValue(func() string {
 // PIDFile returns the path to the service PID file.
 var PIDFile = sync.OnceValue(func() string {
 	return filepath.Join(Dir(), "rdd.pid")
+})
+
+// ServeLockFile returns the path to the lock file that a running service holds.
+var ServeLockFile = sync.OnceValue(func() string {
+	return filepath.Join(Dir(), "rdd.lock")
 })
 
 // TLSDir returns the path to the TLS certificate directory.

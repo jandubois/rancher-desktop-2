@@ -6,17 +6,18 @@
 # README.md says why the build runs inside Rancher's dashboard tree.
 
 # Rancher pairs this tag's shell with the steve version in rancher/rancher's
-# go.mod at the same tag, so rdd/go.mod pins that version. For v2.15.3,
-# rdd/go.mod pins steve v0.10.11 instead, because that tag's v0.9.23 does not
-# build against the Kubernetes 1.37 that rdd embeds. A new tag also needs a
-# new SHELL_COMMIT with our shell fixes on top of it.
-RANCHER_TAG := v2.15.3
-# This commit on rancher-sandbox/dashboard's i18n-fixes-2.15 branch is
+# go.mod at the same tag, so rdd/go.mod pins that version. A new tag also
+# needs a new SHELL_COMMIT with our shell fixes on top of it.
+RANCHER_TAG := v2.16.0
+# This commit on rancher-sandbox/dashboard's i18n-fixes-2.16 branch is
 # RANCHER_TAG plus our shell fixes. We pin the commit because a branch archive
 # does not have a stable checksum. A new pin also needs SHELL_SHA256 set to
 # the new archive's checksum, or `make` stops at the check. Also tag the new
 # commit rd2-shell-<its first 10 hex digits> on rancher-sandbox/dashboard, so
 # GitHub keeps serving its archive after the branch is rewritten.
+#
+# Before pinning a new commit, run `yarn test:ci` in a checkout of it. A new
+# tag can add tests that expect the English text that our fixes translate.
 #
 # A new shell can add keys to its en-us.yaml, change their English or remove
 # them. In each YAML file under pkg/rancher-deskboard/translations, translate
@@ -27,8 +28,8 @@ RANCHER_TAG := v2.15.3
 # removed. They name types and groups that the shell would otherwise show in
 # English. If en-us's typeLabel messages change their arguments, change the
 # extra ones too.
-SHELL_COMMIT := d79889ccfab793c708c56ea973b38864396bdbcf
-SHELL_SHA256 := 625f4e637d18ca912690774a722b8820e5638dec0125283f2208d3230db52044
+SHELL_COMMIT := 97bbcdedbcad340aa9e7a908416a769cd07536d6
+SHELL_SHA256 := e63b5dfd5e546c8684e2602ce23c8725e468a7f1a3910f8094380a76935bdbe1
 
 # Rancher's yarn.lock is a Yarn 1 lockfile. Naming the version keeps Corepack
 # from picking the Yarn 4 that the repo root's package.json names under
@@ -41,6 +42,8 @@ ARCHIVE := rancher-dashboard.tar.gz
 TREE := rancher-dashboard
 OUTPUT := dist/embed
 STAGED := ../rdd/pkg/steve/dashboard
+EXTENSION := rancher-desktop
+EXTENSION_STAGED := ../rdd/pkg/controllers/app/capi/uiextension
 
 all:
 	curl --fail --location --silent --show-error --output $(ARCHIVE) \
@@ -70,4 +73,30 @@ all:
 	find $(TREE)/$(OUTPUT) -name '*.map' -delete
 	rm -rf $(STAGED)
 	cp -R $(TREE)/$(OUTPUT) $(STAGED)
+
+	# The shell's build registers every pkg/* that has a rancher field as a
+	# builtin extension. The extension doesn't belong in the dashboard that rdd
+	# embeds, so it joins the tree only after that build. `yarn build-pkg`
+	# would also lint the whole tree, so we call its script directly.
+	cp -R pkg/$(EXTENSION) $(TREE)/pkg/
+	cd $(TREE) && BROWSERSLIST=defaults ./shell/scripts/build-pkg.sh $(EXTENSION)
+
+	# Rancher fetches plugin/package.json, then files.txt, then each file that
+	# files.txt lists. The build replaces the package's rancher.annotations
+	# with `rancher: true`, so rdd takes the annotations from metadata.json for
+	# the UIPlugin's spec.plugin.metadata. Rancher fetches the files again only
+	# when the UIPlugin's spec changes or it hasn't cached that version. A
+	# rebuild keeps the version, so metadata.json also holds a hash of the
+	# files, and a new hash changes the spec. rdd installs the UIPlugin with a
+	# Helm chart, and uses icon.svg as the chart's icon.
+	rm -rf $(EXTENSION_STAGED)
+	mkdir -p $(EXTENSION_STAGED)
+	cp -R $(TREE)/dist-pkg/$(EXTENSION)-$$(node --print 'require("./pkg/$(EXTENSION)/package.json").version') \
+		$(EXTENSION_STAGED)/plugin
+	find $(EXTENSION_STAGED)/plugin \( -name '*.map' -o -name report.html \) -delete
+	cd $(EXTENSION_STAGED) && find plugin -type f | LC_ALL=C sort > files.txt
+	cd $(EXTENSION_STAGED) && HASH=$$(xargs shasum --algorithm 256 < files.txt | shasum --algorithm 256 | cut -d ' ' -f 1) && \
+		node --print 'JSON.stringify({ ...require(process.argv[1]).rancher.annotations, "rancherdesktop.io/content-hash": process.argv[2] }, null, 2)' \
+		$(CURDIR)/pkg/$(EXTENSION)/package.json "$$HASH" > metadata.json
+	cp pkg/$(EXTENSION)/assets/$(EXTENSION).svg $(EXTENSION_STAGED)/icon.svg
 .PHONY: all

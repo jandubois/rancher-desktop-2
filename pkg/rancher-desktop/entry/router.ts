@@ -1,5 +1,6 @@
 import { createRouter, createWebHashHistory, RouteRecordRaw } from 'vue-router';
 
+import ContainerCreateDialog from '../pages/ContainerCreateDialog.vue';
 import Containers from '../pages/Containers.vue';
 import DenyRoot from '../pages/DenyRoot.vue';
 import Diagnostics from '../pages/Diagnostics.vue';
@@ -11,10 +12,13 @@ import General from '../pages/General.vue';
 import Images from '../pages/Images.vue';
 import PortForwarding from '../pages/PortForwarding.vue';
 import Preferences from '../pages/Preferences.vue';
+import RancherManager from '../pages/RancherManager.vue';
 import Snapshots from '../pages/Snapshots.vue';
 import SudoPrompt from '../pages/SudoPrompt.vue';
 import Troubleshooting from '../pages/Troubleshooting.vue';
 import UnmetPrerequisites from '../pages/UnmetPrerequisites.vue';
+import VMCreateDialog from '../pages/VMCreateDialog.vue';
+import VirtualMachines from '../pages/VirtualMachines.vue';
 import Volumes from '../pages/Volumes.vue';
 import ContainerInfo from '../pages/containers/ContainerInfo.vue';
 import ExtensionsItem from '../pages/extensions/_root/_src/_id.vue';
@@ -22,6 +26,7 @@ import ImagesAdd from '../pages/images/add.vue';
 import ImagesScan from '../pages/images/scans/_image-name.vue';
 import SnapshotsCreate from '../pages/snapshots/create.vue';
 import SnapshotsDialog from '../pages/snapshots/dialog.vue';
+import VirtualMachineInfo from '../pages/virtual-machines/VirtualMachineInfo.vue';
 import VolumeFiles from '../pages/volumes/files/_name.vue';
 
 export default createRouter({
@@ -35,13 +40,25 @@ export default createRouter({
       path: '/Containers', component: Containers, name: 'Containers',
     },
     {
-      path: '/containers/info/:id', component: ContainerInfo, name: 'container-info',
+      path:      '/containers/info/:id',
+      component: ContainerInfo,
+      name:      'container-info',
+      meta:      { rememberInSection: true },
+    },
+    {
+      path:      '/VirtualMachines/info/:namespace/:name',
+      component: VirtualMachineInfo,
+      name:      'virtual-machine-info',
+      meta:      { rememberInSection: true },
     },
     {
       path: '/Volumes', component: Volumes, name: 'Volumes',
     },
     {
-      path: '/volumes/files/:name', component: VolumeFiles, name: 'volumes-files-name',
+      path:      '/volumes/files/:name',
+      component: VolumeFiles,
+      name:      'volumes-files-name',
+      meta:      { rememberInSection: true },
     },
     {
       path: '/PortForwarding', component: PortForwarding, name: 'Port Forwarding',
@@ -56,6 +73,9 @@ export default createRouter({
     },
     {
       path: '/images/scans/:image-name?/:namespace?', component: ImagesScan, name: 'images-scans-image-name',
+    },
+    {
+      path: '/VirtualMachines', component: VirtualMachines, name: 'VirtualMachines',
     },
     {
       path: '/Snapshots', component: Snapshots, name: 'Snapshots',
@@ -74,6 +94,9 @@ export default createRouter({
     },
     {
       path: '/extensions/:id/:root(.*)/:src', component: ExtensionsItem, name: 'rdx-root-src-id',
+    },
+    {
+      path: '/RancherManager', component: RancherManager, name: 'Rancher Manager',
     },
     {
       path: '/DenyRoot', component: DenyRoot, name: 'DenyRoot',
@@ -98,6 +121,12 @@ export default createRouter({
     },
     {
       path: '/SnapshotsDialog', component: SnapshotsDialog, name: 'SnapshotsDialog',
+    },
+    {
+      path: '/VMCreateDialog', component: VMCreateDialog, name: 'VMCreateDialog',
+    },
+    {
+      path: '/ContainerCreateDialog', component: ContainerCreateDialog, name: 'ContainerCreateDialog',
     },
   ],
 });

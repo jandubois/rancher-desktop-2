@@ -108,18 +108,23 @@ setup_file() {
 capture_guest_metrics() {
     [[ "${RDD_METRICS_GUEST:-}" == 1 ]] || return 0
     local vm
-    while read -r vm; do
+    local running
+    # Skip stopped VMs, because rdd limavm shell would start them. Pass
+    # --wait=false, so that the shell does not wait for a VM that is still
+    # booting.
+    while read -r vm running; do
         [[ -n "${vm}" ]] || continue
+        [[ "${running}" == true ]] || continue
         {
             echo "=== ${vm}: systemd-analyze blame ==="
-            metrics_timeout 30 rdd limavm shell "${vm}" systemd-analyze blame
+            metrics_timeout 30 rdd limavm shell --wait=false "${vm}" systemd-analyze blame
             echo "=== ${vm}: journalctl -b ==="
-            metrics_timeout 60 rdd limavm shell "${vm}" journalctl -b --no-pager
+            metrics_timeout 60 rdd limavm shell --wait=false "${vm}" journalctl -b --no-pager
             echo "=== ${vm}: /proc/diskstats ==="
-            metrics_timeout 30 rdd limavm shell "${vm}" cat /proc/diskstats
+            metrics_timeout 30 rdd limavm shell --wait=false "${vm}" cat /proc/diskstats
         } >"${RDD_METRICS_DIR}/guest-$(basename "${BATS_TEST_FILENAME:-unknown}" .bats)-${vm}.txt" 2>&1 || true
     done < <(rdd ctl get limavms --all-namespaces \
-        --output=jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}' 2>/dev/null || true)
+        --output=jsonpath='{range .items[*]}{.metadata.name}{" "}{.spec.running}{"\n"}{end}' 2>/dev/null || true)
 }
 
 teardown_file() {

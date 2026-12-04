@@ -8,7 +8,7 @@
       >
         <RouterLink
           :class="{ 'rd-link-active': isRouteActive(item.route) }"
-          :to="item.route"
+          :to="sectionLink(item.route, $route.path)"
         >
           {{ routeLabel(item.route) }}
           <badge-state
@@ -28,7 +28,7 @@
         </RouterLink>
       </li>
     </ul>
-    <hr v-if="extensionsWithUI.length">
+    <hr v-if="extensionsWithUI.length || rancherManager">
     <div class="nav-extensions">
       <RouterLink
         v-for="extension in extensionsWithUI"
@@ -41,6 +41,19 @@
             <nav-icon-extension :extension-id="extension.id" />
           </template>
           {{ extension.metadata.ui['dashboard-tab'].title }}
+        </nav-item>
+      </RouterLink>
+      <RouterLink
+        v-if="rancherManager"
+        data-testid="rancher-manager-nav"
+        :class="{ 'rd-link-active': isRouteActive('/RancherManager') }"
+        to="/RancherManager"
+      >
+        <nav-item id="rancher-manager">
+          <template #before>
+            <span class="rancher-icon" />
+          </template>
+          {{ t('rancherManager.title') }}
         </nav-item>
       </RouterLink>
     </div>
@@ -74,6 +87,7 @@ import PreferencesButton from '@pkg/components/Preferences/ButtonOpen.vue';
 import router from '@pkg/entry/router';
 import { mapTypedGetters } from '@pkg/entry/store';
 import type { ExtensionState } from '@pkg/store/extensions';
+import { isInSection, sectionLink } from '@pkg/utils/sectionPages';
 import { hexEncode } from '@pkg/utils/string-encode';
 
 type ExtensionWithUI = ExtensionState & {
@@ -86,6 +100,7 @@ const routeLabelKeys = {
   '/Volumes':         'volumes.title',
   '/PortForwarding':  'portForwarding.title',
   '/Images':          'images.title',
+  '/VirtualMachines': 'virtualMachines.title',
   '/Snapshots':       'snapshots.title',
   '/Troubleshooting': 'troubleshooting.title',
   '/Diagnostics':     'diagnostics.title',
@@ -142,6 +157,7 @@ export default defineComponent({
   },
   computed: {
     ...mapTypedGetters('preferences', ['preferences']),
+    ...mapTypedGetters('rdd', ['rancherManager']),
     extensionsWithUI(): ExtensionWithUI[] {
       function hasUI(ext: ExtensionState): ext is ExtensionWithUI {
         return !!ext.metadata.ui?.['dashboard-tab']?.title;
@@ -151,6 +167,7 @@ export default defineComponent({
     },
   },
   methods: {
+    sectionLink,
     routeLabel(route: keyof typeof routeLabelKeys): string {
       const key = routeLabelKeys[route];
 
@@ -176,7 +193,7 @@ export default defineComponent({
         return false;
       }
 
-      return this.$route.path.toLowerCase().startsWith(route.toLowerCase());
+      return isInSection(this.$route.path, route);
     },
     openPreferences(): void {
       this.$emit('open-preferences');
@@ -241,9 +258,24 @@ a {
     text-decoration: none;
   }
 
-  &:is(.router-link-active, .rd-link-active) :deep(div) {
+  // Paint only NavItem's row. A div inside the row, such as the cell around
+  // an extension's icon, would otherwise get its own copy of the background,
+  // and on pre-release builds that copy draws a second striped ring around
+  // the icon.
+  &:is(.router-link-active, .rd-link-active) :deep(.nav-item) {
     background: var(--nav-active-bg, var(--nav-active));
   }
+}
+
+// rancher.svg fills the cow head in white, which would vanish on the light
+// theme. So the icon uses the SVG only for its shape, as a mask over a
+// Rancher blue background.
+.rancher-icon {
+  width: 100%;
+  max-width: 1.5rem;
+  aspect-ratio: 89.64 / 80.55;
+  background-color: #2453FF;
+  mask: url('@pkg/assets/images/rancher.svg') center / contain no-repeat;
 }
 
 .nav-badge {

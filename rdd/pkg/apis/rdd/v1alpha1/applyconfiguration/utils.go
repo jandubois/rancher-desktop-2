@@ -32,6 +32,8 @@ func ForKind(kind schema.GroupVersionKind) interface{} {
 		return &rddv1alpha1.NotarySpecApplyConfiguration{}
 	case v1alpha1.SchemeGroupVersion.WithKind("NotaryStatus"):
 		return &rddv1alpha1.NotaryStatusApplyConfiguration{}
+	case v1alpha1.SchemeGroupVersion.WithKind("VMTypeStatus"):
+		return &rddv1alpha1.VMTypeStatusApplyConfiguration{}
 
 	}
 	return nil

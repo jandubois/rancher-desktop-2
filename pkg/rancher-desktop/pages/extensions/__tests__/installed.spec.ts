@@ -1,5 +1,6 @@
 import { jest } from '@jest/globals';
 import { shallowMount } from '@vue/test-utils';
+import { createStore } from 'vuex';
 
 import mockModules from '@pkg/utils/testUtils/mockModules';
 import { switchableT } from '@pkg/utils/testUtils/translations';
@@ -33,22 +34,25 @@ mockModules({
 });
 
 const { default: InstalledExtensions } = await import('@pkg/pages/extensions/installed.vue');
+const { default: ViewTable } = await import('@pkg/components/TableViews/ViewTable.vue');
 const methods = (InstalledExtensions as any).methods;
 
 describe('extensions installed table', () => {
   function mountTable(translate: (key: string) => string = key => key) {
+    const store = createStore({
+      getters: { 'i18n/t': () => translate },
+      actions: { 'extensions/fetch': jest.fn() },
+    });
+
     return shallowMount(InstalledExtensions, {
       computed: {
         ...(InstalledExtensions as any).computed,
         installedExtensions: () => [],
       },
       global: {
-        mocks: {
-          $store: {
-            dispatch: jest.fn(),
-          },
-          t: translate,
-        },
+        plugins: [store],
+        stubs:   { ViewTable: false },
+        mocks:   { t: translate },
       },
     });
   }
@@ -57,6 +61,7 @@ describe('extensions installed table', () => {
     const wrapper = mountTable();
 
     expect(wrapper.getComponent(sortableTableStub).props('defaultSortBy')).toBe('title');
+    expect(wrapper.getComponent(ViewTable as any).props('coreColumns')).toContain('title');
   });
 
   it('translates its headers after a locale switch', async() => {

@@ -8,22 +8,33 @@ import (
 	"context"
 	_ "embed"
 	"fmt"
+	"net/http"
 	"os"
+
+	"github.com/lima-vm/lima/v2/pkg/limatmpl"
+	"github.com/lima-vm/lima/v2/pkg/limatype"
+	"github.com/lima-vm/lima/v2/pkg/registry"
+	"github.com/lima-vm/lima/v2/pkg/templatestore"
 
 	admissionregistrationv1 "k8s.io/api/admissionregistration/v1"
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/types"
 	metav1apply "k8s.io/client-go/applyconfigurations/meta/v1"
 	"k8s.io/klog/v2"
+	"k8s.io/utils/ptr"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
+	"sigs.k8s.io/controller-runtime/pkg/manager"
 	ctrlwebhookadmission "sigs.k8s.io/controller-runtime/pkg/webhook/admission"
 
 	"github.com/rancher-sandbox/rancher-desktop-daemon/pkg/apis/lima/v1alpha1"
 	"github.com/rancher-sandbox/rancher-desktop-daemon/pkg/controllers/base"
 	"github.com/rancher-sandbox/rancher-desktop-daemon/pkg/controllers/lima/limavm/controllers"
+	"github.com/rancher-sandbox/rancher-desktop-daemon/pkg/hostinfo"
 	"github.com/rancher-sandbox/rancher-desktop-daemon/pkg/instance"
+	"github.com/rancher-sandbox/rancher-desktop-daemon/pkg/limatemplates"
+	"github.com/rancher-sandbox/rancher-desktop-daemon/pkg/terminal"
 )
 
 func init() {
@@ -52,6 +63,11 @@ const (
 	configMapValidatorWebhookName = "limavm-configmap-validator.lima.rancherdesktop.io"
 	// configMapValidatorConfigName is the name of the ConfigMap ValidatingWebhookConfiguration.
 	configMapValidatorConfigName = "limavm-configmap-validator"
+
+	// libraryValidatorWebhookName is the name used for the template library ConfigMap validation webhook.
+	libraryValidatorWebhookName = "limavm-template-library-validator.lima.rancherdesktop.io"
+	// libraryValidatorConfigName is the name of the template library ValidatingWebhookConfiguration.
+	libraryValidatorConfigName = "limavm-template-library-validator"
 )
 
 //go:embed crd.yaml
@@ -61,12 +77,16 @@ var limaCRD string
 type controller struct {
 	webhookPort     int                   // The actual webhook port allocated by SharedControllerManager
 	webhookManagers []base.WebhookManager // WebhookManagers for parallel setup
+	client          client.Client         // The manager's client; nil until RegisterWithManager succeeds
+	shells          *terminal.Registry    // Login shell sessions, keyed by namespace/name
 }
 
-// Verify that controller implements base.Controller and base.WebhookController interfaces.
+// Verify that controller implements the base.Controller, base.WebhookController
+// and base.PassthroughController interfaces.
 var (
-	_ base.Controller        = &controller{}
-	_ base.WebhookController = &controller{}
+	_ base.Controller            = &controller{}
+	_ base.WebhookController     = &controller{}
+	_ base.PassthroughController = &controller{}
 )
 
 // GetName returns the controller name.
@@ -92,6 +112,26 @@ func (c *controller) GetWebhookServiceName() string {
 // GetWebhookManagers returns all WebhookManagers for parallel setup.
 func (c *controller) GetWebhookManagers() []base.WebhookManager {
 	return c.webhookManagers
+}
+
+// GetPassthroughEndpoints returns the passthrough endpoints of this controller.
+func (c *controller) GetPassthroughEndpoints() []string {
+	return []string{logsEndpoint, shellEndpoint}
+}
+
+// GetPassthroughHandler returns the handler for the endpoint, or nil for an
+// unknown endpoint or before RegisterWithManager has succeeded.
+func (c *controller) GetPassthroughHandler(endpoint string) http.Handler {
+	if c.client == nil {
+		return nil
+	}
+	switch endpoint {
+	case logsEndpoint:
+		return http.HandlerFunc(c.handleLogs)
+	case shellEndpoint:
+		return http.HandlerFunc(c.handleShell)
+	}
+	return nil
 }
 
 // GetCRDData returns the embedded CRD YAML data.
@@ -121,7 +161,9 @@ func (c *controller) setupWebhookWithRuntimeConfig(mgr ctrl.Manager) error {
 			admissionregistrationv1.Create, // Only on CREATE - UPDATE doesn't need to create ConfigMap again
 		},
 		SideEffects: &sideEffectsNoneOnDryRun, // Creates ConfigMap normally, but not during dry-run
-		Defaulter:   &defaulter{Client: mgr.GetClient(), Reader: mgr.GetAPIReader()},
+		// The defaulter fetches http(s): and github: base templates during admission.
+		TimeoutSeconds: ptr.To[int32](30),
+		Defaulter:      &defaulter{Client: mgr.GetClient(), Reader: mgr.GetAPIReader()},
 	}
 
 	managers, err := base.SetupWebhookForResource(mgr, &v1alpha1.LimaVM{}, mutatingConfig)
@@ -164,10 +206,27 @@ func (c *controller) setupWebhookWithRuntimeConfig(mgr ctrl.Manager) error {
 			admissionregistrationv1.Update,
 			admissionregistrationv1.Delete,
 		},
-		Validator: &ConfigMapValidator{Client: mgr.GetClient()},
+		Validator: &ConfigMapValidator{Client: mgr.GetClient(), detectVMTypes: hostinfo.DetectVMTypes},
 	}
 
 	managers, err = base.SetupWebhookForResource(mgr, &corev1.ConfigMap{}, configMapWebhookConfig)
+	if err != nil {
+		return err
+	}
+	c.webhookManagers = append(c.webhookManagers, managers...)
+
+	libraryWebhookConfig := base.WebhookConfig[*corev1.ConfigMap]{
+		Name:        libraryValidatorConfigName,
+		WebhookName: libraryValidatorWebhookName,
+		WebhookPort: c.webhookPort,
+		ObjectSelector: metav1apply.LabelSelector().
+			WithMatchLabels(map[string]string{
+				TemplateLibraryLabel: "true",
+			}),
+		Validator: &LibraryConfigMapValidator{Reader: mgr.GetAPIReader()},
+	}
+
+	managers, err = base.SetupWebhookForResource(mgr, &corev1.ConfigMap{}, libraryWebhookConfig)
 	if err != nil {
 		return err
 	}
@@ -185,6 +244,14 @@ func (c *controller) RegisterWithManager(_ context.Context, mgr ctrl.Manager) er
 	}
 	klog.Infof("Set LIMA_HOME to %s", instance.LimaHome())
 
+	// Lima's driver registry adds an external driver to a map, without a lock,
+	// the first time a lookup finds the driver's binary. The webhook and the
+	// reconcilers look drivers up concurrently, and concurrent writes to a Go
+	// map can crash rdd. So find every driver now, before either of them
+	// starts. Later lookups then only read the map, unless a new driver binary
+	// appears while rdd runs.
+	registry.List()
+
 	// Register the CRD types with the scheme
 	if err := v1alpha1.AddToScheme(mgr.GetScheme()); err != nil {
 		return err
@@ -192,7 +259,23 @@ func (c *controller) RegisterWithManager(_ context.Context, mgr ctrl.Manager) er
 	if err := c.setupReconciler(mgr); err != nil {
 		return err
 	}
-	return c.setupWebhookWithRuntimeConfig(mgr)
+	c.shells = terminal.NewRegistry()
+	if err := setupLimaVMShellSessionReconciler(mgr, c.shells); err != nil {
+		return err
+	}
+	// The sync logs its failures and retries until it succeeds, so it never stops the manager.
+	err := mgr.Add(manager.RunnableFunc(func(ctx context.Context) error {
+		runTemplateLibrarySync(ctx, mgr.GetClient(), mgr.GetAPIReader(), limatemplates.FS())
+		return nil
+	}))
+	if err != nil {
+		return err
+	}
+	if err := c.setupWebhookWithRuntimeConfig(mgr); err != nil {
+		return err
+	}
+	c.client = mgr.GetClient()
+	return nil
 }
 
 // defaulter handles LimaVM mutation via webhook.
@@ -218,9 +301,14 @@ func (d *defaulter) Default(ctx context.Context, limavm *v1alpha1.LimaVM) error 
 	}
 
 	// Fetch template data from templateRef
-	templateData, err := d.fetchTemplateRefData(ctx, limavm)
+	templateRef := d.templateRefKey(limavm)
+	templateData, err := d.fetchTemplateRefData(ctx, templateRef)
 	if err != nil {
 		return fmt.Errorf("failed to fetch template data: %w", err)
+	}
+	templateData, err = d.embedTemplate(ctx, templateRef, templateData)
+	if err != nil {
+		return err
 	}
 
 	// Create template ConfigMap with label
@@ -259,8 +347,8 @@ func (d *defaulter) Default(ctx context.Context, limavm *v1alpha1.LimaVM) error 
 	return nil
 }
 
-// fetchTemplateRefData fetches the template data from the templateRef ConfigMap.
-func (d *defaulter) fetchTemplateRefData(ctx context.Context, limavm *v1alpha1.LimaVM) (string, error) {
+// templateRefKey returns the name and namespace of the templateRef ConfigMap.
+func (d *defaulter) templateRefKey(limavm *v1alpha1.LimaVM) types.NamespacedName {
 	configMapKey := types.NamespacedName{
 		Name:      limavm.Spec.TemplateRef.Name,
 		Namespace: limavm.Spec.TemplateRef.Namespace,
@@ -268,6 +356,11 @@ func (d *defaulter) fetchTemplateRefData(ctx context.Context, limavm *v1alpha1.L
 	if configMapKey.Namespace == "" {
 		configMapKey.Namespace = limavm.Namespace
 	}
+	return configMapKey
+}
+
+// fetchTemplateRefData fetches the template data from the templateRef ConfigMap.
+func (d *defaulter) fetchTemplateRefData(ctx context.Context, configMapKey types.NamespacedName) (string, error) {
 	configMap := &corev1.ConfigMap{}
 	if err := d.Reader.Get(ctx, configMapKey, configMap); err != nil {
 		return "", fmt.Errorf("failed to get templateRef ConfigMap %q in namespace %q: %w", configMapKey.Name, configMapKey.Namespace, err)
@@ -275,23 +368,64 @@ func (d *defaulter) fetchTemplateRefData(ctx context.Context, limavm *v1alpha1.L
 	return configMap.Data[v1alpha1.TemplateConfigMapKey], nil
 }
 
+// embedTemplate resolves the base templates and provision and probe files that
+// templateData references, and returns the merged template. `template:` names
+// resolve to the library ConfigMaps in TemplateLibraryNamespace. Relative and
+// absolute paths resolve to the library ConfigMaps in the templateRef's namespace. The
+// locator "/<templateRef name>" makes relative paths resolve from that namespace's
+// root. A template without references comes back unchanged.
+func (d *defaulter) embedTemplate(ctx context.Context, templateRef types.NamespacedName, templateData string) (string, error) {
+	ctx = templatestore.WithLayers(ctx, []templatestore.Layer{
+		{FS: newConfigMapFS(ctx, d.Reader, TemplateLibraryNamespace)},
+	})
+	ctx = limatmpl.WithLocalFS(ctx, newConfigMapFS(ctx, d.Reader, templateRef.Namespace))
+	tmpl := &limatmpl.Template{
+		Name:    templateRef.Name,
+		Locator: "/" + templateRef.Name,
+		Bytes:   []byte(templateData),
+	}
+	// Embed would parse the template itself, and the error wrap below would
+	// report a YAML error as a failure to resolve template references. Parsing
+	// first gives that error the template ConfigMap validator's message.
+	if err := tmpl.Unmarshal(); err != nil {
+		return "", fmt.Errorf("failed to parse template: %w", err)
+	}
+	// defaultBase=false keeps the base file in rdd's own Lima config directory out of the result.
+	if err := tmpl.Embed(ctx, true, false); err != nil {
+		return "", fmt.Errorf("failed to resolve template references in ConfigMap %q in namespace %q: %w", templateRef.Name, templateRef.Namespace, err)
+	}
+	return string(tmpl.Bytes), nil
+}
+
 // ConfigMapValidator validates ConfigMap resources that are template ConfigMaps for LimaVM resources.
 // It is only invoked for ConfigMaps that have the TemplateConfigMapLabel set to "true".
 // ValidateDelete is inherited from the embedded OwnedDeletionGuard.
 type ConfigMapValidator struct {
 	Client client.Client
+	// detectVMTypes returns the host's VM types.
+	detectVMTypes func() []hostinfo.VMType
 	base.OwnedDeletionGuard[*corev1.ConfigMap]
 }
 
 var _ ctrlwebhookadmission.Validator[*corev1.ConfigMap] = &ConfigMapValidator{}
 
-// ValidateCreate validates template data in newly created ConfigMaps.
+// ValidateCreate validates template data in newly created ConfigMaps, and
+// checks that the host can run the template's VM type and mount type.
 func (v *ConfigMapValidator) ValidateCreate(ctx context.Context, configMap *corev1.ConfigMap) (ctrlwebhookadmission.Warnings, error) {
-	return v.validateTemplateConfigMap(ctx, configMap)
+	y, err := v.validateTemplateConfigMap(ctx, configMap)
+	if err != nil {
+		return nil, err
+	}
+	return nil, checkTemplateHostTypes(v.detectVMTypes, y, nil)
 }
 
 // ValidateUpdate rejects removing the template label while an owned finalizer is present,
-// and validates template data in updated ConfigMaps.
+// and validates template data in updated ConfigMaps. It checks the VM type and
+// mount type against the host only when the template's vmType, arch or
+// mountType changes. So a VM type that stops being available after the VM was
+// created, say because the user uninstalled QEMU, doesn't block other edits of
+// its template, or the patch that removes its finalizer when the LimaVM is
+// deleted.
 func (v *ConfigMapValidator) ValidateUpdate(ctx context.Context, oldConfigMap, newConfigMap *corev1.ConfigMap) (ctrlwebhookadmission.Warnings, error) {
 	// Reject removing the template label while an owned finalizer is present.
 	// Without the label the ObjectSelector stops routing DELETEs to this webhook,
@@ -301,13 +435,20 @@ func (v *ConfigMapValidator) ValidateUpdate(ctx context.Context, oldConfigMap, n
 			return nil, fmt.Errorf("cannot remove %s label: resource is owned", controllers.TemplateConfigMapLabel)
 		}
 	}
-	return v.validateTemplateConfigMap(ctx, newConfigMap)
+	y, err := v.validateTemplateConfigMap(ctx, newConfigMap)
+	if err != nil {
+		return nil, err
+	}
+	// If the old template does not load, old is nil and the check runs.
+	old, _ := loadTemplateData(ctx, oldConfigMap.Data)
+	return nil, checkTemplateHostTypes(v.detectVMTypes, y, old)
 }
 
-// validateTemplateConfigMap validates the template data in a ConfigMap.
-func (v *ConfigMapValidator) validateTemplateConfigMap(ctx context.Context, configMap *corev1.ConfigMap) (ctrlwebhookadmission.Warnings, error) {
+// validateTemplateConfigMap validates the template data in a ConfigMap and
+// returns the loaded template.
+func (v *ConfigMapValidator) validateTemplateConfigMap(ctx context.Context, configMap *corev1.ConfigMap) (*limatype.LimaYAML, error) {
 	if base.IsDryRun(ctx) {
 		klog.V(1).Infof("[DryRun] Webhook validating template ConfigMap %s/%s\n", configMap.Namespace, configMap.Name)
 	}
-	return validateTemplateData(ctx, configMap.Data)
+	return loadTemplateData(ctx, configMap.Data)
 }

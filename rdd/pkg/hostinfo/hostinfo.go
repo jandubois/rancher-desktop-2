@@ -2,10 +2,11 @@
 // SPDX-FileCopyrightText: SUSE LLC
 // SPDX-FileCopyrightText: The Rancher Desktop Authors
 
-// Package hostinfo detects the host hardware limits (CPU count and total
-// memory) that back both the HostInfo CRD Status advertised to the GUI and the
-// ceilings enforced by the App admission webhooks. Keeping a single Detect()
-// ensures those two contracts can never drift apart.
+// Package hostinfo detects what the host can give a VM. That covers the CPU
+// count, the total memory and the VM types that it can run. The HostInfo CRD
+// Status shows these to the GUI, and the App admission webhooks enforce them.
+// Both use the checks in this package, so they judge the host by the same
+// rules.
 package hostinfo
 
 import (
@@ -14,18 +15,21 @@ import (
 	"github.com/pbnjay/memory"
 )
 
-// HostInfo holds the detected host hardware limits.
+// HostInfo holds the detected host limits and VM types.
 type HostInfo struct {
 	// CPUs is the number of logical CPUs on the host.
 	CPUs int
 	// Memory is the total host memory in bytes.
 	Memory int64
+	// VMTypes lists the VM types that this host offers, usable or not.
+	VMTypes []VMType
 }
 
-// Detect reads the host CPU count and total memory.
+// Detect reads the host CPU count, total memory and VM types.
 func Detect() HostInfo {
 	return HostInfo{
-		CPUs:   goruntime.NumCPU(),
-		Memory: int64(memory.TotalMemory()),
+		CPUs:    goruntime.NumCPU(),
+		Memory:  int64(memory.TotalMemory()),
+		VMTypes: DetectVMTypes(),
 	}
 }

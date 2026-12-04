@@ -19,10 +19,18 @@ export * from '../models/IoRancherdesktopAppV1alpha1AppSpecKubernetes';
 export * from '../models/IoRancherdesktopAppV1alpha1AppSpecVirtualMachine';
 export * from '../models/IoRancherdesktopAppV1alpha1AppStatus';
 export * from '../models/IoRancherdesktopAppV1alpha1AppStatusConditionsInner';
+export * from '../models/IoRancherdesktopAppV1alpha1AppStatusVirtualMachine';
 export * from '../models/IoRancherdesktopAppV1alpha1Demo';
 export * from '../models/IoRancherdesktopAppV1alpha1DemoList';
 export * from '../models/IoRancherdesktopAppV1alpha1DemoSpec';
 export * from '../models/IoRancherdesktopAppV1alpha1DemoStatus';
+export * from '../models/IoRancherdesktopAppV1alpha1RancherManager';
+export * from '../models/IoRancherdesktopAppV1alpha1RancherManagerList';
+export * from '../models/IoRancherdesktopAppV1alpha1RancherManagerSpec';
+export * from '../models/IoRancherdesktopAppV1alpha1RancherManagerStatus';
+export * from '../models/IoRancherdesktopAppV1alpha1RancherManagerStatusCertManager';
+export * from '../models/IoRancherdesktopAppV1alpha1RancherManagerStatusManagedClustersInner';
+export * from '../models/IoRancherdesktopAppV1alpha1RancherManagerStatusVersionsInner';
 export * from '../models/IoRancherdesktopContainersV1alpha1ComposeProject';
 export * from '../models/IoRancherdesktopContainersV1alpha1ComposeProjectList';
 export * from '../models/IoRancherdesktopContainersV1alpha1ComposeProjectStatus';
@@ -35,6 +43,7 @@ export * from '../models/IoRancherdesktopContainersV1alpha1Container';
 export * from '../models/IoRancherdesktopContainersV1alpha1ContainerCreateRequest';
 export * from '../models/IoRancherdesktopContainersV1alpha1ContainerCreateRequestList';
 export * from '../models/IoRancherdesktopContainersV1alpha1ContainerCreateRequestSpec';
+export * from '../models/IoRancherdesktopContainersV1alpha1ContainerCreateRequestSpecMountsInner';
 export * from '../models/IoRancherdesktopContainersV1alpha1ContainerCreateRequestStatus';
 export * from '../models/IoRancherdesktopContainersV1alpha1ContainerList';
 export * from '../models/IoRancherdesktopContainersV1alpha1ContainerNamespace';
@@ -71,6 +80,7 @@ export * from '../models/IoRancherdesktopLimaV1alpha1LimaVMList';
 export * from '../models/IoRancherdesktopLimaV1alpha1LimaVMSpec';
 export * from '../models/IoRancherdesktopLimaV1alpha1LimaVMSpecTemplateRef';
 export * from '../models/IoRancherdesktopLimaV1alpha1LimaVMStatus';
+export * from '../models/IoRancherdesktopLimaV1alpha1LimaVMStatusPortForwardsInner';
 export * from '../models/IoRancherdesktopRddV1alpha1ConfigMapReplicaSet';
 export * from '../models/IoRancherdesktopRddV1alpha1ConfigMapReplicaSetList';
 export * from '../models/IoRancherdesktopRddV1alpha1ConfigMapReplicaSetSpec';
@@ -78,6 +88,7 @@ export * from '../models/IoRancherdesktopRddV1alpha1ConfigMapReplicaSetStatus';
 export * from '../models/IoRancherdesktopRddV1alpha1HostInfo';
 export * from '../models/IoRancherdesktopRddV1alpha1HostInfoList';
 export * from '../models/IoRancherdesktopRddV1alpha1HostInfoStatus';
+export * from '../models/IoRancherdesktopRddV1alpha1HostInfoStatusVmTypesInner';
 export * from '../models/IoRancherdesktopRddV1alpha1Notary';
 export * from '../models/IoRancherdesktopRddV1alpha1NotaryList';
 export * from '../models/IoRancherdesktopRddV1alpha1NotarySpec';
@@ -229,17 +240,25 @@ import { EventsV1EventSeries } from '../models/EventsV1EventSeries';
 import { IoRancherdesktopAppV1alpha1App } from '../models/IoRancherdesktopAppV1alpha1App';
 import { IoRancherdesktopAppV1alpha1AppList } from '../models/IoRancherdesktopAppV1alpha1AppList';
 import { IoRancherdesktopAppV1alpha1AppSpec } from '../models/IoRancherdesktopAppV1alpha1AppSpec';
-import { IoRancherdesktopAppV1alpha1AppSpecApplication, IoRancherdesktopAppV1alpha1AppSpecApplicationAddPathEnum     } from '../models/IoRancherdesktopAppV1alpha1AppSpecApplication';
+import { IoRancherdesktopAppV1alpha1AppSpecApplication, IoRancherdesktopAppV1alpha1AppSpecApplicationAddPathEnum  , IoRancherdesktopAppV1alpha1AppSpecApplicationControlStyleEnum   , IoRancherdesktopAppV1alpha1AppSpecApplicationThemeEnum    } from '../models/IoRancherdesktopAppV1alpha1AppSpecApplication';
 import { IoRancherdesktopAppV1alpha1AppSpecApplicationUpdates } from '../models/IoRancherdesktopAppV1alpha1AppSpecApplicationUpdates';
 import { IoRancherdesktopAppV1alpha1AppSpecContainerEngine, IoRancherdesktopAppV1alpha1AppSpecContainerEngineNameEnum   } from '../models/IoRancherdesktopAppV1alpha1AppSpecContainerEngine';
 import { IoRancherdesktopAppV1alpha1AppSpecKubernetes } from '../models/IoRancherdesktopAppV1alpha1AppSpecKubernetes';
-import { IoRancherdesktopAppV1alpha1AppSpecVirtualMachine } from '../models/IoRancherdesktopAppV1alpha1AppSpecVirtualMachine';
+import { IoRancherdesktopAppV1alpha1AppSpecVirtualMachine   , IoRancherdesktopAppV1alpha1AppSpecVirtualMachineMountTypeEnum   , IoRancherdesktopAppV1alpha1AppSpecVirtualMachineVmTypeEnum   } from '../models/IoRancherdesktopAppV1alpha1AppSpecVirtualMachine';
 import { IoRancherdesktopAppV1alpha1AppStatus } from '../models/IoRancherdesktopAppV1alpha1AppStatus';
 import { IoRancherdesktopAppV1alpha1AppStatusConditionsInner    , IoRancherdesktopAppV1alpha1AppStatusConditionsInnerStatusEnum    } from '../models/IoRancherdesktopAppV1alpha1AppStatusConditionsInner';
+import { IoRancherdesktopAppV1alpha1AppStatusVirtualMachine } from '../models/IoRancherdesktopAppV1alpha1AppStatusVirtualMachine';
 import { IoRancherdesktopAppV1alpha1Demo } from '../models/IoRancherdesktopAppV1alpha1Demo';
 import { IoRancherdesktopAppV1alpha1DemoList } from '../models/IoRancherdesktopAppV1alpha1DemoList';
 import { IoRancherdesktopAppV1alpha1DemoSpec } from '../models/IoRancherdesktopAppV1alpha1DemoSpec';
 import { IoRancherdesktopAppV1alpha1DemoStatus } from '../models/IoRancherdesktopAppV1alpha1DemoStatus';
+import { IoRancherdesktopAppV1alpha1RancherManager } from '../models/IoRancherdesktopAppV1alpha1RancherManager';
+import { IoRancherdesktopAppV1alpha1RancherManagerList } from '../models/IoRancherdesktopAppV1alpha1RancherManagerList';
+import { IoRancherdesktopAppV1alpha1RancherManagerSpec, IoRancherdesktopAppV1alpha1RancherManagerSpecEditionEnum     } from '../models/IoRancherdesktopAppV1alpha1RancherManagerSpec';
+import { IoRancherdesktopAppV1alpha1RancherManagerStatus        , IoRancherdesktopAppV1alpha1RancherManagerStatusPhaseEnum      } from '../models/IoRancherdesktopAppV1alpha1RancherManagerStatus';
+import { IoRancherdesktopAppV1alpha1RancherManagerStatusCertManager , IoRancherdesktopAppV1alpha1RancherManagerStatusCertManagerSourceEnum   } from '../models/IoRancherdesktopAppV1alpha1RancherManagerStatusCertManager';
+import { IoRancherdesktopAppV1alpha1RancherManagerStatusManagedClustersInner } from '../models/IoRancherdesktopAppV1alpha1RancherManagerStatusManagedClustersInner';
+import { IoRancherdesktopAppV1alpha1RancherManagerStatusVersionsInner , IoRancherdesktopAppV1alpha1RancherManagerStatusVersionsInnerEditionEnum     } from '../models/IoRancherdesktopAppV1alpha1RancherManagerStatusVersionsInner';
 import { IoRancherdesktopContainersV1alpha1ComposeProject } from '../models/IoRancherdesktopContainersV1alpha1ComposeProject';
 import { IoRancherdesktopContainersV1alpha1ComposeProjectList } from '../models/IoRancherdesktopContainersV1alpha1ComposeProjectList';
 import { IoRancherdesktopContainersV1alpha1ComposeProjectStatus } from '../models/IoRancherdesktopContainersV1alpha1ComposeProjectStatus';
@@ -251,13 +270,14 @@ import { IoRancherdesktopContainersV1alpha1ComposeUpRequestStatus } from '../mod
 import { IoRancherdesktopContainersV1alpha1Container } from '../models/IoRancherdesktopContainersV1alpha1Container';
 import { IoRancherdesktopContainersV1alpha1ContainerCreateRequest } from '../models/IoRancherdesktopContainersV1alpha1ContainerCreateRequest';
 import { IoRancherdesktopContainersV1alpha1ContainerCreateRequestList } from '../models/IoRancherdesktopContainersV1alpha1ContainerCreateRequestList';
-import { IoRancherdesktopContainersV1alpha1ContainerCreateRequestSpec       , IoRancherdesktopContainersV1alpha1ContainerCreateRequestSpecStateEnum   } from '../models/IoRancherdesktopContainersV1alpha1ContainerCreateRequestSpec';
+import { IoRancherdesktopContainersV1alpha1ContainerCreateRequestSpec         , IoRancherdesktopContainersV1alpha1ContainerCreateRequestSpecRestartPolicyEnum  , IoRancherdesktopContainersV1alpha1ContainerCreateRequestSpecStateEnum   } from '../models/IoRancherdesktopContainersV1alpha1ContainerCreateRequestSpec';
+import { IoRancherdesktopContainersV1alpha1ContainerCreateRequestSpecMountsInner } from '../models/IoRancherdesktopContainersV1alpha1ContainerCreateRequestSpecMountsInner';
 import { IoRancherdesktopContainersV1alpha1ContainerCreateRequestStatus } from '../models/IoRancherdesktopContainersV1alpha1ContainerCreateRequestStatus';
 import { IoRancherdesktopContainersV1alpha1ContainerList } from '../models/IoRancherdesktopContainersV1alpha1ContainerList';
 import { IoRancherdesktopContainersV1alpha1ContainerNamespace } from '../models/IoRancherdesktopContainersV1alpha1ContainerNamespace';
 import { IoRancherdesktopContainersV1alpha1ContainerNamespaceList } from '../models/IoRancherdesktopContainersV1alpha1ContainerNamespaceList';
 import { IoRancherdesktopContainersV1alpha1ContainerNamespaceStatus } from '../models/IoRancherdesktopContainersV1alpha1ContainerNamespaceStatus';
-import { IoRancherdesktopContainersV1alpha1ContainerStatus                , IoRancherdesktopContainersV1alpha1ContainerStatusStatusEnum   } from '../models/IoRancherdesktopContainersV1alpha1ContainerStatus';
+import { IoRancherdesktopContainersV1alpha1ContainerStatus                 , IoRancherdesktopContainersV1alpha1ContainerStatusStatusEnum   } from '../models/IoRancherdesktopContainersV1alpha1ContainerStatus';
 import { IoRancherdesktopContainersV1alpha1ContainerStatusLastAction, IoRancherdesktopContainersV1alpha1ContainerStatusLastActionActionEnum     , IoRancherdesktopContainersV1alpha1ContainerStatusLastActionStateEnum   } from '../models/IoRancherdesktopContainersV1alpha1ContainerStatusLastAction';
 import { IoRancherdesktopContainersV1alpha1ContainerStatusPortsInner } from '../models/IoRancherdesktopContainersV1alpha1ContainerStatusPortsInner';
 import { IoRancherdesktopContainersV1alpha1ContainerStatusPortsInnerBindingsInner } from '../models/IoRancherdesktopContainersV1alpha1ContainerStatusPortsInnerBindingsInner';
@@ -288,6 +308,7 @@ import { IoRancherdesktopLimaV1alpha1LimaVMList } from '../models/IoRancherdeskt
 import { IoRancherdesktopLimaV1alpha1LimaVMSpec } from '../models/IoRancherdesktopLimaV1alpha1LimaVMSpec';
 import { IoRancherdesktopLimaV1alpha1LimaVMSpecTemplateRef } from '../models/IoRancherdesktopLimaV1alpha1LimaVMSpecTemplateRef';
 import { IoRancherdesktopLimaV1alpha1LimaVMStatus } from '../models/IoRancherdesktopLimaV1alpha1LimaVMStatus';
+import { IoRancherdesktopLimaV1alpha1LimaVMStatusPortForwardsInner    , IoRancherdesktopLimaV1alpha1LimaVMStatusPortForwardsInnerProtocolEnum   } from '../models/IoRancherdesktopLimaV1alpha1LimaVMStatusPortForwardsInner';
 import { IoRancherdesktopRddV1alpha1ConfigMapReplicaSet } from '../models/IoRancherdesktopRddV1alpha1ConfigMapReplicaSet';
 import { IoRancherdesktopRddV1alpha1ConfigMapReplicaSetList } from '../models/IoRancherdesktopRddV1alpha1ConfigMapReplicaSetList';
 import { IoRancherdesktopRddV1alpha1ConfigMapReplicaSetSpec } from '../models/IoRancherdesktopRddV1alpha1ConfigMapReplicaSetSpec';
@@ -295,6 +316,7 @@ import { IoRancherdesktopRddV1alpha1ConfigMapReplicaSetStatus } from '../models/
 import { IoRancherdesktopRddV1alpha1HostInfo } from '../models/IoRancherdesktopRddV1alpha1HostInfo';
 import { IoRancherdesktopRddV1alpha1HostInfoList } from '../models/IoRancherdesktopRddV1alpha1HostInfoList';
 import { IoRancherdesktopRddV1alpha1HostInfoStatus } from '../models/IoRancherdesktopRddV1alpha1HostInfoStatus';
+import { IoRancherdesktopRddV1alpha1HostInfoStatusVmTypesInner } from '../models/IoRancherdesktopRddV1alpha1HostInfoStatusVmTypesInner';
 import { IoRancherdesktopRddV1alpha1Notary } from '../models/IoRancherdesktopRddV1alpha1Notary';
 import { IoRancherdesktopRddV1alpha1NotaryList } from '../models/IoRancherdesktopRddV1alpha1NotaryList';
 import { IoRancherdesktopRddV1alpha1NotarySpec } from '../models/IoRancherdesktopRddV1alpha1NotarySpec';
@@ -446,12 +468,22 @@ let primitives = [
 
 let enumsMap: Set<string> = new Set<string>([
     "IoRancherdesktopAppV1alpha1AppSpecApplicationAddPathEnum",
+    "IoRancherdesktopAppV1alpha1AppSpecApplicationControlStyleEnum",
+    "IoRancherdesktopAppV1alpha1AppSpecApplicationThemeEnum",
     "IoRancherdesktopAppV1alpha1AppSpecContainerEngineNameEnum",
+    "IoRancherdesktopAppV1alpha1AppSpecVirtualMachineMountTypeEnum",
+    "IoRancherdesktopAppV1alpha1AppSpecVirtualMachineVmTypeEnum",
     "IoRancherdesktopAppV1alpha1AppStatusConditionsInnerStatusEnum",
+    "IoRancherdesktopAppV1alpha1RancherManagerSpecEditionEnum",
+    "IoRancherdesktopAppV1alpha1RancherManagerStatusPhaseEnum",
+    "IoRancherdesktopAppV1alpha1RancherManagerStatusCertManagerSourceEnum",
+    "IoRancherdesktopAppV1alpha1RancherManagerStatusVersionsInnerEditionEnum",
+    "IoRancherdesktopContainersV1alpha1ContainerCreateRequestSpecRestartPolicyEnum",
     "IoRancherdesktopContainersV1alpha1ContainerCreateRequestSpecStateEnum",
     "IoRancherdesktopContainersV1alpha1ContainerStatusStatusEnum",
     "IoRancherdesktopContainersV1alpha1ContainerStatusLastActionActionEnum",
     "IoRancherdesktopContainersV1alpha1ContainerStatusLastActionStateEnum",
+    "IoRancherdesktopLimaV1alpha1LimaVMStatusPortForwardsInnerProtocolEnum",
     "V1MatchResourcesMatchPolicyEnum",
     "V1MutatingAdmissionPolicySpecFailurePolicyEnum",
     "V1MutatingAdmissionPolicySpecReinvocationPolicyEnum",
@@ -498,10 +530,18 @@ let typeMap: {[index: string]: any} = {
     "IoRancherdesktopAppV1alpha1AppSpecVirtualMachine": IoRancherdesktopAppV1alpha1AppSpecVirtualMachine,
     "IoRancherdesktopAppV1alpha1AppStatus": IoRancherdesktopAppV1alpha1AppStatus,
     "IoRancherdesktopAppV1alpha1AppStatusConditionsInner": IoRancherdesktopAppV1alpha1AppStatusConditionsInner,
+    "IoRancherdesktopAppV1alpha1AppStatusVirtualMachine": IoRancherdesktopAppV1alpha1AppStatusVirtualMachine,
     "IoRancherdesktopAppV1alpha1Demo": IoRancherdesktopAppV1alpha1Demo,
     "IoRancherdesktopAppV1alpha1DemoList": IoRancherdesktopAppV1alpha1DemoList,
     "IoRancherdesktopAppV1alpha1DemoSpec": IoRancherdesktopAppV1alpha1DemoSpec,
     "IoRancherdesktopAppV1alpha1DemoStatus": IoRancherdesktopAppV1alpha1DemoStatus,
+    "IoRancherdesktopAppV1alpha1RancherManager": IoRancherdesktopAppV1alpha1RancherManager,
+    "IoRancherdesktopAppV1alpha1RancherManagerList": IoRancherdesktopAppV1alpha1RancherManagerList,
+    "IoRancherdesktopAppV1alpha1RancherManagerSpec": IoRancherdesktopAppV1alpha1RancherManagerSpec,
+    "IoRancherdesktopAppV1alpha1RancherManagerStatus": IoRancherdesktopAppV1alpha1RancherManagerStatus,
+    "IoRancherdesktopAppV1alpha1RancherManagerStatusCertManager": IoRancherdesktopAppV1alpha1RancherManagerStatusCertManager,
+    "IoRancherdesktopAppV1alpha1RancherManagerStatusManagedClustersInner": IoRancherdesktopAppV1alpha1RancherManagerStatusManagedClustersInner,
+    "IoRancherdesktopAppV1alpha1RancherManagerStatusVersionsInner": IoRancherdesktopAppV1alpha1RancherManagerStatusVersionsInner,
     "IoRancherdesktopContainersV1alpha1ComposeProject": IoRancherdesktopContainersV1alpha1ComposeProject,
     "IoRancherdesktopContainersV1alpha1ComposeProjectList": IoRancherdesktopContainersV1alpha1ComposeProjectList,
     "IoRancherdesktopContainersV1alpha1ComposeProjectStatus": IoRancherdesktopContainersV1alpha1ComposeProjectStatus,
@@ -514,6 +554,7 @@ let typeMap: {[index: string]: any} = {
     "IoRancherdesktopContainersV1alpha1ContainerCreateRequest": IoRancherdesktopContainersV1alpha1ContainerCreateRequest,
     "IoRancherdesktopContainersV1alpha1ContainerCreateRequestList": IoRancherdesktopContainersV1alpha1ContainerCreateRequestList,
     "IoRancherdesktopContainersV1alpha1ContainerCreateRequestSpec": IoRancherdesktopContainersV1alpha1ContainerCreateRequestSpec,
+    "IoRancherdesktopContainersV1alpha1ContainerCreateRequestSpecMountsInner": IoRancherdesktopContainersV1alpha1ContainerCreateRequestSpecMountsInner,
     "IoRancherdesktopContainersV1alpha1ContainerCreateRequestStatus": IoRancherdesktopContainersV1alpha1ContainerCreateRequestStatus,
     "IoRancherdesktopContainersV1alpha1ContainerList": IoRancherdesktopContainersV1alpha1ContainerList,
     "IoRancherdesktopContainersV1alpha1ContainerNamespace": IoRancherdesktopContainersV1alpha1ContainerNamespace,
@@ -550,6 +591,7 @@ let typeMap: {[index: string]: any} = {
     "IoRancherdesktopLimaV1alpha1LimaVMSpec": IoRancherdesktopLimaV1alpha1LimaVMSpec,
     "IoRancherdesktopLimaV1alpha1LimaVMSpecTemplateRef": IoRancherdesktopLimaV1alpha1LimaVMSpecTemplateRef,
     "IoRancherdesktopLimaV1alpha1LimaVMStatus": IoRancherdesktopLimaV1alpha1LimaVMStatus,
+    "IoRancherdesktopLimaV1alpha1LimaVMStatusPortForwardsInner": IoRancherdesktopLimaV1alpha1LimaVMStatusPortForwardsInner,
     "IoRancherdesktopRddV1alpha1ConfigMapReplicaSet": IoRancherdesktopRddV1alpha1ConfigMapReplicaSet,
     "IoRancherdesktopRddV1alpha1ConfigMapReplicaSetList": IoRancherdesktopRddV1alpha1ConfigMapReplicaSetList,
     "IoRancherdesktopRddV1alpha1ConfigMapReplicaSetSpec": IoRancherdesktopRddV1alpha1ConfigMapReplicaSetSpec,
@@ -557,6 +599,7 @@ let typeMap: {[index: string]: any} = {
     "IoRancherdesktopRddV1alpha1HostInfo": IoRancherdesktopRddV1alpha1HostInfo,
     "IoRancherdesktopRddV1alpha1HostInfoList": IoRancherdesktopRddV1alpha1HostInfoList,
     "IoRancherdesktopRddV1alpha1HostInfoStatus": IoRancherdesktopRddV1alpha1HostInfoStatus,
+    "IoRancherdesktopRddV1alpha1HostInfoStatusVmTypesInner": IoRancherdesktopRddV1alpha1HostInfoStatusVmTypesInner,
     "IoRancherdesktopRddV1alpha1Notary": IoRancherdesktopRddV1alpha1Notary,
     "IoRancherdesktopRddV1alpha1NotaryList": IoRancherdesktopRddV1alpha1NotaryList,
     "IoRancherdesktopRddV1alpha1NotarySpec": IoRancherdesktopRddV1alpha1NotarySpec,

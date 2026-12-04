@@ -49,12 +49,13 @@
       v-else
       class="file-browser"
     >
-      <sortable-table
+      <view-table
+        table-id="volumeFiles"
+        :remember-state="false"
         :headers="headers"
         :paging="false"
         :row-actions="false"
         :rows="files"
-        :search="false"
         :table-actions="false"
         class="files-table"
         key-field="path"
@@ -86,7 +87,7 @@
             {{ row.permissions }}
           </td>
         </template>
-      </sortable-table>
+      </view-table>
     </div>
   </div>
 </template>
@@ -99,11 +100,12 @@ import { mapGetters } from 'vuex';
 import BadgeState from '@pkg/components/BadgeState.vue';
 import Banner from '@pkg/components/Banner.vue';
 import LoadingIndicator from '@pkg/components/LoadingIndicator.vue';
-import SortableTable from '@pkg/components/SortableTable';
+import ViewTable from '@pkg/components/TableViews/ViewTable.vue';
 import { ContainerEngine } from '@pkg/config/settings';
 import { mapTypedState } from '@pkg/entry/store';
 import { ipcRenderer } from '@pkg/utils/ipcRenderer';
 import Latch from '@pkg/utils/latch';
+import { watchDetailsResource } from '@pkg/utils/sectionPages';
 
 interface fileEntry {
   name:        string;
@@ -128,20 +130,22 @@ export default defineComponent({
     BadgeState,
     Banner,
     LoadingIndicator,
-    SortableTable,
+    ViewTable,
   },
   data() {
     const queryPath = this.$route.query.path || this.$route.query.initialPath;
 
     return {
-      ddClient:        null as typeof window.ddClient | null,
-      isLoading:       true,
-      error:           null as errorMessage | null,
-      volumeExists:    false,
-      currentPath:     Array.isArray(queryPath) ? queryPath.join('/') : queryPath || '/',
-      files:           [] as fileEntry[],
-      refreshInterval: null as ReturnType<typeof setInterval> | null,
-      process:         undefined as ExecProcess | undefined,
+      ddClient:         null as typeof window.ddClient | null,
+      isLoading:        true,
+      error:            null as errorMessage | null,
+      volumeExists:     false,
+      currentPath:      Array.isArray(queryPath) ? queryPath.join('/') : queryPath || '/',
+      files:            [] as fileEntry[],
+      refreshInterval:  null as ReturnType<typeof setInterval> | null,
+      process:          undefined as ExecProcess | undefined,
+      /** Stops the volumes watch, if the page started one */
+      stopVolumesWatch: undefined as (() => void) | undefined,
     };
   },
   computed: {
@@ -156,12 +160,14 @@ export default defineComponent({
           name:  'size',
           label: this.t('volumes.files.table.header.size'),
           sort:  ['size', 'name'],
+          value: (row: fileEntry) => (row.isDirectory ? '-' : this.formatSize(row.size)),
           width: 100,
         },
         {
           name:  'modified',
           label: this.t('volumes.files.table.header.modified'),
           sort:  ['modified', 'name'],
+          value: (row: fileEntry) => this.formatDate(row.modified),
           width: 180,
         },
         {
@@ -225,6 +231,13 @@ export default defineComponent({
       description: this.volumeName,
     });
 
+    this.stopVolumesWatch = watchDetailsResource(this.$store, this.$router, {
+      module:    'container-engine',
+      resource:  'volumes',
+      isMissing: () => !this.$store.state['container-engine'].volumes?.some((volume: { status?: { name?: string } }) => volume.status?.name === this.volumeName),
+      onError:   (error: unknown) => console.error(error),
+    }).stop;
+
     ipcRenderer.on('settings-read', this.onSettingsRead);
     ipcRenderer.send('settings-read');
 
@@ -235,6 +248,7 @@ export default defineComponent({
     }, 30000);
   },
   beforeUnmount() {
+    this.stopVolumesWatch?.();
     ipcRenderer.removeListener('settings-read', this.onSettingsRead);
     if (this.refreshInterval) {
       clearInterval(this.refreshInterval);

@@ -16,7 +16,7 @@ describe('ImagesScanResults', () => {
     });
 
     await switchLocale();
-    expect(wrapper.getComponent({ name: 'SortableTable' }).props('headers'))
+    expect(wrapper.getComponent({ name: 'ViewTable' }).props('headers'))
       .toContainEqual(expect.objectContaining({ label: t('images.scan.results.headers.package') }));
   });
 });

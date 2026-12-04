@@ -97,7 +97,7 @@ name reservation and its state directory, both of which live outside
 containerd, and the `containerd.io/restart.*` container labels, which
 live on the containerd record but are written only by `nerdctl` and by
 containerd's own restart monitor.
-Actions taken through the mirror leave all of it untouched, with two
+Actions taken through the mirror leave all of it untouched, with three
 consequences today.
 
 Restart policies do not survive a mirror-driven stop. containerd's
@@ -106,6 +106,12 @@ which `nerdctl stop` and `nerdctl kill` set and `nerdctl start` clears,
 so stopping an `unless-stopped` container through the action annotation
 lets the monitor start it again even though `status.lastAction` reports
 success.
+
+A restart policy never takes effect on a container that a
+ContainerCreateRequest created with `state: created` and the action
+annotation started later. containerd's restart monitor acts on the policy
+only after `nerdctl start` sets the `containerd.io/restart.status` label
+to `running`, and a mirror-driven start leaves the label at `created`.
 
 Deleting the mirror of a container that was created but never started
 leaves its name reserved. `nerdctl` releases a name either from
@@ -252,6 +258,9 @@ status:
 - **status.lastAction.observedAt**: The timestamp when the action was initially
   observed.
 - **status.lastAction.completedAt**: The timestamp when the action was completed.
+- **status.shellSessionOpen**: `true` while rdd has a shell session open in
+  the container, whether or not a client is attached; absent otherwise. The
+  [exec endpoint](#exec-shell-in-container) opens these sessions.
 - **status.conditions**: Status conditions; to be documented.
 
 ### Container state
@@ -312,25 +321,56 @@ status:
   will be generated.
 - **spec.namespace**: The containerd namespace; same as the `status.name` of a
   [`ContainerNamespace`](#namespaces) object.
-- **spec.state**: Desired container state; defaults to `running`.
+- **spec.state**: Desired container state, `created` or `running`; defaults to
+  `running`.
 - **spec.path**: The path to the executable for PID 1 in the container; defaults
   to image entry point / command.
 - **spec.args**: The arguments to the executable for PID 1 in the container;
   defaults to image entry point / command.
 - **spec.image**: The image reference; can be a tag (`leap:16`) or an image hash.
+  If the image isn't in the engine's store, rdd pulls it first, unless the
+  reference is an image hash.
 - **spec.ports**: The ports to expose; merged with image defaults.
 - **spec.labels**: Container labels to set; merged with image labels.
+- **spec.env**: Environment variables for the container's process, as a map
+  from name to value; merged with the image's variables, and a value here
+  replaces the image's value for the same name.
+- **spec.mounts**: Host directories to bind into the container, each with an
+  absolute `source` on the host, an absolute `target` in the container, and
+  an optional `readOnly`. On macOS and Linux, the source must be in the home
+  directory. The VM mounts only that directory, at the same path, so any
+  other path would bind a directory of the VM's own. On Windows, the source
+  must start with a drive letter, and rdd translates it to the path where the
+  VM sees the drive (`C:\data` becomes `/mnt/c/data`). Apart from that drive
+  letter's colon, neither path may contain `,` or `:`.
+- **spec.restartPolicy**: One of Docker's restart policies: `no`, `always`,
+  `on-failure` or `unless-stopped`; empty means `no`.
 - **status.name**: The resulting `metadata.name` of the container object, which
   is the same as the container ID.  It must be in the same Kubernetes namespace
-  as the `ContainerCreateRequest`.
+  as the `ContainerCreateRequest`. It is set whenever the container exists,
+  including when the create succeeded but the start failed.
 - **status.conditions**: Status conditions.
 
-If `spec.namespace` / `spec.name` duplicates an existing container, a
-`CreateFailed` status is set with some details.
+While the create runs, `Settled` is `False` with the reason `Creating`. When it
+finishes, `Settled` turns `True`. On success, its reason is `ContainerCreated`,
+and `Failed` is `False` with the reason `Succeeded`. On failure, its reason is
+`Errored`, and `Failed` is `True` with one of these reasons:
 
-An admission controller will ensure that we cannot have multiple
-`ContainerRequest` objects at the same time for the same containerd
-`name`/`namespace` pair.
+- `CreateFailed`: the engine refused the create, or the pull or the start that
+  goes with it. A duplicate container name fails the request this way, with
+  the engine's error as the message.
+- `InvalidArgument`: rdd or the engine rejected a value in the spec, such as a
+  mount source outside the home directory.
+- `EngineNotRunning`: the container engine wasn't running.
+- `Interrupted`: rdd restarted while the create was running. rdd doesn't try
+  again, because the container may already exist.
+
+rdd deletes a settled request 10 minutes after it settles, unless the request
+has an owner reference.
+
+With the containerd engine, rdd creates the container with nerdctl, and the
+container's restart policy has the limits listed under
+[containerd state the controller does not maintain](#containerd-state-the-controller-does-not-maintain).
 
 #### Change container state
 
@@ -389,9 +429,9 @@ Parameter | Description | Default
 `follow` | Follow the log stream. | `true`
 
 #### Exec (shell) in container
-An endpoint at `/passthrough/.../exec` will speak WebSocket; messages are
-bidirectional, unbuffered binary as in the logs endpoint.  Any text must be
-UTF-8 encoded.
+An endpoint at `/passthrough/engine/exec/${container}` opens an interactive
+shell in the container.  [Terminal sessions](terminal-sessions.md) describes
+the endpoint, its wire format, and how sessions outlive their clients.
 
 #### Delete container
 Delete the `Container` object; a finalizer will be used to delete the container,

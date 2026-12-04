@@ -62,16 +62,52 @@ var schemaYAML = typed.YAMLObject(`types:
           elementRelationship: associative
           keys:
           - type
+    - name: cpus
+      type:
+        scalar: numeric
+    - name: disk
+      type:
+        namedType: io.k8s.apimachinery.pkg.api.resource.Quantity
+    - name: memory
+      type:
+        namedType: io.k8s.apimachinery.pkg.api.resource.Quantity
     - name: observedTemplateResourceVersion
       type:
         scalar: string
+    - name: portForwards
+      type:
+        list:
+          elementType:
+            namedType: com.github.rancher-sandbox.rancher-desktop-daemon.pkg.apis.lima.v1alpha1.PortForward
+          elementRelationship: atomic
     - name: restartCount
       type:
         scalar: numeric
     - name: restartNeeded
       type:
         scalar: boolean
+    - name: shellSessionOpen
+      type:
+        scalar: boolean
     - name: templateConfigMap
+      type:
+        scalar: string
+- name: com.github.rancher-sandbox.rancher-desktop-daemon.pkg.apis.lima.v1alpha1.PortForward
+  map:
+    fields:
+    - name: guestIP
+      type:
+        scalar: string
+    - name: guestPort
+      type:
+        scalar: numeric
+    - name: hostIP
+      type:
+        scalar: string
+    - name: hostPort
+      type:
+        scalar: numeric
+    - name: protocol
       type:
         scalar: string
 - name: com.github.rancher-sandbox.rancher-desktop-daemon.pkg.apis.lima.v1alpha1.TemplateReference
@@ -83,6 +119,16 @@ var schemaYAML = typed.YAMLObject(`types:
     - name: namespace
       type:
         scalar: string
+- name: io.k8s.apimachinery.pkg.api.resource.Quantity
+  scalar: untyped
+  list:
+    elementType:
+      namedType: __untyped_atomic_
+    elementRelationship: atomic
+  map:
+    elementType:
+      namedType: __untyped_deduced_
+    elementRelationship: separable
 - name: io.k8s.apimachinery.pkg.apis.meta.v1.Condition
   map:
     fields:

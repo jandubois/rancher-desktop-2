@@ -181,3 +181,27 @@ func TestValidateSuffix(t *testing.T) {
 		})
 	}
 }
+
+func TestList(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home) // For Windows
+	dir, err := SharedDataDir()
+	assert.NilError(t, err)
+	for name, hasArgs := range map[string]bool{
+		"rancher-desktop-2":      true,
+		"rancher-desktop-test":   true,
+		"rancher-desktop-bare":   false, // never created
+		"rancher-desktop-Upper":  true,  // not a valid instance name
+		"rancher-desktop-2-logs": true,  // Windows log directory
+		"other":                  true,
+	} {
+		assert.NilError(t, os.MkdirAll(filepath.Join(dir, name), 0o755))
+		if hasArgs {
+			assert.NilError(t, os.WriteFile(filepath.Join(dir, name, "args.json"), nil, 0o644))
+		}
+	}
+	list, err := List()
+	assert.NilError(t, err)
+	assert.DeepEqual(t, list, []string{"2", "test"})
+}

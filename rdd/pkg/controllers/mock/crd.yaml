@@ -86,10 +86,32 @@ spec:
                     - back
                     - manual
                     type: string
+                  controlStyle:
+                    default: classic
+                    description: |-
+                      controlStyle is how the App draws its buttons and which highlight color
+                      it uses: "classic" uses Rancher Desktop's own buttons and highlight
+                      color; "native" imitates the operating system's controls and uses the
+                      system accent color. It only takes effect where the App implements it,
+                      currently macOS.
+                    enum:
+                    - classic
+                    - native
+                    type: string
                   locale:
                     default: en-us
                     description: locale is the language/locale to use for the Rancher
                       Desktop App.
+                    type: string
+                  theme:
+                    default: system
+                    description: |-
+                      theme is the color scheme of the App's windows; "system" follows the
+                      operating system.
+                    enum:
+                    - system
+                    - light
+                    - dark
                     type: string
                   updates:
                     default:
@@ -137,8 +159,8 @@ spec:
                 description: running specifies whether the VM should be running.
                 type: boolean
               virtualMachine:
-                description: virtualMachine specifies the VM resource allocation (CPUs
-                  and memory).
+                description: virtualMachine specifies the VM's CPUs, memory and provisioning
+                  script.
                 properties:
                   cpus:
                     description: |-
@@ -146,6 +168,18 @@ spec:
                       Must be no greater than the number of CPUs on the host.
                       When unset (0), the admission controller fills in the default count.
                     type: integer
+                  disk:
+                    anyOf:
+                    - type: integer
+                    - type: string
+                    description: |-
+                      disk is the size of the VM's disk, as a Kubernetes resource quantity
+                      (e.g. "150Gi"). It must be at least 100Gi, Lima's default. The disk can
+                      only grow, so the admission controller rejects a size below the current
+                      one. When unset, the admission controller fills in 100Gi. WSL2 ignores
+                      it. Changing it restarts the VM.
+                    pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                    x-kubernetes-int-or-string: true
                   memory:
                     anyOf:
                     - type: integer
@@ -157,6 +191,39 @@ spec:
                       controller fills in the default amount.
                     pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
                     x-kubernetes-int-or-string: true
+                  mountType:
+                    description: |-
+                      mountType selects how host directories are shared into the VM. When
+                      unset, rdd uses the VM type's default: virtiofs for vz and krunkit, 9p
+                      for qemu, and wsl2 for wsl2. The App webhook rejects a mount type that
+                      the VM type does not accept.
+                    enum:
+                    - virtiofs
+                    - 9p
+                    - reverse-sshfs
+                    - wsl2
+                    type: string
+                  provisionScript:
+                    description: |-
+                      provisionScript is a script that runs as root inside the VM each time
+                      the VM starts, before the container engine and Kubernetes start.
+                      Because it runs on every start, it should be safe to run again.
+                      A shebang line picks the interpreter; without one, bash runs it.
+                      When it fails, the VM still starts, and the journal of the guest's
+                      rancher-desktop-provision unit records the exit status.
+                      Changing it restarts the VM.
+                    type: string
+                  vmType:
+                    description: |-
+                      vmType selects the hypervisor that runs the VM. When unset, rdd uses
+                      vz on macOS, qemu on Linux, and wsl2 on Windows.
+                    enum:
+                    - vz
+                    - qemu
+                    - krunkit
+                    - wsl2
+                    - hcs
+                    type: string
                 type: object
             required:
             - running
@@ -249,6 +316,24 @@ spec:
                   ContainerEngineReady condition; the field is absent until that
                   first write, so absence means unknown.
                 type: boolean
+              virtualMachine:
+                description: |-
+                  virtualMachine reports the VM type and mount type that the VM's
+                  template names, with rdd's defaults filled in. The App controller
+                  writes it once the LimaVM has applied the current template; the field
+                  is absent until that first write.
+                properties:
+                  mountType:
+                    description: |-
+                      mountType is the mount type that the VM's template names. It is empty
+                      when the VM type has no mount type.
+                    type: string
+                  vmType:
+                    description: vmType is the hypervisor that the VM's template names.
+                    type: string
+                required:
+                - vmType
+                type: object
             type: object
         type: object
         x-kubernetes-validations:
@@ -392,6 +477,251 @@ spec:
         x-kubernetes-validations:
         - message: Demo resource must be named 'demo'
           rule: self.metadata.name == 'demo'
+    served: true
+    storage: true
+    subresources:
+      status: {}
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: ranchermanagers.app.rancherdesktop.io
+spec:
+  group: app.rancherdesktop.io
+  names:
+    kind: RancherManager
+    listKind: RancherManagerList
+    plural: ranchermanagers
+    singular: ranchermanager
+  scope: Cluster
+  versions:
+  - additionalPrinterColumns:
+    - jsonPath: .status.phase
+      name: Phase
+      type: string
+    - jsonPath: .status.url
+      name: URL
+      type: string
+    name: v1alpha1
+    schema:
+      openAPIV3Schema:
+        description: |-
+          RancherManager is a cluster-scoped singleton that installs Rancher Manager
+          in the App's Kubernetes cluster and reports its state. The controller
+          creates exactly one instance, named "rancher-manager", on macOS.
+        properties:
+          apiVersion:
+            description: |-
+              APIVersion defines the versioned schema of this representation of an object.
+              Servers should convert recognized schemas to the latest internal value, and
+              may reject unrecognized values.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
+            type: string
+          kind:
+            description: |-
+              Kind is a string value representing the REST resource this object represents.
+              Servers may infer this from the endpoint the client submits requests to.
+              Cannot be updated.
+              In CamelCase.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
+            type: string
+          metadata:
+            type: object
+          spec:
+            description: RancherManagerSpec defines the desired state of Rancher Manager.
+            properties:
+              edition:
+                description: edition is the edition of Rancher Manager to install.
+                enum:
+                - community
+                - prime
+                type: string
+              installed:
+                description: |-
+                  installed specifies whether Rancher Manager should be installed in the
+                  App's Kubernetes cluster.
+                type: boolean
+              version:
+                description: version is the Rancher Manager chart version to install.
+                type: string
+            type: object
+          status:
+            description: RancherManagerStatus defines the observed state of Rancher
+              Manager.
+            properties:
+              bootstrapPassword:
+                description: |-
+                  bootstrapPassword is the password for the first login to Rancher
+                  Manager; it is empty after the first login.
+                type: string
+              certManager:
+                description: certManager describes the cert-manager that Rancher Manager
+                  uses.
+                properties:
+                  keptFor:
+                    description: |-
+                      keptFor lists the cert-manager objects that kept rdd from uninstalling
+                      the cert-manager that it installed.
+                    items:
+                      type: string
+                    type: array
+                  source:
+                    description: |-
+                      source says who installed cert-manager; it is empty while
+                      cert-manager is not installed.
+                    enum:
+                    - rdd
+                    - preexisting
+                    type: string
+                type: object
+              conditions:
+                description: |-
+                  conditions represent the latest observations of Rancher Manager's
+                  state.
+                items:
+                  description: Condition contains details for one aspect of the current
+                    state of this API Resource.
+                  properties:
+                    lastTransitionTime:
+                      description: |-
+                        lastTransitionTime is the last time the condition transitioned from one status to another.
+                        This should be when the underlying condition changed.  If that is not known, then using the time when the API field changed is acceptable.
+                      format: date-time
+                      type: string
+                    message:
+                      description: |-
+                        message is a human readable message indicating details about the transition.
+                        This may be an empty string.
+                      maxLength: 32768
+                      type: string
+                    observedGeneration:
+                      description: |-
+                        observedGeneration represents the .metadata.generation that the condition was set based upon.
+                        For instance, if .metadata.generation is currently 12, but the .status.conditions[x].observedGeneration is 9, the condition is out of date
+                        with respect to the current state of the instance.
+                      format: int64
+                      minimum: 0
+                      type: integer
+                    reason:
+                      description: |-
+                        reason contains a programmatic identifier indicating the reason for the condition's last transition.
+                        Producers of specific condition types may define expected values and meanings for this field,
+                        and whether the values are considered a guaranteed API.
+                        The value should be a CamelCase string.
+                        This field may not be empty.
+                      maxLength: 1024
+                      minLength: 1
+                      pattern: ^[A-Za-z]([A-Za-z0-9_,:]*[A-Za-z0-9_])?$
+                      type: string
+                    status:
+                      description: status of the condition, one of True, False, Unknown.
+                      enum:
+                      - "True"
+                      - "False"
+                      - Unknown
+                      type: string
+                    type:
+                      description: type of condition in CamelCase or in foo.example.com/CamelCase.
+                      maxLength: 316
+                      pattern: ^([a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*/)?(([A-Za-z0-9][-A-Za-z0-9_.]*)?[A-Za-z0-9])$
+                      type: string
+                  required:
+                  - lastTransitionTime
+                  - message
+                  - reason
+                  - status
+                  - type
+                  type: object
+                type: array
+                x-kubernetes-list-map-keys:
+                - type
+                x-kubernetes-list-type: map
+              currentHostAddress:
+                description: currentHostAddress is the host's current address.
+                type: string
+              hostAddress:
+                description: |-
+                  hostAddress is the host address in the hostname that Rancher Manager
+                  was installed with.
+                type: string
+              kubernetesVersion:
+                description: |-
+                  kubernetesVersion is the App's Kubernetes version, without a leading
+                  "v".
+                type: string
+              managedClusters:
+                description: |-
+                  managedClusters lists the clusters that Rancher Manager provisioned on
+                  node VMs.
+                items:
+                  description: ManagedCluster is a cluster that Rancher Manager provisioned
+                    on node VMs.
+                  properties:
+                    name:
+                      description: name is the cluster's name in Rancher Manager.
+                      type: string
+                    nodeVMs:
+                      description: nodeVMs are the names of the cluster's node VMs.
+                      items:
+                        type: string
+                      type: array
+                  required:
+                  - name
+                  type: object
+                type: array
+              message:
+                description: message is the last error, for the GUI to show.
+                type: string
+              phase:
+                description: phase is the stage of Rancher Manager's life cycle.
+                enum:
+                - NotInstalled
+                - Installing
+                - Installed
+                - Uninstalling
+                type: string
+              step:
+                description: step is the current install or uninstall step.
+                type: string
+              url:
+                description: url is Rancher Manager's URL.
+                type: string
+              versions:
+                description: |-
+                  versions lists each edition's newest release and its newest compatible
+                  releases, grouped by edition and newest first within each group.
+                items:
+                  description: |-
+                    RancherManagerVersion is a Rancher Manager release from an edition's chart
+                    index.
+                  properties:
+                    compatible:
+                      description: |-
+                        compatible is true when the App's Kubernetes version satisfies
+                        kubeVersion.
+                      type: boolean
+                    edition:
+                      description: edition is the edition that this release belongs
+                        to.
+                      enum:
+                      - community
+                      - prime
+                      type: string
+                    kubeVersion:
+                      description: kubeVersion is the chart's constraint on the Kubernetes
+                        version.
+                      type: string
+                    version:
+                      description: version is the chart version.
+                      type: string
+                  required:
+                  - compatible
+                  - edition
+                  - version
+                  type: object
+                type: array
+            type: object
+        type: object
     served: true
     storage: true
     subresources:
@@ -804,6 +1134,15 @@ spec:
                 items:
                   type: string
                 type: array
+              env:
+                additionalProperties:
+                  type: string
+                description: |-
+                  Env sets environment variables for the container's process. For a
+                  variable that the image also sets, Env's value replaces the image's.
+                type: object
+                x-kubernetes-validations:
+                - rule: self.all(k, k.matches('^[a-zA-Z0-9_]+$'))
               image:
                 description: |-
                   Image is the image the container was created with.
@@ -815,6 +1154,32 @@ spec:
                 description: Labels are the container labels.  They are merged with
                   the image labels.
                 type: object
+              mounts:
+                description: Mounts lists host directories to bind into the container.
+                items:
+                  description: |-
+                    ContainerMount describes a bind mount of a host directory into a
+                    container.
+                  properties:
+                    readOnly:
+                      description: ReadOnly keeps the container from writing to the
+                        directory.
+                      type: boolean
+                    source:
+                      description: |-
+                        Source is the absolute path of the directory on the host, where rdd
+                        runs.
+                      type: string
+                    target:
+                      description: |-
+                        Target is the absolute path where the directory appears in the
+                        container.
+                      type: string
+                  required:
+                  - source
+                  - target
+                  type: object
+                type: array
               name:
                 description: |-
                   Name of the container to create; if not specified, a random name will be
@@ -869,6 +1234,17 @@ spec:
                 x-kubernetes-list-map-keys:
                 - name
                 x-kubernetes-list-type: map
+              restartPolicy:
+                description: |-
+                  RestartPolicy is one of Docker's restart policies, which decide whether
+                  the engine restarts the container after its process exits. Empty means
+                  "no".
+                enum:
+                - "no"
+                - always
+                - on-failure
+                - unless-stopped
+                type: string
               state:
                 default: running
                 description: State is the desired state of the container.
@@ -1278,6 +1654,12 @@ spec:
                 x-kubernetes-list-map-keys:
                 - name
                 x-kubernetes-list-type: map
+              shellSessionOpen:
+                description: |-
+                  ShellSessionOpen is true while rdd has a shell session open in this
+                  container, whether or not a client is attached to it. The engine's
+                  `exec` passthrough endpoint opens these sessions.
+                type: boolean
               startedAt:
                 description: StartedAt is the time this container was started; unset
                   if the container is stopped.
@@ -2146,6 +2528,15 @@ spec:
     - jsonPath: .spec.running
       name: Running
       type: boolean
+    - jsonPath: .status.cpus
+      name: CPUs
+      type: integer
+    - jsonPath: .status.memory
+      name: Memory
+      type: string
+    - jsonPath: .status.disk
+      name: Disk
+      type: string
     name: v1alpha1
     schema:
       openAPIV3Schema:
@@ -2272,6 +2663,31 @@ spec:
                 x-kubernetes-list-map-keys:
                 - type
                 x-kubernetes-list-type: map
+              cpus:
+                description: |-
+                  cpus is the number of CPUs configured for the instance, after Lima
+                  fills in its defaults. Unset on WSL2, where Lima cannot set it per instance.
+                format: int32
+                type: integer
+              disk:
+                anyOf:
+                - type: integer
+                - type: string
+                description: |-
+                  disk is the configured size of the instance's main disk, after Lima
+                  fills in its defaults; it is not the space that the disk uses on the host.
+                  Unset on WSL2, where Lima cannot set it per instance.
+                pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                x-kubernetes-int-or-string: true
+              memory:
+                anyOf:
+                - type: integer
+                - type: string
+                description: |-
+                  memory is the memory size configured for the instance, after Lima
+                  fills in its defaults. Unset on WSL2, where Lima cannot set it per instance.
+                pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                x-kubernetes-int-or-string: true
               observedTemplateResourceVersion:
                 description: |-
                   observedTemplateResourceVersion tracks the resourceVersion of the template
@@ -2281,6 +2697,45 @@ spec:
                   When this differs from the ConfigMap's current resourceVersion, the
                   reconciler checks for template changes.
                 type: string
+              portForwards:
+                description: |-
+                  portForwards lists the guest ports forwarded to the host, sorted by host
+                  port. It is empty while the instance is neither starting nor running.
+                items:
+                  description: PortForward describes a guest port forwarded to the
+                    host.
+                  properties:
+                    guestIP:
+                      description: guestIP is the address of the guest's listener.
+                      type: string
+                    guestPort:
+                      description: guestPort is the port of the guest's listener.
+                      format: int32
+                      type: integer
+                    hostIP:
+                      description: hostIP is the address of the hostagent's listener
+                        on the host.
+                      type: string
+                    hostPort:
+                      description: hostPort is the port of the hostagent's listener
+                        on the host.
+                      format: int32
+                      type: integer
+                    protocol:
+                      description: protocol is tcp or udp.
+                      enum:
+                      - tcp
+                      - udp
+                      type: string
+                  required:
+                  - guestIP
+                  - guestPort
+                  - hostIP
+                  - hostPort
+                  - protocol
+                  type: object
+                type: array
+                x-kubernetes-list-type: atomic
               restartCount:
                 description: |-
                   restartCount tracks how many times the instance has reached the Running state.
@@ -2293,6 +2748,12 @@ spec:
                   Set by the reconciler when it processes a restartRequested annotation or
                   detects a template change on a running instance. Cleared when the instance
                   stops (before the restart starts) or immediately if already stopped.
+                type: boolean
+              shellSessionOpen:
+                description: |-
+                  shellSessionOpen is true while rdd has a shell session open in this
+                  instance, whether or not a client is attached to it. The LimaVM `shell`
+                  passthrough endpoint opens these sessions.
                 type: boolean
               templateConfigMap:
                 description: |-
@@ -2524,6 +2985,34 @@ spec:
                   (e.g. "16Gi").
                 pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
                 x-kubernetes-int-or-string: true
+              vmTypes:
+                description: |-
+                  vmTypes lists the VM types that this host offers, with whether each
+                  can run now. The first entry is the platform default, which the VM
+                  uses when spec.virtualMachine.vmType is unset.
+                items:
+                  description: VMTypeStatus reports whether the host can run one VM
+                    type.
+                  properties:
+                    available:
+                      description: available is false when the host cannot run the
+                        type right now.
+                      type: boolean
+                    name:
+                      description: name is the value of spec.virtualMachine.vmType
+                        that selects the type.
+                      type: string
+                    reason:
+                      description: reason says why the type is unavailable.
+                      type: string
+                  required:
+                  - available
+                  - name
+                  type: object
+                type: array
+                x-kubernetes-list-map-keys:
+                - name
+                x-kubernetes-list-type: map
             type: object
         type: object
     served: true

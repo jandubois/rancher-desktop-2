@@ -12,11 +12,16 @@ jobs:
   check-paths:
     # On push, on the upstream repository (`rancher-sandbox/*`), limit to `main`
     # and `release-*` branches.  For forks or pull requests, run on all branches.
+    # On a fork, skip a pull request from one of its own branches, because the
+    # push to that branch already runs the tests.
     if: >-
-      github.event_name != 'push' ||
+      (github.event_name != 'push' ||
       github.repository_owner != 'rancher-sandbox' ||
       github.ref_name == 'main' ||
-      startsWith(github.ref_name, 'release-')
+      startsWith(github.ref_name, 'release-')) &&
+      !(github.event_name == 'pull_request' &&
+      github.repository_owner != 'rancher-sandbox' &&
+      github.event.pull_request.head.repo.full_name == github.repository)
     uses: $/.github/workflows/paths-ignore.yaml
   e2e-tests:
     needs: check-paths

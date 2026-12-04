@@ -22,9 +22,17 @@ export class IoRancherdesktopAppV1alpha1AppSpecApplication {
     */
     'addPath'?: IoRancherdesktopAppV1alpha1AppSpecApplicationAddPathEnum;
     /**
+    * controlStyle is how the App draws its buttons and which highlight color it uses: \"classic\" uses Rancher Desktop\'s own buttons and highlight color; \"native\" imitates the operating system\'s controls and uses the system accent color. It only takes effect where the App implements it, currently macOS.
+    */
+    'controlStyle'?: IoRancherdesktopAppV1alpha1AppSpecApplicationControlStyleEnum;
+    /**
     * locale is the language/locale to use for the Rancher Desktop App.
     */
     'locale'?: string;
+    /**
+    * theme is the color scheme of the App\'s windows; \"system\" follows the operating system.
+    */
+    'theme'?: IoRancherdesktopAppV1alpha1AppSpecApplicationThemeEnum;
     'updates'?: IoRancherdesktopAppV1alpha1AppSpecApplicationUpdates;
 
     static readonly discriminator: string | undefined = undefined;
@@ -39,9 +47,21 @@ export class IoRancherdesktopAppV1alpha1AppSpecApplication {
             "format": ""
         },
         {
+            "name": "controlStyle",
+            "baseName": "controlStyle",
+            "type": "IoRancherdesktopAppV1alpha1AppSpecApplicationControlStyleEnum",
+            "format": ""
+        },
+        {
             "name": "locale",
             "baseName": "locale",
             "type": "string",
+            "format": ""
+        },
+        {
+            "name": "theme",
+            "baseName": "theme",
+            "type": "IoRancherdesktopAppV1alpha1AppSpecApplicationThemeEnum",
             "format": ""
         },
         {
@@ -63,5 +83,14 @@ export enum IoRancherdesktopAppV1alpha1AppSpecApplicationAddPathEnum {
     Front = 'front',
     Back = 'back',
     Manual = 'manual'
+}
+export enum IoRancherdesktopAppV1alpha1AppSpecApplicationControlStyleEnum {
+    Classic = 'classic',
+    Native = 'native'
+}
+export enum IoRancherdesktopAppV1alpha1AppSpecApplicationThemeEnum {
+    System = 'system',
+    Light = 'light',
+    Dark = 'dark'
 }
 

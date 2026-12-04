@@ -10,6 +10,7 @@
  * Do not edit the class manually.
  */
 
+import { IoRancherdesktopRddV1alpha1HostInfoStatusVmTypesInner } from '../models/IoRancherdesktopRddV1alpha1HostInfoStatusVmTypesInner';
 import { HttpFile } from '../http/http';
 
 /**
@@ -24,6 +25,10 @@ export class IoRancherdesktopRddV1alpha1HostInfoStatus {
     * memory is the total host RAM as a Kubernetes resource quantity (e.g. \"16Gi\").
     */
     'memory'?: any;
+    /**
+    * vmTypes lists the VM types that this host offers, with whether each can run now. The first entry is the platform default, which the VM uses when spec.virtualMachine.vmType is unset.
+    */
+    'vmTypes'?: Array<IoRancherdesktopRddV1alpha1HostInfoStatusVmTypesInner>;
 
     static readonly discriminator: string | undefined = undefined;
 
@@ -40,6 +45,12 @@ export class IoRancherdesktopRddV1alpha1HostInfoStatus {
             "name": "memory",
             "baseName": "memory",
             "type": "any",
+            "format": ""
+        },
+        {
+            "name": "vmTypes",
+            "baseName": "vmTypes",
+            "type": "Array<IoRancherdesktopRddV1alpha1HostInfoStatusVmTypesInner>",
             "format": ""
         }    ];
 

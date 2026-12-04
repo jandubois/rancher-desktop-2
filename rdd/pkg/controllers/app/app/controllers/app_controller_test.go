@@ -13,6 +13,8 @@ import (
 	"testing"
 	"text/template"
 
+	"github.com/lima-vm/lima/v2/pkg/limatype"
+	"github.com/lima-vm/lima/v2/pkg/limayaml"
 	"gotest.tools/v3/assert"
 
 	corev1 "k8s.io/api/core/v1"
@@ -27,6 +29,7 @@ import (
 
 	"github.com/rancher-sandbox/rancher-desktop-daemon/pkg/apis/app/v1alpha1"
 	limav1alpha1 "github.com/rancher-sandbox/rancher-desktop-daemon/pkg/apis/lima/v1alpha1"
+	"github.com/rancher-sandbox/rancher-desktop-daemon/pkg/hostinfo"
 	"github.com/rancher-sandbox/rancher-desktop-daemon/pkg/instance"
 )
 
@@ -623,7 +626,7 @@ func Test_applySpecToTemplate(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			got, err := applySpecToTemplate("", tt.spec, tt.status.KubernetesPort)
+			got, err := applySpecToTemplate("provision:", tt.spec, tt.status.KubernetesPort)
 			assert.NilError(t, err)
 			assert.Assert(t, strings.Contains(got, tt.wantPortLine),
 				"expected output to contain %q, got:\n%s", tt.wantPortLine, got)
@@ -633,8 +636,8 @@ func Test_applySpecToTemplate(t *testing.T) {
 	}
 }
 
-// Test_applySpecToTemplate_VMResources checks that cpus and memory are appended
-// only when set, since they are no longer part of the base template.
+// Test_applySpecToTemplate_VMResources checks that cpus, memory and disk are
+// appended only when set, since the base template doesn't set them.
 func Test_applySpecToTemplate_VMResources(t *testing.T) {
 	t.Parallel()
 
@@ -643,9 +646,10 @@ func Test_applySpecToTemplate_VMResources(t *testing.T) {
 		spec       v1alpha1.AppSpec
 		wantCPUs   string // expected "cpus:" line, or "" if none should appear
 		wantMemory string // expected "memory:" line, or "" if none should appear
+		wantDisk   string // expected "disk:" line, or "" if none should appear
 	}{
 		{
-			name:       "unset cpus and memory append no lines",
+			name:       "unset cpus, memory and disk append no lines",
 			spec:       v1alpha1.AppSpec{},
 			wantCPUs:   "",
 			wantMemory: "",
@@ -661,6 +665,11 @@ func Test_applySpecToTemplate_VMResources(t *testing.T) {
 			wantMemory: `memory: "4294967296"`,
 		},
 		{
+			name:       "spec memory is rounded up to a whole MiB",
+			spec:       v1alpha1.AppSpec{VirtualMachine: v1alpha1.VirtualMachineSpec{Memory: mustParseQuantity("4115844096")}},
+			wantMemory: `memory: "4116709376"`,
+		},
+		{
 			name: "spec cpus and memory append both lines",
 			spec: v1alpha1.AppSpec{VirtualMachine: v1alpha1.VirtualMachineSpec{
 				CPUs:   4,
@@ -669,12 +678,17 @@ func Test_applySpecToTemplate_VMResources(t *testing.T) {
 			wantCPUs:   "cpus: 4",
 			wantMemory: `memory: "6442450944"`,
 		},
+		{
+			name:     "spec disk appends a disk line in bytes",
+			spec:     v1alpha1.AppSpec{VirtualMachine: v1alpha1.VirtualMachineSpec{Disk: mustParseQuantity("150Gi")}},
+			wantDisk: `disk: "161061273600"`,
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			got, err := applySpecToTemplate("base", tt.spec, 0)
+			got, err := applySpecToTemplate("base\nprovision:", tt.spec, 0)
 			assert.NilError(t, err)
 
 			if tt.wantCPUs == "" {
@@ -692,8 +706,138 @@ func Test_applySpecToTemplate_VMResources(t *testing.T) {
 				assert.Assert(t, strings.Contains(got, tt.wantMemory),
 					"expected output to contain %q, got:\n%s", tt.wantMemory, got)
 			}
+
+			if tt.wantDisk == "" {
+				assert.Assert(t, !strings.Contains(got, "disk:"),
+					"expected no disk line, got:\n%s", got)
+			} else {
+				assert.Assert(t, strings.Contains(got, tt.wantDisk),
+					"expected output to contain %q, got:\n%s", tt.wantDisk, got)
+			}
 		})
 	}
+}
+
+func Test_applySpecToTemplate_NoProvisionKey(t *testing.T) {
+	t.Parallel()
+
+	_, err := applySpecToTemplate("base", v1alpha1.AppSpec{}, 0)
+	assert.ErrorContains(t, err, "provision:")
+}
+
+// readLimaTemplate returns the Unix image list followed by lima-template.yaml,
+// the template that limaTemplateData builds on macOS and Linux.
+func readLimaTemplate(t *testing.T) string {
+	t.Helper()
+	var base strings.Builder
+	for _, name := range []string{"../lima-images-unix.yaml", "../lima-template.yaml"} {
+		data, err := os.ReadFile(name)
+		assert.NilError(t, err)
+		base.Write(data)
+	}
+	return base.String()
+}
+
+// provisionedScript loads a rendered template through Lima as the LimaVM
+// webhook does, and returns the user's script as Lima's template expansion
+// writes it to the guest.
+func provisionedScript(t *testing.T, rendered string) string {
+	t.Helper()
+	y, err := limayaml.Load(t.Context(), []byte(rendered), "")
+	assert.NilError(t, err)
+	assert.NilError(t, limayaml.Validate(y, false))
+
+	var content *string
+	for _, p := range y.Provision {
+		if p.Path != nil && *p.Path == userProvisionScriptPath {
+			assert.Equal(t, p.Mode, limatype.ProvisionModeData)
+			assert.Equal(t, *p.Permissions, "755")
+			content = p.Content
+		}
+	}
+	assert.Assert(t, content != nil, "no provision entry for %s in:\n%s", userProvisionScriptPath, rendered)
+	return *content
+}
+
+// Test_applySpecToTemplate_CRLF renders a template and a script that both have
+// CRLF line endings, and checks that the guest gets the script with LF.
+func Test_applySpecToTemplate_CRLF(t *testing.T) {
+	t.Parallel()
+
+	base := strings.ReplaceAll(readLimaTemplate(t), "\n", "\r\n")
+	spec := v1alpha1.AppSpec{VirtualMachine: v1alpha1.VirtualMachineSpec{ProvisionScript: "echo hi\r\necho there\r\n"}}
+	rendered, err := applySpecToTemplate(base, spec, 0)
+	assert.NilError(t, err)
+	assert.Equal(t, provisionedScript(t, rendered), "echo hi\necho there\n")
+}
+
+// Test_applySpecToTemplate_ProvisionScript checks that the user's script comes
+// out of Lima's template expansion unchanged.
+func Test_applySpecToTemplate_ProvisionScript(t *testing.T) {
+	t.Parallel()
+
+	base := readLimaTemplate(t)
+	tests := map[string]string{
+		"empty":               "",
+		"go template braces":  "docker ps --format '{{.Names}}'\n",
+		"unbalanced braces":   "{{{\n",
+		"backslashes":         "sed -e 's/\\\\(a\\)/b/'\n",
+		"no trailing newline": "echo hi",
+		"leading spaces":      "  echo hi\necho there\n",
+		"tab":                 "if true; then\n\techo hi\nfi\n",
+		"document separator":  "cat <<EOF\n---\nEOF\n",
+		"non-ascii":           "echo 'Grüße, 世界'\n",
+	}
+	for name, script := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			spec := v1alpha1.AppSpec{VirtualMachine: v1alpha1.VirtualMachineSpec{ProvisionScript: script}}
+			rendered, err := applySpecToTemplate(base, spec, 0)
+			assert.NilError(t, err)
+			assert.Equal(t, provisionedScript(t, rendered), script)
+		})
+	}
+}
+
+// Test_applySpecToTemplate_VMType checks that the template always names the
+// VM type and mount type: rdd's defaults when the spec leaves them unset, and
+// the spec's values otherwise.
+func Test_applySpecToTemplate_VMType(t *testing.T) {
+	t.Parallel()
+
+	got, err := applySpecToTemplate("base\nprovision:", v1alpha1.AppSpec{}, 0)
+	assert.NilError(t, err)
+	vmType := hostinfo.DefaultVMType()
+	mountType := hostinfo.MountTypes(vmType)[0]
+	assert.Assert(t, strings.Contains(got, "\nvmType: "+vmType+"\nmountType: "+mountType+"\n"),
+		"expected the default vmType and mountType lines, got:\n%s", got)
+
+	spec := v1alpha1.AppSpec{VirtualMachine: v1alpha1.VirtualMachineSpec{VMType: "qemu", MountType: "reverse-sshfs"}}
+	got, err = applySpecToTemplate("base\nprovision:", spec, 0)
+	assert.NilError(t, err)
+	assert.Assert(t, strings.Contains(got, "\nvmType: qemu\nmountType: reverse-sshfs\n"),
+		"expected the spec's vmType and mountType lines, got:\n%s", got)
+}
+
+// Test_applySpecToTemplate_WSL2Template checks that Lima can load the WSL2
+// template when the spec sets vmType and mountType to wsl2. Lima rejects a
+// template that sets a key twice, so the WSL2 images file must set neither.
+func Test_applySpecToTemplate_WSL2Template(t *testing.T) {
+	t.Parallel()
+
+	images, err := os.ReadFile("../lima-images-wsl2.yaml")
+	assert.NilError(t, err)
+	base, err := os.ReadFile("../lima-template.yaml")
+	assert.NilError(t, err)
+	spec := v1alpha1.AppSpec{VirtualMachine: v1alpha1.VirtualMachineSpec{
+		VMType:    hostinfo.VMTypeWSL2,
+		MountType: hostinfo.MountTypeWSL2,
+	}}
+	got, err := applySpecToTemplate(string(images)+string(base), spec, 0)
+	assert.NilError(t, err)
+	_, err = limayaml.Load(t.Context(), []byte(got), "")
+	assert.NilError(t, err)
 }
 
 // newTestScheme returns a scheme with all types the AppReconciler touches.
@@ -808,7 +952,7 @@ func Test_Reconcile_propagatesRunningOverStaleLimaVM(t *testing.T) {
 				Spec: v1alpha1.AppSpec{Running: appRunning},
 			}
 			limaVM := &limav1alpha1.LimaVM{
-				Name:      limaVMName,
+				Name:      v1alpha1.AppLimaVMName,
 				Namespace: v1alpha1.AppNamespace,
 				Spec:      limav1alpha1.LimaVMSpec{Running: !appRunning},
 			}
@@ -847,6 +991,64 @@ func Test_Reconcile_propagatesRunningOverStaleLimaVM(t *testing.T) {
 			result := &limav1alpha1.LimaVM{}
 			assert.NilError(t, c.Get(ctx, client.ObjectKeyFromObject(limaVM), result))
 			assert.Equal(t, result.Spec.Running, appRunning)
+		})
+	}
+}
+
+// Test_Reconcile_reportsVirtualMachineStatus checks that status names the VM
+// type and mount type once the LimaVM runs the current template, and not
+// before.
+func Test_Reconcile_reportsVirtualMachineStatus(t *testing.T) {
+	t.Parallel()
+
+	for name, upToDate := range map[string]bool{"current template": true, "stale template": false} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			ctx := context.Background()
+			scheme := newTestScheme(t)
+
+			spec := v1alpha1.AppSpec{VirtualMachine: v1alpha1.VirtualMachineSpec{VMType: "qemu"}}
+			template, err := applySpecToTemplate("provision:", spec, 0)
+			assert.NilError(t, err)
+			app := &v1alpha1.App{Name: appName, Spec: spec}
+			templateCM := &corev1.ConfigMap{
+				Name:      "template",
+				Namespace: v1alpha1.AppNamespace,
+				Data:      map[string]string{limav1alpha1.TemplateConfigMapKey: template},
+			}
+			limaVM := &limav1alpha1.LimaVM{Name: v1alpha1.AppLimaVMName, Namespace: v1alpha1.AppNamespace}
+			c := fake.NewClientBuilder().
+				WithScheme(scheme).
+				WithObjects(app, limaVM, templateCM).
+				WithStatusSubresource(app, limaVM).
+				Build()
+
+			assert.NilError(t, c.Get(ctx, client.ObjectKeyFromObject(templateCM), templateCM))
+			limaVM.Status.TemplateConfigMap = templateCM.Name
+			limaVM.Status.ObservedTemplateResourceVersion = "stale"
+			if upToDate {
+				limaVM.Status.ObservedTemplateResourceVersion = templateCM.ResourceVersion
+			}
+			assert.NilError(t, c.Status().Update(ctx, limaVM))
+
+			r := &AppReconciler{Client: c, Scheme: scheme, LimaTemplateData: "provision:"}
+			req := ctrl.Request{Name: appName}
+			// First reconcile adds the cleanup finalizer and returns early.
+			_, err = r.Reconcile(ctx, req)
+			assert.NilError(t, err)
+			_, err = r.Reconcile(ctx, req)
+			assert.NilError(t, err)
+
+			result := &v1alpha1.App{}
+			assert.NilError(t, c.Get(ctx, client.ObjectKeyFromObject(app), result))
+			if !upToDate {
+				assert.Assert(t, result.Status.VirtualMachine == nil, "got %+v", result.Status.VirtualMachine)
+				return
+			}
+			assert.DeepEqual(t, result.Status.VirtualMachine, &v1alpha1.VirtualMachineStatus{
+				VMType:    "qemu",
+				MountType: hostinfo.MountTypes("qemu")[0],
+			})
 		})
 	}
 }

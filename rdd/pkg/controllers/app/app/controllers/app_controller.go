@@ -8,7 +8,9 @@
 package controllers
 
 import (
+	"cmp"
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -28,13 +30,16 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/builder"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
+	"sigs.k8s.io/yaml"
 
 	"github.com/rancher-sandbox/rancher-desktop-daemon/pkg/apis/app/v1alpha1"
 	limav1alpha1 "github.com/rancher-sandbox/rancher-desktop-daemon/pkg/apis/lima/v1alpha1"
 	"github.com/rancher-sandbox/rancher-desktop-daemon/pkg/controllers/app/predicates"
 	"github.com/rancher-sandbox/rancher-desktop-daemon/pkg/controllers/base"
+	"github.com/rancher-sandbox/rancher-desktop-daemon/pkg/hostinfo"
 	"github.com/rancher-sandbox/rancher-desktop-daemon/pkg/instance"
 	"github.com/rancher-sandbox/rancher-desktop-daemon/pkg/service/controllers"
+	"github.com/rancher-sandbox/rancher-desktop-daemon/pkg/util/vmsize"
 )
 
 // ControllerDiscovery enumerates controllers enabled across all controller
@@ -48,8 +53,8 @@ type ControllerDiscovery interface {
 }
 
 const (
-	appName                        = "app"
-	limaVMName, inputConfigMapName = "rd", "rd"
+	appName            = "app"
+	inputConfigMapName = "rd"
 
 	// requeueAfterDeletion is how long to wait between checks while the LimaVM
 	// controller is running its teardown (stopping the VM, removing disk files).
@@ -133,6 +138,20 @@ func (r *AppReconciler) pathManagementEnabled(ctx context.Context) bool {
 	return slices.Contains(enabled, v1alpha1.PathManagementControllerName)
 }
 
+// virtualMachineStatus returns the VM type and mount type that
+// applySpecToTemplate writes for spec. Each is the spec's value, or rdd's
+// default when the spec leaves it unset.
+func virtualMachineStatus(spec v1alpha1.VirtualMachineSpec) v1alpha1.VirtualMachineStatus {
+	vmType := cmp.Or(spec.VMType, hostinfo.DefaultVMType())
+	mountType := spec.MountType
+	if mountType == "" {
+		if accepted := hostinfo.MountTypes(vmType); len(accepted) > 0 {
+			mountType = accepted[0]
+		}
+	}
+	return v1alpha1.VirtualMachineStatus{VMType: vmType, MountType: mountType}
+}
+
 func applySpecToTemplate(baseTemplate string, spec v1alpha1.AppSpec, kubernetesPort int) (string, error) {
 	hostHome, err := os.UserHomeDir()
 	if err != nil {
@@ -144,15 +163,32 @@ func applySpecToTemplate(baseTemplate string, spec v1alpha1.AppSpec, kubernetesP
 		return "", fmt.Errorf("failed to create log directory: %w", err)
 	}
 
-	// cpus and memory are appended here rather than baked into the template so
-	// the spec drives them directly. Lima falls back to its own default when a
-	// key is absent, which covers the unset case (cpus 0, memory nil).
+	baseTemplate, err = insertProvisionScript(baseTemplate, spec.VirtualMachine.ProvisionScript)
+	if err != nil {
+		return "", err
+	}
+
+	// The template always names the VM type, and the mount type when the VM
+	// type has one. So Lima never fills in a default of its own, and status
+	// can report the types that the VM uses.
 	lines := []string{baseTemplate}
+	vm := virtualMachineStatus(spec.VirtualMachine)
+	lines = append(lines, fmt.Sprintf("vmType: %s", vm.VMType))
+	if vm.MountType != "" {
+		lines = append(lines, fmt.Sprintf("mountType: %s", vm.MountType))
+	}
+	// cpus, memory and disk are appended here rather than baked into the
+	// template so the spec drives them directly. Lima falls back to its own
+	// default when a key is absent, which covers the unset case (cpus 0,
+	// memory or disk nil).
 	if cpus := spec.VirtualMachine.CPUs; cpus > 0 {
 		lines = append(lines, fmt.Sprintf("cpus: %d", cpus))
 	}
 	if mem := spec.VirtualMachine.Memory; mem != nil {
-		lines = append(lines, fmt.Sprintf("memory: %q", strconv.FormatInt(mem.Value(), 10)))
+		lines = append(lines, fmt.Sprintf("memory: %q", strconv.FormatInt(vmsize.MemoryBytes(*mem), 10)))
+	}
+	if disk := spec.VirtualMachine.Disk; disk != nil {
+		lines = append(lines, fmt.Sprintf("disk: %q", strconv.FormatInt(disk.Value(), 10)))
 	}
 
 	lines = append(lines,
@@ -171,6 +207,50 @@ func applySpecToTemplate(baseTemplate string, spec v1alpha1.AppSpec, kubernetesP
 		fmt.Sprintf("  KUBERNETES_PORT: %d", kubernetesPort),
 		"",
 	)
+	return strings.Join(lines, "\n"), nil
+}
+
+// userProvisionScriptPath is the guest path that the user's provisioning
+// script is written to. provision.sh in the guest overlay runs the script from
+// this path too, so change both together.
+const userProvisionScriptPath = "/etc/rancher-desktop/user-provision.sh"
+
+// insertProvisionScript adds a Lima data entry that writes script to
+// userProvisionScriptPath, at the start of the template's provision list. It
+// adds the entry even for an empty script. Otherwise a guest disk would keep
+// the previous script after the user removes it, and provision.sh would still
+// run it; provision.sh skips an empty file. It converts CRLF line endings in
+// the template and the script to LF.
+func insertProvisionScript(baseTemplate, script string) (string, error) {
+	// The search for the "provision:" line needs LF line endings. A git
+	// checkout on Windows can give the embedded template CRLF unless
+	// .gitattributes keeps it at LF.
+	//
+	// The script needs LF too. Bash reads a CR at the end of a line as part
+	// of the line's last word, and the kernel reads a shebang line that ends
+	// in CR as naming an interpreter, such as "/bin/bash\r", that doesn't
+	// exist.
+	baseTemplate = strings.ReplaceAll(baseTemplate, "\r\n", "\n")
+	script = strings.ReplaceAll(script, "\r\n", "\n")
+
+	// Lima expands the content of every data entry as a Go template, so
+	// escape each {{ in the script to make it reach the guest unchanged.
+	content := strings.ReplaceAll(script, "{{", `{{"{{"}}`)
+	entry, err := yaml.Marshal([]map[string]string{{
+		"mode":        "data",
+		"path":        userProvisionScriptPath,
+		"permissions": "755",
+		"content":     content,
+	}})
+	if err != nil {
+		return "", fmt.Errorf("failed to marshal provisioning script: %w", err)
+	}
+	lines := strings.Split(baseTemplate, "\n")
+	i := slices.Index(lines, "provision:")
+	if i < 0 {
+		return "", errors.New(`lima template does not contain a top-level "provision:" line`)
+	}
+	lines = slices.Insert(lines, i+1, strings.TrimSuffix(string(entry), "\n"))
 	return strings.Join(lines, "\n"), nil
 }
 
@@ -246,7 +326,7 @@ func (r *AppReconciler) Reconcile(ctx context.Context, _ ctrl.Request) (ctrl.Res
 
 		// Delete the LimaVM and wait for it to finish cleaning up.
 		limaVM := &limav1alpha1.LimaVM{}
-		err := r.Get(ctx, client.ObjectKey{Name: limaVMName, Namespace: namespace}, limaVM)
+		err := r.Get(ctx, client.ObjectKey{Name: v1alpha1.AppLimaVMName, Namespace: namespace}, limaVM)
 		if err == nil {
 			if err := base.RemoveOwnedFinalizer(ctx, r.Client, limaVM, v1alpha1.AppKind); err != nil {
 				return ctrl.Result{}, fmt.Errorf("failed to remove owned finalizer from LimaVM: %w", err)
@@ -279,16 +359,19 @@ func (r *AppReconciler) Reconcile(ctx context.Context, _ ctrl.Request) (ctrl.Res
 			return ctrl.Result{}, fmt.Errorf("failed to delete owned resources during cleanup: %w", err)
 		}
 
-		// Remove the namespace if it was created by this controller.
-		ns := &corev1.Namespace{}
-		if nsErr := r.Get(ctx, client.ObjectKey{Name: namespace}, ns); nsErr == nil {
-			if metav1.IsControlledBy(ns, &app) {
-				if nsErr := r.Delete(ctx, ns); nsErr != nil && !apierrors.IsNotFound(nsErr) {
-					return ctrl.Result{}, fmt.Errorf("failed to delete namespace during cleanup: %w", nsErr)
-				}
+		// Delete every namespace controlled by the App.
+		namespaces := &corev1.NamespaceList{}
+		if err := r.List(ctx, namespaces); err != nil {
+			return ctrl.Result{}, fmt.Errorf("failed to list namespaces during cleanup: %w", err)
+		}
+		for i := range namespaces.Items {
+			ns := &namespaces.Items[i]
+			if !metav1.IsControlledBy(ns, &app) {
+				continue
 			}
-		} else if !apierrors.IsNotFound(nsErr) {
-			return ctrl.Result{}, fmt.Errorf("failed to fetch namespace during cleanup: %w", nsErr)
+			if err := r.Delete(ctx, ns); err != nil && !apierrors.IsNotFound(err) {
+				return ctrl.Result{}, fmt.Errorf("failed to delete namespace %s during cleanup: %w", ns.Name, err)
+			}
 		}
 
 		// Everything has been deleted, remove the App finalizer to allow the App resource to be removed.
@@ -304,26 +387,13 @@ func (r *AppReconciler) Reconcile(ctx context.Context, _ ctrl.Request) (ctrl.Res
 
 	namespace := v1alpha1.AppNamespace
 
-	// Create the namespace if it does not exist.
-	ns := &corev1.Namespace{}
-	err := r.Get(ctx, client.ObjectKey{Name: namespace}, ns)
-	if apierrors.IsNotFound(err) {
-		ns = &corev1.Namespace{
-			Name: namespace,
-		}
-		if err := ctrl.SetControllerReference(&app, ns, r.Scheme); err != nil {
-			return ctrl.Result{}, fmt.Errorf("failed to set owner reference on namespace: %w", err)
-		}
-		if err := r.Create(ctx, ns); err != nil && !apierrors.IsAlreadyExists(err) {
-			return ctrl.Result{}, fmt.Errorf("failed to create namespace: %w", err)
-		}
-	} else if err != nil {
-		return ctrl.Result{}, fmt.Errorf("failed to fetch namespace: %w", err)
+	if err := base.EnsureNamespace(ctx, r.Client, r.Client, namespace, &app, r.Scheme); err != nil {
+		return ctrl.Result{}, err
 	}
 
 	// Check whether the LimaVM already exists. If not, create the input ConfigMap and LimaVM.
 	limaVM := &limav1alpha1.LimaVM{}
-	limaVMErr := r.Get(ctx, client.ObjectKey{Name: limaVMName, Namespace: namespace}, limaVM)
+	limaVMErr := r.Get(ctx, client.ObjectKey{Name: v1alpha1.AppLimaVMName, Namespace: namespace}, limaVM)
 	if limaVMErr != nil && !apierrors.IsNotFound(limaVMErr) {
 		return ctrl.Result{}, limaVMErr
 	}
@@ -402,7 +472,7 @@ func (r *AppReconciler) Reconcile(ctx context.Context, _ ctrl.Request) (ctrl.Res
 		}
 
 		limaVM = &limav1alpha1.LimaVM{
-			Name:       limaVMName,
+			Name:       v1alpha1.AppLimaVMName,
 			Namespace:  namespace,
 			Finalizers: []string{base.OwnedFinalizerFor(v1alpha1.AppKind)},
 			Spec: limav1alpha1.LimaVMSpec{
@@ -419,7 +489,7 @@ func (r *AppReconciler) Reconcile(ctx context.Context, _ ctrl.Request) (ctrl.Res
 		if err := r.Create(ctx, limaVM); err != nil {
 			return ctrl.Result{}, fmt.Errorf("failed to create LimaVM: %w", err)
 		}
-		log.Info("Created LimaVM", "name", limaVMName, "namespace", namespace)
+		log.Info("Created LimaVM", "name", v1alpha1.AppLimaVMName, "namespace", namespace)
 		return ctrl.Result{}, nil
 	}
 
@@ -534,6 +604,15 @@ func (r *AppReconciler) Reconcile(ctx context.Context, _ ctrl.Request) (ctrl.Res
 			pathManagementEnabled: pathManagementEnabled,
 		})
 		changed = apimeta.SetStatusCondition(&latest.Status.Conditions, settled) || changed
+		// Take the types from app's spec, which built the template that
+		// templateUpToDate checked. latest may already hold a newer spec.
+		if templateUpToDate {
+			vm := virtualMachineStatus(app.Spec.VirtualMachine)
+			if latest.Status.VirtualMachine == nil || *latest.Status.VirtualMachine != vm {
+				latest.Status.VirtualMachine = &vm
+				changed = true
+			}
+		}
 		if !changed {
 			return nil
 		}

@@ -1,131 +1,96 @@
-<script lang="ts">
+<script lang="ts" setup>
+import os from 'os';
 
-import { defineComponent } from 'vue';
-import { mapGetters } from 'vuex';
+import { computed } from 'vue';
+import { useStore } from 'vuex';
 
-import RadioButton from '@pkg/components/form/RadioButton.vue';
-import RadioGroup from '@pkg/components/form/RadioGroup.vue';
-import RdCheckbox from '@pkg/components/form/RdCheckbox.vue';
-import RdFieldset from '@pkg/components/form/RdFieldset.vue';
-import { Settings, Theme } from '@pkg/config/settings';
-import { RecursiveTypes } from '@pkg/utils/typeUtils';
+import PreferenceRadioFieldset from '@pkg/components/Preferences/PreferenceRadioFieldset.vue';
+import { Theme } from '@pkg/config/settings';
 
-import type { PropType } from 'vue';
+defineOptions({ name: 'preferences-application-behavior' });
 
-export default defineComponent({
-  name:       'preferences-application-behavior',
-  components: {
-    RadioGroup, RadioButton, RdCheckbox, RdFieldset,
-  },
-  props:      {
-    preferences: {
-      type:     Object as PropType<Settings>,
-      required: true,
-    },
-  },
-  computed: {
-    ...mapGetters('preferences', ['isPreferenceLocked']),
-    themeOptions(): { label: string, value: Theme, description: string }[] {
-      return Object.values(Theme).map(value => ({
-        label:       this.t(`application.behavior.theme.options.${ value }.label`),
-        value,
-        description: this.t(`application.behavior.theme.options.${ value }.description`),
-      }));
-    },
-  },
-  methods:  {
-    onChange<P extends keyof RecursiveTypes<Settings>>(property: P, value: RecursiveTypes<Settings>[P]) {
-      this.$store.dispatch('preferences/updatePreferencesData', { property, value });
-    },
-  },
-});
+const store = useStore();
+
+const selectedTheme = computed(() => store.getters['preferences/preferences'].application?.theme ?? Theme.SYSTEM);
+const themeOptions = computed(() => Object.values(Theme).map(value => ({
+  label:       store.getters['i18n/t'](`application.behavior.theme.options.${ value }.label`),
+  value,
+  description: store.getters['i18n/t'](`application.behavior.theme.options.${ value }.description`),
+})));
+
+// The native control style is implemented only on macOS.
+const showControlStyle = os.platform() === 'darwin';
+const selectedControlStyle = computed(() => store.getters['preferences/preferences'].application?.controlStyle ?? 'classic');
+const controlStyleOptions = computed(() => ['classic', 'native'].map(value => ({
+  label:       store.getters['i18n/t'](`application.behavior.controlStyle.options.${ value }.label`),
+  value,
+  description: store.getters['i18n/t'](`application.behavior.controlStyle.options.${ value }.description`),
+})));
 </script>
 
 <template>
   <div class="application-behavior">
-    <div class="row">
-      <div class="col span-6">
-        <rd-fieldset
-          data-testid="autoStart"
-          :legend-text="t('application.behavior.autoStart.legendText')"
-        >
-          <rd-checkbox
-            :label="t('application.behavior.autoStart.label')"
-            :value="preferences.application.autoStart"
-            :is-locked="isPreferenceLocked('application.autoStart')"
-            @update:value="onChange('application.autoStart', $event)"
-          />
-        </rd-fieldset>
-        <rd-fieldset
-          data-testid="background"
-          :legend-text="t('application.behavior.background.legendText')"
-          :legend-tooltip="t('application.behavior.background.legendTooltip')"
-          class="checkbox-group"
-        >
-          <rd-checkbox
-            :label="t('application.behavior.startInBackground.label')"
-            :value="preferences.application.startInBackground"
-            :is-locked="isPreferenceLocked('application.startInBackground')"
-            @update:value="onChange('application.startInBackground', $event)"
-          />
-          <rd-checkbox
-            :label="t('application.behavior.windowQuitOnClose.label')"
-            :value="preferences.application.window.quitOnClose"
-            :is-locked="isPreferenceLocked('application.window.quitOnClose')"
-            @update:value="onChange('application.window.quitOnClose', $event)"
-          />
-        </rd-fieldset>
-        <rd-fieldset
-          data-testid="notificationIcon"
-          :legend-text="t('application.behavior.notificationIcon.legendText')"
-        >
-          <rd-checkbox
-            :label="t('application.behavior.notificationIcon.label')"
-            :value="preferences.application.hideNotificationIcon"
-            :is-locked="isPreferenceLocked('application.hideNotificationIcon')"
-            @update:value="onChange('application.hideNotificationIcon', $event)"
-          />
-        </rd-fieldset>
-      </div>
-      <div class="col span-6 theme-options">
-        <rd-fieldset
-          data-testid="theme"
-          :legend-text="t('application.behavior.theme.legendText')"
-          :is-locked="isPreferenceLocked('application.theme')"
-        >
-          <template #default="{ isLocked }">
-            <radio-group
-              :options="themeOptions"
-              name="theme"
-              :disabled="isLocked"
-              :class="{ 'locked-radio': isLocked }"
-            >
-              <template
-                v-for="(option, index) in themeOptions"
-                #[index]="{ isDisabled }"
-              >
-                <radio-button
-                  :key="'theme-' + index"
-                  name="theme"
-                  :value="preferences.application.theme"
-                  :val="option.value"
-                  :disabled="isDisabled"
-                  :data-testid="`theme-${option.value}`"
-                  @update:value="onChange('application.theme', $event)"
-                >
-                  <template #label>
-                    {{ option.label }}
-                  </template>
-                  <template #description>
-                    {{ option.description }}
-                  </template>
-                </radio-button>
-              </template>
-            </radio-group>
-          </template>
-        </rd-fieldset>
-      </div>
-    </div>
+    <preference-radio-fieldset
+      data-testid="theme"
+      preference="application.theme"
+      name="theme"
+      :legend-text="t('application.behavior.theme.legendText')"
+      :options="themeOptions"
+      :value="selectedTheme"
+    />
+    <preference-radio-fieldset
+      v-if="showControlStyle"
+      data-testid="controlStyle"
+      preference="application.controlStyle"
+      name="controlStyle"
+      :legend-text="t('application.behavior.controlStyle.legendText')"
+      :options="controlStyleOptions"
+      :value="selectedControlStyle"
+    />
+    <!-- RD1's Behavior settings, for reference.  The App doesn't have startup,
+         background or notification icon settings, and this script doesn't bind them.
+    <rd-fieldset
+      data-testid="autoStart"
+      :legend-text="t('application.behavior.autoStart.legendText')"
+    >
+      <rd-checkbox
+        :label="t('application.behavior.autoStart.label')"
+        :value="preferences.application.autoStart"
+        :is-locked="isPreferenceLocked('application.autoStart')"
+        @update:value="onChange('application.autoStart', $event)"
+      />
+    </rd-fieldset>
+    <rd-fieldset
+      data-testid="background"
+      :legend-text="t('application.behavior.background.legendText')"
+      :legend-tooltip="t('application.behavior.background.legendTooltip')"
+      class="checkbox-group"
+    >
+      <rd-checkbox
+        :label="t('application.behavior.startInBackground.label')"
+        :value="preferences.application.startInBackground"
+        :is-locked="isPreferenceLocked('application.startInBackground')"
+        @update:value="onChange('application.startInBackground', $event)"
+      />
+      <rd-checkbox
+        :label="t('application.behavior.windowQuitOnClose.label')"
+        :value="preferences.application.window.quitOnClose"
+        :is-locked="isPreferenceLocked('application.window.quitOnClose')"
+        @update:value="onChange('application.window.quitOnClose', $event)"
+      />
+    </rd-fieldset>
+    <rd-fieldset
+      data-testid="notificationIcon"
+      :legend-text="t('application.behavior.notificationIcon.legendText')"
+    >
+      <rd-checkbox
+        :label="t('application.behavior.notificationIcon.label')"
+        :value="preferences.application.hideNotificationIcon"
+        :is-locked="isPreferenceLocked('application.hideNotificationIcon')"
+        @update:value="onChange('application.hideNotificationIcon', $event)"
+      />
+    </rd-fieldset>
+    -->
   </div>
 </template>
 
@@ -134,16 +99,5 @@ export default defineComponent({
     display: flex;
     flex-direction: column;
     gap: 1rem;
-
-    .checkbox-group {
-      display: flex;
-      flex-direction: column;
-      gap: 0.5rem;
-    }
-
-    .theme-options {
-      border-left: 1px solid var(--border);
-      padding-left: 1rem;
-    }
   }
 </style>

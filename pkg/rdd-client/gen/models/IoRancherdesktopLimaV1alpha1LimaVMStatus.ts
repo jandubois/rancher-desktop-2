@@ -11,6 +11,7 @@
  */
 
 import { IoRancherdesktopAppV1alpha1AppStatusConditionsInner } from '../models/IoRancherdesktopAppV1alpha1AppStatusConditionsInner';
+import { IoRancherdesktopLimaV1alpha1LimaVMStatusPortForwardsInner } from '../models/IoRancherdesktopLimaV1alpha1LimaVMStatusPortForwardsInner';
 import { HttpFile } from '../http/http';
 
 /**
@@ -22,9 +23,25 @@ export class IoRancherdesktopLimaV1alpha1LimaVMStatus {
     */
     'conditions'?: Array<IoRancherdesktopAppV1alpha1AppStatusConditionsInner>;
     /**
+    * cpus is the number of CPUs configured for the instance, after Lima fills in its defaults. Unset on WSL2, where Lima cannot set it per instance.
+    */
+    'cpus'?: number;
+    /**
+    * disk is the configured size of the instance\'s main disk, after Lima fills in its defaults; it is not the space that the disk uses on the host. Unset on WSL2, where Lima cannot set it per instance.
+    */
+    'disk'?: any;
+    /**
+    * memory is the memory size configured for the instance, after Lima fills in its defaults. Unset on WSL2, where Lima cannot set it per instance.
+    */
+    'memory'?: any;
+    /**
     * observedTemplateResourceVersion tracks the resourceVersion of the template ConfigMap last applied to the instance. For stopped instances, this is updated after writing lima.yaml to disk. For running instances, it is deferred until the restart completes. When this differs from the ConfigMap\'s current resourceVersion, the reconciler checks for template changes.
     */
     'observedTemplateResourceVersion'?: string;
+    /**
+    * portForwards lists the guest ports forwarded to the host, sorted by host port. It is empty while the instance is neither starting nor running.
+    */
+    'portForwards'?: Array<IoRancherdesktopLimaV1alpha1LimaVMStatusPortForwardsInner>;
     /**
     * restartCount tracks how many times the instance has reached the Running state. Incremented each time the controller sets Running=True/Started.
     */
@@ -33,6 +50,10 @@ export class IoRancherdesktopLimaV1alpha1LimaVMStatus {
     * restartNeeded indicates a restart has been requested but not yet executed. Set by the reconciler when it processes a restartRequested annotation or detects a template change on a running instance. Cleared when the instance stops (before the restart starts) or immediately if already stopped.
     */
     'restartNeeded'?: boolean;
+    /**
+    * shellSessionOpen is true while rdd has a shell session open in this instance, whether or not a client is attached to it. The LimaVM `shell` passthrough endpoint opens these sessions.
+    */
+    'shellSessionOpen'?: boolean;
     /**
     * templateConfigMap is the name of the ConfigMap containing the validated template. This ConfigMap is created and managed by the controller and is owned by this LimaVM resource. An admission controller validates any updates to the ConfigMap. This field is informational - internal code should use GetTemplateConfigMapName() instead.
     */
@@ -50,9 +71,33 @@ export class IoRancherdesktopLimaV1alpha1LimaVMStatus {
             "format": ""
         },
         {
+            "name": "cpus",
+            "baseName": "cpus",
+            "type": "number",
+            "format": "int32"
+        },
+        {
+            "name": "disk",
+            "baseName": "disk",
+            "type": "any",
+            "format": ""
+        },
+        {
+            "name": "memory",
+            "baseName": "memory",
+            "type": "any",
+            "format": ""
+        },
+        {
             "name": "observedTemplateResourceVersion",
             "baseName": "observedTemplateResourceVersion",
             "type": "string",
+            "format": ""
+        },
+        {
+            "name": "portForwards",
+            "baseName": "portForwards",
+            "type": "Array<IoRancherdesktopLimaV1alpha1LimaVMStatusPortForwardsInner>",
             "format": ""
         },
         {
@@ -64,6 +109,12 @@ export class IoRancherdesktopLimaV1alpha1LimaVMStatus {
         {
             "name": "restartNeeded",
             "baseName": "restartNeeded",
+            "type": "boolean",
+            "format": ""
+        },
+        {
+            "name": "shellSessionOpen",
+            "baseName": "shellSessionOpen",
             "type": "boolean",
             "format": ""
         },

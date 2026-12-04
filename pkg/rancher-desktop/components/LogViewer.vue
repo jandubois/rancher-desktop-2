@@ -1,5 +1,5 @@
 <template>
-  <div class="container-logs-component">
+  <div class="log-viewer-component">
     <banner
       v-if="errorMessage"
       class="content-state"
@@ -11,11 +11,11 @@
     </banner>
 
     <loading-indicator
-      v-if="!container || waitingForInitialLogs"
+      v-if="!url || waitingForInitialLogs"
       class="content-state"
       data-testid="loading-indicator"
     >
-      {{ t('containerInfo.loadingLogs') }}
+      {{ t('logViewer.loading') }}
     </loading-indicator>
 
     <div
@@ -28,23 +28,30 @@
 </template>
 
 <script lang="ts" setup>
-import { FitAddon } from '@xterm/addon-fit';
 import { SearchAddon } from '@xterm/addon-search';
 import { WebLinksAddon } from '@xterm/addon-web-links';
-import { Terminal } from '@xterm/xterm';
 import { shell } from 'electron';
-import { ref, onBeforeUnmount, watch, nextTick, useTemplateRef, computed } from 'vue';
-import { useStore } from 'vuex';
+import { ref, onBeforeUnmount, watch, nextTick, useTemplateRef } from 'vue';
 
 import Banner from '@pkg/components/Banner.vue';
 import LoadingIndicator from '@pkg/components/LoadingIndicator.vue';
-import { usePassthroughURL } from '@pkg/composables/passthrough';
+import { useXterm } from '@pkg/composables/xterm';
 
-defineOptions({ name: 'ContainerLogs' });
+import type { FitAddon } from '@xterm/addon-fit';
+import type { Terminal } from '@xterm/xterm';
 
-const { containerId, isRunning } = defineProps<{
-  containerId: string;
-  isRunning:   boolean;
+defineOptions({ name: 'LogViewer' });
+
+const { url, retryOnError, formatLine = undefined } = defineProps<{
+  /** The WebSocket URL of the log stream; the viewer shows the loading indicator while it is undefined. */
+  url:          string | undefined;
+  /** Whether a stream that fails or closes unexpectedly is opened again. */
+  retryOnError: boolean;
+  /**
+   * Formats each line of the stream for display. Without it, the viewer
+   * writes the stream's bytes unchanged.
+   */
+  formatLine?:  (line: string) => string;
 }>();
 
 defineExpose({
@@ -54,7 +61,6 @@ defineExpose({
   searchPrevious,
 });
 
-const store = useStore();
 const errorMessage = ref<string | undefined>();
 
 let terminal: Terminal | undefined;
@@ -64,28 +70,22 @@ let searchDebounceTimer: ReturnType<typeof setTimeout> | undefined;
 
 let terminalAborter: AbortController | undefined;
 let buffer: ArrayBuffer[] = [];
+// With formatLine, writeChunk decodes the stream's messages with this decoder
+// and keeps an unfinished last line in partialLine until a later message ends
+// it.
+let decoder = new TextDecoder();
+let partialLine = '';
 /**
  * waitingForInitialLogs is used to delay showing the terminal until after the
  * initial logs have streamed in.  This prevents the user seeing a quick stream
  * of logs coming in initially.
  */
 const waitingForInitialLogs = ref(true);
-const container = computed(() => {
-  return store.getters['container-engine/containerById'](containerId) ?? null;
-});
 
 /**
  * Timer used with `waitingForInitialLogs` to reveal the terminal after a delay.
  */
 let revealTimeout: ReturnType<typeof setTimeout> | undefined;
-
-const genericLogURL = usePassthroughURL('logs');
-const logURL = computed(() => {
-  if (!genericLogURL.value || !container.value?.metadata?.name) {
-    return undefined;
-  }
-  return new URL(container.value.metadata.name, genericLogURL.value).href;
-});
 
 // Ref used for triggering reloads when the connection dies.
 const reconnectTrigger = ref(0);
@@ -105,55 +105,27 @@ watch(terminalContainer, async(terminalContainer, _oldValue, onCleanup) => {
 
   terminalAborter = new AbortController();
   onCleanup(() => terminalAborter?.abort());
+  const signal = terminalAborter.signal;
 
-  const t = new Terminal({
-    theme: {
-      background:          '#1a1a1a',
-      foreground:          '#e0e0e0',
-      cursor:              '#1a1a1a', // same as the background to effectively hide the cursor.
-      black:               '#000000',
-      red:                 '#ff5555',
-      green:               '#50fa7b',
-      yellow:              '#f1fa8c',
-      blue:                '#8be9fd',
-      magenta:             '#ff79c6',
-      cyan:                '#8be9fd',
-      white:               '#f8f8f2',
-      brightBlack:         '#6272a4',
-      brightRed:           '#ff6e6e',
-      brightGreen:         '#69ff94',
-      brightYellow:        '#ffffa5',
-      brightBlue:          '#d6acff',
-      brightMagenta:       '#ff92df',
-      brightCyan:          '#a4ffff',
-      brightWhite:         '#ffffff',
-    },
-    fontSize:     14,
-    fontFamily:   '"Courier New", "Monaco", monospace',
+  const { terminal: t, fitAddon: fit } = await useXterm(terminalContainer, {
+    theme:        { cursor: '#1a1a1a' }, // the background color, which hides the cursor.
     cursorBlink:  false,
     disableStdin: true,
     convertEol:   true,
     scrollback:   50_000,
-  });
-  terminalAborter.signal.addEventListener('abort', () => {
+  }, signal);
+  if (signal.aborted) {
+    return;
+  }
+  signal.addEventListener('abort', () => {
     terminal = undefined;
-    t.dispose();
-  });
-
-  fitAddon = new FitAddon();
-  t.loadAddon(fitAddon);
-  terminalAborter.signal.addEventListener('abort', () => {
-    try {
-      fitAddon?.dispose();
-    } catch {
-      // Ignore errors here: fitAddon.dispose() can throw incorrectly.
-    }
     fitAddon = undefined;
   });
+  fitAddon = fit;
 
   searchAddon = new SearchAddon();
   t.loadAddon(searchAddon);
-  terminalAborter.signal.addEventListener('abort', () => {
+  signal.addEventListener('abort', () => {
     searchAddon?.dispose();
     searchAddon = undefined;
   });
@@ -165,38 +137,45 @@ watch(terminalContainer, async(terminalContainer, _oldValue, onCleanup) => {
 
   // Disable key events to allow normal behaviour such as copy/paste.
   t.attachCustomKeyEventHandler(() => false);
-  (terminalContainer as any).__xtermTerminal = t;
-  t.open(terminalContainer);
 
-  await nextTick();
   if (buffer.length > 0) {
     // If we have data streamed in before the terminal showed up, write it now.
     // This shouldn't be necessary as we show the terminal as soon as the socket
     // opens, but it's still possible to end up with a race if the first message
     // comes in before the terminal container watch fires.
     for (const chunk of buffer) {
-      t.write(new Uint8Array(chunk));
+      writeChunk(t, chunk);
     }
     buffer = [];
   }
   terminal = t;
-
-  const resizeObserver = new ResizeObserver(fitAddon.fit.bind(fitAddon));
-  resizeObserver.observe(terminalContainer);
-  terminalAborter.signal.addEventListener('abort', () => {
-    resizeObserver.disconnect();
-  });
-  fitAddon.fit();
 });
+
+/**
+ * Write a message of the stream to the terminal, formatting its complete lines
+ * when the viewer has a formatLine.
+ */
+function writeChunk(t: Terminal, chunk: ArrayBuffer) {
+  if (!formatLine) {
+    t.write(new Uint8Array(chunk));
+    return;
+  }
+  const lines = (partialLine + decoder.decode(chunk, { stream: true })).split('\n');
+
+  partialLine = lines.pop() ?? '';
+  for (const line of lines) {
+    t.write(`${ formatLine(line) }\n`);
+  }
+}
 
 function isArrayBufferMessage(message: MessageEvent): message is MessageEvent<ArrayBuffer> {
   return message.data instanceof ArrayBuffer;
 }
 
-// Start streaming logs from the container.  We want to set `immediate` so that
-// if `logURL` is already available by the time we set up the watcher, we don't
+// Start streaming logs.  We want to set `immediate` so that
+// if `url` is already available by the time we set up the watcher, we don't
 // have to wait for another change to trigger the log streaming.
-watch([logURL, reconnectTrigger], async([logURL], [,], cleanUp) => {
+watch([() => url, reconnectTrigger], async([logURL], [,], cleanUp) => {
   if (!logURL) {
     return;
   }
@@ -223,6 +202,8 @@ watch([logURL, reconnectTrigger], async([logURL], [,], cleanUp) => {
 
   try {
     buffer = [];
+    decoder = new TextDecoder();
+    partialLine = '';
 
     // Authentication for the log stream is handled in the main process via the
     // webRequest.onBeforeSendHeaders listener; see `@pkg/window/index.ts`.
@@ -246,7 +227,7 @@ watch([logURL, reconnectTrigger], async([logURL], [,], cleanUp) => {
         return;
       }
       errorMessage.value = undefined;
-      t.write(new Uint8Array(event.data));
+      writeChunk(t, event.data);
       if (waitingForInitialLogs.value) {
         // If we're still waiting for the initial logs, delay the reveal
         // until after all of the initial logs have streamed in.
@@ -322,9 +303,9 @@ let reconnectTimer: ReturnType<typeof setTimeout> | undefined;
 
 function handleStreamError() {
   clearTimeout(reconnectTimer);
-  if (!isRunning) {
-    // If the container isn't running, we expect the log stream to fail, so
-    // don't show a reconnect button in this case.
+  if (!retryOnError) {
+    // The page turns off retryOnError when it expects the stream to fail, as
+    // for a container that isn't running.
     return;
   }
   // On unexpected log streaming error, retry with exponential backoff by
@@ -391,7 +372,7 @@ onBeforeUnmount(() => {
 <style lang="scss" scoped>
 @import '@xterm/xterm/css/xterm.css';
 
-.container-logs-component {
+.log-viewer-component {
   display: flex;
   flex-direction: column;
   height: 100%;

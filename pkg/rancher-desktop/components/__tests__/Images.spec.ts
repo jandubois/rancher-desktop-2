@@ -14,6 +14,7 @@ const showMessageBox = jest.fn<(channel: string, options: any) => Promise<{ resp
 mockModules({
   '@pkg/components/ImagesOutputWindow.vue': componentStub,
   '@pkg/entry/store':                       {
+    default:           { getters: { 'i18n/t': t } },
     mapTypedActions:   jest.fn(() => ({})),
     mapTypedGetters:   jest.fn(() => ({})),
     mapTypedMutations: jest.fn(() => ({})),
@@ -30,6 +31,16 @@ mockModules({
 });
 
 const { default: Images } = await import('@pkg/components/Images.vue');
+
+describe('Images size column', () => {
+  it('gives the size that the cell shows', () => {
+    const { sizeFormatter } = (Images as any).data.call({ t });
+    const headers = (Images as any).computed.headers.call({ t, sizeFormatter });
+    const size = headers.find((header: { name: string }) => header.name === 'size');
+
+    expect(size.value({ size: 1536 })).toBe(sizeFormatter.format(1536));
+  });
+});
 
 describe('Images deleteImages', () => {
   const deleteButton = 0;
@@ -74,6 +85,16 @@ describe('Images deleteImages', () => {
     expect(ctx.imageDelete.mock.calls).toEqual([[{ image: one }], [{ image: two }]]);
   });
 
+  it('lists the first 20 images and counts the rest', async() => {
+    const images = Array.from({ length: 21 }, (_, i) => ({ id: `sha256:${ i }`, reference: `image${ i }:latest` }));
+
+    showMessageBox.mockResolvedValue({ response: cancelButton });
+    await (Images as any).methods.deleteImages.call(context(images));
+
+    expect(showMessageBox.mock.lastCall?.[1].detail).toBe(
+      `${ images.slice(0, 20).map(image => image.reference).join('\n') }\nand 1 more`);
+  });
+
   it('deletes nothing when the user cancels', async() => {
     const ctx = context([{ id: 'sha256:1', reference: 'one:latest' }]);
 
@@ -91,13 +112,13 @@ describe('Images headers', () => {
       global: {
         directives: { tooltip: {} },
         mocks:      { t: tt },
-        stubs:      { SortableTable: true },
+        stubs:      { ViewTable: true },
       },
       props: { images: [], imageNamespaces: [] },
     });
 
     await switchLocale();
-    expect(wrapper.getComponent({ name: 'SortableTable' }).props('headers'))
+    expect(wrapper.getComponent({ name: 'ViewTable' }).props('headers'))
       .toContainEqual(expect.objectContaining({ label: tt('images.manager.table.header.imageId') }));
   });
 });

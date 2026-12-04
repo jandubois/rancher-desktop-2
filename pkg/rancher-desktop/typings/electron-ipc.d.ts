@@ -9,6 +9,20 @@ import type { TransientPreferencesState } from '@pkg/types/transientPreferences'
 import type { Direction, RecursivePartial } from '@pkg/utils/typeUtils';
 
 /**
+ * Whether windows draw native-looking form controls, and in which colors.
+ * `accent` is the system accent color, and `accentText` is the text color,
+ * black or white, that macOS draws on it.  Both are `#rrggbb`.  `focusRing` is
+ * the keyboard focus ring color, `#rrggbbaa`.  The colors are empty when
+ * `native` is false.
+ */
+export interface NativeControlsState {
+  native:     boolean;
+  accent:     string;
+  accentText: string;
+  focusRing:  string;
+}
+
+/**
  * IpcMainEvents describes events the renderer can send to the main process,
  * i.e. ipcRenderer.send() -> ipcMain.on().
  */
@@ -18,6 +32,13 @@ export interface IpcMainEvents {
   'update-network-status': (status: boolean) => void;
   /** The locale has been changed; also emitted on initialization. */
   'i18n/locale-change':    (locale: import('@pkg/utils/translationLoader').LocaleString) => void;
+
+  // #region appearance
+  /** The App's theme has changed; also emitted on initialization. */
+  'appearance/theme-change':         (theme: string) => void;
+  /** The App's control style has changed; also emitted on initialization. */
+  'appearance/control-style-change': (controlStyle: string) => void;
+  // #endregion
 
   // #region backend
   /** The app status has changed.  The input is the status conditions on the app. */
@@ -91,14 +112,25 @@ export interface IpcMainEvents {
  * invoke on the main process, i.e. ipcRenderer.invoke() -> ipcMain.handle()
  */
 export interface IpcMainInvokeEvents {
-  'get-locked-fields':   () => import('@pkg/config/settings').LockedSettingsType;
-  'settings-write':      (arg: RecursivePartial<import('@pkg/config/settings').Settings>) => void;
+  'get-locked-fields':       () => import('@pkg/config/settings').LockedSettingsType;
+  'settings-write':          (arg: RecursivePartial<import('@pkg/config/settings').Settings>) => void;
   /** `modal` attaches the box to the window that asked. */
-  'show-message-box':    (options: Electron.MessageBoxOptions, modal?: boolean) => Electron.MessageBoxReturnValue;
-  'show-message-box-rd': (options: Electron.MessageBoxOptions, modal?: boolean) => any;
+  'show-message-box':        (options: Electron.MessageBoxOptions, modal?: boolean) => Electron.MessageBoxReturnValue;
+  'show-message-box-rd':     (options: Electron.MessageBoxOptions, modal?: boolean) => any;
+  /** Ask for a new VM's settings; `result` is missing when the user cancels. */
+  'vm-create-dialog':        (options: import('@pkg/utils/vmCreateDialog').VMCreateDialogOptions) => import('@pkg/utils/formDialog').FormDialogOutcome<import('@pkg/utils/vmCreateDialog').VMCreateDialogResult>;
+  /** Ask for a new container's settings; `result` is missing when the user cancels. */
+  'container-create-dialog': (options: import('@pkg/utils/containerCreateDialog').ContainerCreateDialogOptions) => import('@pkg/utils/formDialog').FormDialogOutcome<import('@pkg/utils/containerCreateDialog').ContainerCreateDialogResult>;
+  /** Ask the user to pick a folder, starting at `defaultPath`; undefined when the user cancels. */
+  'dialog/pick-directory':   (defaultPath?: string) => string | undefined;
   /** Fetch the raw RSS XML of the Rancher Desktop blog. */
-  'get-blog-feed':       () => string;
-  'get-paths':           () => import('@pkg/utils/paths').Paths;
+  'get-blog-feed':           () => string;
+  'get-paths':               () => import('@pkg/utils/paths').Paths;
+
+  // #region appearance
+  /** Whether to draw native controls now, with the current accent color. */
+  'appearance/get-native-controls': () => NativeControlsState;
+  // #endregion
 
   // #region extensions
   /** Execute the given command and return the results. */
@@ -143,6 +175,15 @@ export interface IpcRendererEvents {
   'backend/steve-port':    (port: number) => void;
   'update-network-status': (status: boolean) => void;
   'diagnostics/update':    () => void;
+
+  // #region appearance
+  /**
+   * The native-controls state.  The main process sends it whenever a window
+   * reports the control style, and whenever light or dark mode changes.  Each
+   * window reports the control style when it loads.
+   */
+  'appearance/native-controls': (state: NativeControlsState) => void;
+  // #endregion
 
   // #region preferences
   /** The transient preferences have been updated. */

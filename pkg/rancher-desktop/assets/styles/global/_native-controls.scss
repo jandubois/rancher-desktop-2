@@ -1,0 +1,203 @@
+// macOS-style controls.  When the App's controlStyle is `native` on macOS, the
+// App puts `native-controls` on <html>.  It also sets --accent to the system
+// accent color, --accent-text to the black or white that macOS draws on it, and
+// --focus-ring to the color of the keyboard focus ring.
+//
+// `:where` gives `:root.native-controls` no specificity, so the rules below are
+// only as specific as their button selectors, and a more specific button rule
+// elsewhere still wins.
+
+:root.native-controls {
+  // Every shade of --primary follows the accent.  _light.scss derives these
+  // from a fixed color when it compiles; here the browser derives them.
+  --primary                    : var(--accent);
+  --primary-text               : var(--accent-text);
+  --primary-hover-bg           : color-mix(in srgb, var(--accent) 90%, black);
+  --primary-hover-text         : var(--accent-text);
+  --primary-active-bg          : color-mix(in srgb, var(--accent) 75%, black);
+  --primary-active-text        : var(--accent-text);
+  --primary-banner-bg          : color-mix(in srgb, var(--accent) 15%, transparent);
+  --primary-light-bg           : color-mix(in srgb, var(--accent) 5%, transparent);
+
+  // macOS doesn't change a text field or pop-up button when the pointer is
+  // over it.
+  --input-hover-bg             : var(--input-bg);
+
+  // A macOS menu draws its items in the label color, and fills the highlighted
+  // item with the accent.
+  --dropdown-text              : var(--body-text);
+  --dropdown-hover-bg          : var(--accent);
+  --dropdown-hover-text        : var(--accent-text);
+}
+
+:where(:root.native-controls) {
+  :is(.btn, button, [class^='btn-']):not(.icon-btn) {
+    min-height: 28px;
+    line-height: 28px;
+    font: 13px/28px system-ui;
+  }
+
+  // A pill, except inside a button group, which keeps its square joins.
+  :is(.btn, button, [class^='btn-']):not(.icon-btn, .role-tool, .btn-group .btn) {
+    border-radius: 14px;
+  }
+
+  // macOS draws the background of a symbol button as a rounded rectangle, not
+  // a pill.
+  .role-tool {
+    border-radius: 6px;
+  }
+
+  // macOS draws a button that is not the default with a faint fill and no
+  // outline, and draws its title in the label color, which is the text color
+  // at 85% opacity.
+  .role-secondary {
+    background: color-mix(in srgb, var(--body-text) 14%, transparent);
+    border: 0;
+    color: color-mix(in srgb, var(--body-text) 85%, transparent) !important;
+  }
+
+  // macOS keeps a focused button's fill, and draws a ring only for keyboard
+  // focus.
+  BUTTON, .btn {
+    &:focus {
+      outline: none;
+    }
+
+    &:focus-visible {
+      box-shadow: 0 0 0 3px var(--focus-ring);
+    }
+  }
+}
+
+// Small buttons are 22px.  Several components set a height on .btn-xs in their
+// scoped styles.  Inside the :where above, this rule would be as specific as
+// theirs, and theirs would win because it comes later.  So this rule stays
+// outside the :where, where :root.native-controls counts toward its
+// specificity.
+:root.native-controls :is(.btn-sm, .btn-xs):not(.icon-btn) {
+  min-height: 22px;
+  line-height: 22px;
+  font: 12px/22px system-ui;
+}
+
+// Single-line fields take macOS text-field metrics.  Like the .btn-sm rule,
+// these rules stay outside the :where, because inside it they would lose to
+// rules elsewhere.  _form.scss comes later in app.scss and would win a tie,
+// and several components set the height, width or padding of their fields in
+// scoped styles.
+$native-single-line-fields: "INPUT:not([type]), INPUT[type='text'], INPUT[type='password'], INPUT[type='number'], INPUT[type='date'], INPUT[type='email'], INPUT[type='search']:not(.vs__search), INPUT[type='tel'], INPUT[type='url'], SELECT";
+
+// Rancher's LabeledInput draws the border on an outer box, and the input inside
+// it has none.  The box takes the field's metrics only when it doesn't show a
+// label.  A box with its label inside keeps its height.
+$native-boxed-fields: ".unlabeled-input, .labeled-input:has(> INPUT.no-label)";
+$native-field-boxes: ".labeled-input, .unlabeled-input, .labeled-select, .unlabeled-select";
+
+:root.native-controls {
+  :is(#{$native-single-line-fields}):not(:is(#{$native-field-boxes}) *),
+  :is(#{$native-boxed-fields}) {
+    // macOS draws a text field's border outside its frame, so a field with a
+    // 24px frame is 26px tall on screen.  A pop-up button draws within its
+    // frame, so a select is 24px tall.
+    height: 26px;
+    min-height: 0;
+    padding: 0 6px;
+    font: 13px system-ui;
+
+    &:is(SELECT) {
+      height: 24px;
+
+      // Keep room for the chevron from _form.scss.
+      padding-right: 2.25em;
+    }
+  }
+
+  // Number fields only hold short numbers, so they get a 60px frame.  Like the
+  // height, the width adds the border that macOS draws outside the frame.
+  INPUT[type='number']:not(:is(#{$native-field-boxes}) *) {
+    width: 62px;
+  }
+
+  :is(#{$native-boxed-fields}) {
+    display: flex;
+    align-items: center;
+
+    > INPUT.no-label {
+      height: 100%;
+      padding: 0;
+      font: inherit;
+    }
+  }
+
+  TEXTAREA:not(:is(#{$native-field-boxes}) *) {
+    font: 13px system-ui;
+  }
+
+  :is(#{$native-single-line-fields}, TEXTAREA):not(:is(#{$native-field-boxes}) *),
+  :is(#{$native-field-boxes}):not(.labeled-select, .unlabeled-select) {
+    border: 1px solid color-mix(in srgb, var(--body-text) 10%, transparent);
+    border-radius: 6px;
+
+    // The border above outranks the disabled and status colors in _form.scss,
+    // so set them again.
+    &.disabled, &[disabled], &.view {
+      border-color: var(--input-disabled-border);
+    }
+
+    &:not(.focused) {
+      &.success { border-color: var(--success); }
+      &.warning { border-color: var(--warning); }
+      &.error { border-color: var(--error); }
+    }
+
+    // A 3px focus ring outside the border replaces form-focus's 1px ring.
+    &:focus, &.focused {
+      outline: none;
+      box-shadow: 0 0 0 3px var(--focus-ring);
+    }
+  }
+}
+
+// RdStepper draws a macOS stepper beside a number field in place of
+// Chromium's spin button.  A number field without one keeps the spin button.
+:root.native-controls INPUT[type='number']:has(+ .rd-stepper)::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+// _basic.scss gives every field a margin as wide as classic mode's focus
+// outline.  Native mode draws its focus ring as a shadow, so it doesn't need
+// that margin.  With the margin gone on the stepper's side, RdInput's 0.5rem
+// gap (7px at the 14px root font size) is the whole space between the field's
+// border and the stepper, which matches the gap macOS leaves between them.
+:root.native-controls INPUT[type='number']:has(+ .rd-stepper) {
+  margin-right: 0;
+}
+
+// A macOS menu gives the same highlight to the item under the pointer, the item
+// whose submenu is open, and the item chosen with the arrow keys.  Everything
+// in a highlighted item takes the black or white that macOS draws on the
+// accent.  RcDropdown's own styles give the first two the highlight background
+// but leave their text color alone, and they mark keyboard focus with an
+// outline instead.  So native mode gives all three the background and the
+// text color.
+//
+// But a macOS menu highlights one item at a time, while here the pointer and
+// the arrow keys each pick an item.  So the item chosen with the arrow keys is
+// highlighted only while the pointer is outside the menu and its submenu.
+// RcDropdown draws the submenu in a popper of its own, next to the menu's, so
+// a test on the menu would count the pointer in the submenu as outside.  The
+// test is on .popperContainer instead, which holds both poppers.
+:root.native-controls [dropdown-menu-item]:focus-visible {
+  outline: none;
+}
+
+:root.native-controls [dropdown-menu-item]:not([disabled]):is(:hover, .expanded),
+:root.native-controls .popperContainer:not(:hover) [dropdown-menu-item]:not([disabled]):focus-visible {
+  background-color: var(--dropdown-hover-bg);
+
+  &, * {
+    color: var(--dropdown-hover-text);
+  }
+}

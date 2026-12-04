@@ -8,6 +8,8 @@ import (
 	"context"
 	"testing"
 
+	"github.com/docker/go-units"
+	"github.com/lima-vm/lima/v2/pkg/limayaml"
 	"gotest.tools/v3/assert"
 
 	"k8s.io/apimachinery/pkg/api/resource"
@@ -188,6 +190,92 @@ func Test_AppDefaulter_defaultsVMCPUs(t *testing.T) {
 	}
 }
 
+// Test_AppDefaulter_defaultsVMType covers the VM type that RDD_VM_TYPE fills
+// into an unset spec.virtualMachine.vmType. It is not parallel because it sets
+// RDD_VM_TYPE via t.Setenv.
+func Test_AppDefaulter_defaultsVMType(t *testing.T) {
+	tests := []struct {
+		name     string
+		env      string
+		specType string
+		want     string
+	}{
+		{
+			name: "unset type stays unset without RDD_VM_TYPE",
+		},
+		{
+			name: "unset type takes RDD_VM_TYPE",
+			env:  "qemu",
+			want: "qemu",
+		},
+		{
+			name:     "explicit type wins over RDD_VM_TYPE",
+			env:      "qemu",
+			specType: "krunkit",
+			want:     "krunkit",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Setenv(vmTypeEnv, tt.env)
+
+			d := NewAppDefaulter(testK3sVersions, HostInfo{})
+
+			app := &v1alpha1.App{
+				Spec: v1alpha1.AppSpec{
+					VirtualMachine: v1alpha1.VirtualMachineSpec{VMType: tt.specType},
+				},
+			}
+			assert.NilError(t, d.Default(context.Background(), app))
+			assert.Equal(t, app.Spec.VirtualMachine.VMType, tt.want)
+		})
+	}
+}
+
+// Test_AppDefaulter_defaultsMountType covers the mount type that
+// RDD_MOUNT_TYPE fills into an unset spec.virtualMachine.mountType. It is not
+// parallel because it sets RDD_MOUNT_TYPE via t.Setenv.
+func Test_AppDefaulter_defaultsMountType(t *testing.T) {
+	tests := []struct {
+		name      string
+		env       string
+		specMount string
+		want      string
+	}{
+		{
+			name: "unset mount type stays unset without RDD_MOUNT_TYPE",
+		},
+		{
+			name: "unset mount type takes RDD_MOUNT_TYPE",
+			env:  "reverse-sshfs",
+			want: "reverse-sshfs",
+		},
+		{
+			name:      "explicit mount type wins over RDD_MOUNT_TYPE",
+			env:       "reverse-sshfs",
+			specMount: "9p",
+			want:      "9p",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Setenv(mountTypeEnv, tt.env)
+
+			d := NewAppDefaulter(testK3sVersions, HostInfo{})
+
+			app := &v1alpha1.App{
+				Spec: v1alpha1.AppSpec{
+					VirtualMachine: v1alpha1.VirtualMachineSpec{MountType: tt.specMount},
+				},
+			}
+			assert.NilError(t, d.Default(context.Background(), app))
+			assert.Equal(t, app.Spec.VirtualMachine.MountType, tt.want)
+		})
+	}
+}
+
 // Test_AppDefaulter_defaultsVMMemory covers the memory default the admission
 // controller writes for spec.virtualMachine.memory: 25% of host memory, clamped
 // to [minMemoryBytes, maxDefaultMemoryBytes].
@@ -257,4 +345,49 @@ func Test_AppDefaulter_defaultsVMMemory(t *testing.T) {
 			assert.Equal(t, app.Spec.VirtualMachine.Memory.Value(), tt.wantBytes)
 		})
 	}
+}
+
+// Test_AppDefaulter_defaultsVMDisk covers the disk size the admission
+// controller writes for spec.virtualMachine.disk.
+func Test_AppDefaulter_defaultsVMDisk(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name     string
+		specDisk *resource.Quantity
+		want     string
+	}{
+		{name: "unset disk gets the default", want: "100Gi"},
+		{name: "explicit disk is left untouched", specDisk: resource.NewQuantity(150*1024*1024*1024, resource.BinarySI), want: "150Gi"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			d := NewAppDefaulter(testK3sVersions, HostInfo{Memory: 16 * 1024 * 1024 * 1024})
+			app := &v1alpha1.App{
+				Spec: v1alpha1.AppSpec{
+					VirtualMachine: v1alpha1.VirtualMachineSpec{Disk: tt.specDisk},
+				},
+			}
+			assert.NilError(t, d.Default(context.Background(), app))
+			assert.Assert(t, app.Spec.VirtualMachine.Disk != nil)
+			assert.Equal(t, app.Spec.VirtualMachine.Disk.String(), tt.want)
+		})
+	}
+}
+
+// Test_defaultVMDiskMatchesLima checks that defaultVMDisk equals Lima's default
+// disk size, so a Lima bump that changes Lima's default fails here.
+func Test_defaultVMDiskMatchesLima(t *testing.T) {
+	// An empty Lima home keeps the developer's default.yaml or override.yaml from
+	// changing the default disk size.
+	t.Setenv("LIMA_HOME", t.TempDir())
+
+	y, err := limayaml.Load(t.Context(), []byte("{}"), "lima.yaml")
+	assert.NilError(t, err)
+	assert.Assert(t, y.Disk != nil)
+	limaDisk, err := units.RAMInBytes(*y.Disk)
+	assert.NilError(t, err)
+	assert.Equal(t, limaDisk, defaultVMDisk.Value())
 }

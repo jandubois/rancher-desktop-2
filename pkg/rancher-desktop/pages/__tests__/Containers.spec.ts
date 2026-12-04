@@ -1,6 +1,15 @@
 import { jest } from '@jest/globals';
-import { mount } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
+import dayjs from 'dayjs';
+import relativeTime from 'dayjs/plugin/relativeTime';
+import { createStore } from 'vuex';
 
+import * as actionMenu from '@pkg/store/action-menu';
+import { takeShellRequest } from '@pkg/utils/shellRequest';
+import { fieldsFor } from '@pkg/utils/table-views/fields';
+import { applyQueryExpression } from '@pkg/utils/table-views/filter-rows';
+import { parseQueryExpression } from '@pkg/utils/table-views/query';
+import { writeView } from '@pkg/utils/table-views/storage';
 import mockModules from '@pkg/utils/testUtils/mockModules';
 import { sortableTableGlobal } from '@pkg/utils/testUtils/sortableTable';
 import { switchableT, t } from '@pkg/utils/testUtils/translations';
@@ -11,6 +20,11 @@ import {
 
 const componentStub = { template: '<div />' };
 const showMessageBox = jest.fn<(channel: string, options: any) => Promise<{ response: number }>>();
+
+/** What the mapped state and getters read */
+const engine: Record<string, unknown> = {};
+
+dayjs.extend(relativeTime);
 
 mockModules({
   '@pkg/entry/store':  {
@@ -29,8 +43,7 @@ mockModules({
     },
     mapTypedGetters(module: string, arg: string[] | Record<string, string>) {
       const props = Array.isArray(arg) ? arg : Object.values(arg);
-      return Object.fromEntries(
-        props.map((prop) => [prop, jest.fn()]));
+      return Object.fromEntries(props.map((prop) => [prop, () => engine[prop]]));
     },
     mapTypedMutations(module: string, arg: string[] | Record<string, string>) {
       const props = Array.isArray(arg) ? arg : Object.values(arg);
@@ -38,7 +51,7 @@ mockModules({
     },
     mapTypedState(module: string, arg: string[] | Record<string, string>) {
       const props = Array.isArray(arg) ? arg : Object.values(arg);
-      return Object.fromEntries(props.map((prop) => [prop, jest.fn()]));
+      return Object.fromEntries(props.map((prop) => [prop, () => engine[prop]]));
     },
   },
   '@pkg/utils/ipcRenderer': {
@@ -57,6 +70,7 @@ mockModules({
 });
 
 const { default: Containers } = await import('@pkg/pages/Containers.vue');
+const { default: TableViewControls } = await import('@pkg/components/TableViews/TableViewControls.vue');
 const { default: SortableTable } = await import('@pkg/components/SortableTable/index.vue');
 
 describe('Containers methods', () => {
@@ -160,7 +174,13 @@ describe('Containers methods', () => {
 
   describe('group labels', () => {
     // Wrap the English text so a translated label is told apart from a raw group key.
-    const marked = { t: (key: string) => `[${ t(key) }]` };
+    // Like the app's global t(), this one reads `this`.
+    const marked = {
+      wrap: (text: string) => `[${ text }]`,
+      t(key: string) {
+        return this.wrap(t(key));
+      },
+    };
 
     it('translates the standalone group', () => {
       expect(methods.groupLabel.call(marked, 'Standalone Containers')).toBe('[Standalone Containers]');
@@ -176,23 +196,223 @@ describe('Containers methods', () => {
       ['name', 'web'],
       ['state', 'running'],
       ['port, as the column shows it', '8080:80'],
+      ['state field', 'state:running'],
+      ['name field', 'name:web'],
+      ['image field', 'image:nginx'],
+      ['label field', 'label:tier:front'],
     ])('finds a container by its %s', (_, query) => {
-      const web = container('web');
+      const web = container('web', { tier: 'front' });
 
+      web.status!.image = 'nginx';
       web.status!.status = ContainerStatus.Running;
       web.status!.ports = [{ name: '80/tcp', bindings: [{ hostIP: '0.0.0.0', hostPort: '8080' }] }];
-      const table = mount(SortableTable, {
-        global: sortableTableGlobal(),
-        props:  {
-          headers:     (Containers as any).computed.headers.call({ t }),
-          rows:        rowsFor([web, container('db')], { getPortList: methods.getPortList }),
-          keyField:    'id',
-          rowsPerPage: 10,
-        },
-      }).vm;
+      const headers = (Containers as any).computed.headers.call({ t });
+      const rows = rowsFor([web, container('db')], { getPortList: methods.getPortList });
+      const fields = fieldsFor(headers, rows);
+      const found = applyQueryExpression(rows, parseQueryExpression(query, fields), fields);
 
-      table.searchQuery = query;
-      expect(table.filteredRows.map((row: any) => row.status.name)).toEqual(['web']);
+      expect(found.map((row: any) => row.status.name)).toEqual(['web']);
+    });
+  });
+
+  describe('page', () => {
+    afterEach(() => {
+      delete engine.containers;
+      delete engine.supportsNamespaces;
+    });
+
+    async function mountPage(items: Container[], mocks: Record<string, unknown> = {}) {
+      engine.containers = items;
+      engine.supportsNamespaces = true;
+      const wrapper = mount(Containers, { global: sortableTableGlobal(mocks) });
+
+      await flushPromises();
+
+      return wrapper;
+    }
+
+    it('shows the state, name, image and started cells', async() => {
+      const web = container('web');
+      const startedAt = dayjs().subtract(3, 'hour').toDate();
+
+      web.status!.image = 'nginx';
+      web.status!.startedAt = startedAt;
+      const wrapper = await mountPage([web]);
+
+      expect(wrapper.find('[data-testid="container-state"]').attributes('label')).toBe(ContainerStatus.Exited);
+      expect(wrapper.find('.details-link').text()).toBe('web');
+      expect(wrapper.findAll('tr.main-row td').map(cell => cell.text())).toEqual(expect.arrayContaining([
+        'nginx',
+        dayjs(startedAt).toNow(true),
+      ]));
+    });
+
+    it('groups rows under the page\'s own heading', async() => {
+      const wrapper = await mountPage([
+        container('web', { 'com.docker.compose.project': 'shop' }),
+        container('db'),
+      ]);
+
+      expect(wrapper.findAll('tr.group-row').map(row => row.text()).sort()).toEqual([
+        t('containers.manage.table.group.standalone'),
+        'shop',
+      ]);
+    });
+
+    it('offers each column to Group By', async() => {
+      const wrapper = await mountPage([container('web')]);
+      const fields = wrapper.findComponent(TableViewControls).props('groupFields') as { id: string }[];
+
+      expect(fields.map(field => field.id)).toEqual(['group:projectGroup', 'state', 'name', 'image', 'ports', 'started']);
+    });
+
+    describe('shell column', () => {
+      /** Mount the page and return each container's shell button by name. */
+      async function shellButtons(push = jest.fn()) {
+        const idle = container('idle');
+        const attached = container('attached');
+        const stopped = container('stopped');
+
+        idle.status!.status = ContainerStatus.Running;
+        attached.status!.status = ContainerStatus.Running;
+        attached.status!.shellSessionOpen = true;
+        const wrapper = await mountPage([idle, attached, stopped], { $router: { push } });
+
+        return Object.fromEntries(wrapper.findAll('tr.main-row').map(row => [
+          row.get('.details-link').text(),
+          row.get('[data-testid="shell-session-button"]'),
+        ]));
+      }
+
+      it('shows the dot only on a container with an open shell session', async() => {
+        const buttons = await shellButtons();
+
+        expect(buttons.attached.find('[data-testid="shell-session-dot"]').exists()).toBe(true);
+        expect(buttons.idle.find('[data-testid="shell-session-dot"]').exists()).toBe(false);
+      });
+
+      it('disables the button on a container that is not running', async() => {
+        const buttons = await shellButtons();
+
+        expect(buttons.stopped.attributes()).toHaveProperty('disabled');
+        expect(buttons.idle.attributes()).not.toHaveProperty('disabled');
+      });
+
+      it('opens the Shell tab of the container\'s info page', async() => {
+        const push = jest.fn();
+
+        await (await shellButtons(push)).attached.trigger('click');
+        expect(push).toHaveBeenCalledWith({ path: '/containers/info/attached-id', query: {}, hash: '#tab-shell' });
+        expect(takeShellRequest('attached-id')).toBe(true);
+      });
+    });
+
+    describe('opening a container', () => {
+      afterEach(() => {
+        localStorage.clear();
+      });
+
+      /** Mount the page and select the named rows as if the user clicked them in the order given. */
+      async function mountWithSelection(selected: string[], items = ['web', 'db', 'cache'].map(name => container(name))) {
+        const push = jest.fn();
+        const wrapper = await mountPage(items, { $router: { push } });
+        const table = wrapper.findComponent(SortableTable);
+        const rows = table.props('rows') as Container[];
+        const picked = selected.map(name => rows.find(row => row.status!.name === name));
+
+        expect(picked).not.toContain(undefined);
+        table.vm.selectedRows = picked;
+        await flushPromises();
+
+        return { wrapper, push };
+      }
+
+      /** Mount the page, select the named rows, and click the name of `opened`. */
+      async function openWithSelection(selected: string[], opened: string) {
+        const { wrapper, push } = await mountWithSelection(selected);
+
+        await wrapper.findAll('.details-link').find(link => link.text() === opened)!.trigger('click');
+
+        return push;
+      }
+
+      it.each([
+        ['the selected container', ['cache'], 'cache'],
+        ['the selected container nearest the top of the table', ['web', 'db'], 'db'],
+      ])('opens %s from the Info button', async(_, selected, opened) => {
+        const { wrapper, push } = await mountWithSelection(selected);
+
+        await wrapper.get('[data-testid="sortable-table-viewInfo"]').trigger('click');
+        expect(push.mock.calls).toEqual([[{
+          path:  `/containers/info/${ opened }-id`,
+          query: { selected: selected.map(name => `${ name }-id`), switcher: 'open' },
+          hash:  undefined,
+        }]]);
+      });
+
+      it('opens the selected container drawn nearest the top when grouping by a label', async() => {
+        // Ungrouped, the table draws cache, db, web; grouped by tier, it draws cache, web, db.
+        writeView('containers', { groupBy: 'label:tier' });
+        const { wrapper, push } = await mountWithSelection(['db', 'web'], [
+          container('web', { tier: 'back' }),
+          container('db', { tier: 'front' }),
+          container('cache', { tier: 'back' }),
+        ]);
+
+        await wrapper.get('[data-testid="sortable-table-viewInfo"]').trigger('click');
+        expect(push).toHaveBeenCalledWith(expect.objectContaining({ path: '/containers/info/web-id' }));
+      });
+
+      it('opens the topmost selected container from Info in the right-click menu', async() => {
+        const { wrapper, push } = await mountWithSelection(['web', 'db']);
+        const commit = wrapper.findComponent(SortableTable).vm.$store.commit as ReturnType<typeof jest.fn>;
+
+        await wrapper.findAll('tr.main-row').find(row => row.text().includes('web'))!.trigger('contextmenu');
+        await flushPromises();
+        const [, menu] = commit.mock.calls.find(([type]) => type === 'action-menu/show') as [string, any];
+        const info = menu.resources[0].availableActions.find((action: { action: string }) => action.action === 'viewInfo');
+        const store = createStore({ modules: { 'action-menu': { namespaced: true, ...actionMenu } } });
+
+        store.commit('action-menu/show', menu);
+        await store.dispatch('action-menu/execute', { action: info, opts: {} });
+        expect(push.mock.calls).toEqual([[expect.objectContaining({ path: '/containers/info/db-id' })]]);
+      });
+
+      it('opens the switcher on the selected containers and the opened one', async() => {
+        expect(await openWithSelection(['db', 'web'], 'cache')).toHaveBeenCalledWith({
+          path:  '/containers/info/cache-id',
+          query: { selected: ['db-id', 'web-id', 'cache-id'], switcher: 'open' },
+          hash:  undefined,
+        });
+      });
+
+      it('leaves the query empty without a selection', async() => {
+        expect(await openWithSelection([], 'cache'))
+          .toHaveBeenCalledWith({ path: '/containers/info/cache-id', query: {}, hash: undefined });
+      });
+
+      it('lets Tab reach a container\'s name link and opens the container on Enter', async() => {
+        const { wrapper, push } = await mountWithSelection([]);
+        const link = wrapper.findAll('.details-link').find(link => link.text() === 'cache')!;
+
+        expect(link.attributes('tabindex')).toBe('0');
+        await link.trigger('keydown', { key: 'Enter' });
+        expect(push).toHaveBeenCalledWith({ path: '/containers/info/cache-id', query: {}, hash: undefined });
+      });
+    });
+
+    it('places the port dropdown from the table element', async() => {
+      const web = container('web');
+
+      web.status!.ports = ['8080', '8081', '8082'].map(hostPort => {
+        return { name: `${ hostPort }/tcp`, bindings: [{ hostIP: '0.0.0.0', hostPort }] };
+      });
+      const wrapper = await mountPage([web]);
+      const content = wrapper.find('.dropdown-content').element as HTMLElement;
+
+      expect(content.style.top).toBe('');
+      await wrapper.find('.dropdown').trigger('mouseenter');
+      expect(content.style.top).toBe('0px');
     });
   });
 
@@ -365,5 +585,7 @@ describe('Containers headers', () => {
     await switchLocale();
     expect(wrapper.getComponent(SortableTable).props('headers'))
       .toContainEqual(expect.objectContaining({ label: tt('containers.manage.table.header.containerName') }));
+    expect(wrapper.getComponent(TableViewControls).props('groupFields'))
+      .toContainEqual(expect.objectContaining({ label: tt('containers.manage.table.group.project') }));
   });
 });

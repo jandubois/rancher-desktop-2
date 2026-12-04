@@ -27,22 +27,36 @@ BODY {
   background: var(--body-bg);
 }
 
-::-webkit-scrollbar {
+// In native mode macOS draws its own overlay scroll bars, so BODY doesn't
+// recolor them.
+:root.native-controls BODY {
+  scrollbar-width: auto;
+  scrollbar-color: auto;
+}
+
+// BODY sets scrollbar-color, and every element inside BODY inherits it.
+// Chromium ignores ::-webkit-scrollbar rules on an element that has a
+// scrollbar-color, so in classic mode these rules reach only the viewport's
+// own scroll bar, through the first selector of each rule.
+//
+// Native mode resets scrollbar-color, so there these rules must not match at
+// all.  Otherwise Chromium would draw their 8px bars in place of the overlay
+// ones.  `:where` keeps these rules as specific as a bare ::-webkit-scrollbar,
+// so the cascade in classic mode doesn't change.
+:where(:root:not(.native-controls))::-webkit-scrollbar,
+:where(:root:not(.native-controls)) ::-webkit-scrollbar {
   width: 8px !important;
   height: 8px !important;
 }
 
-::-webkit-scrollbar {
-  width: 8px !important;
-  height: 8px !important;
-}
-
-::-webkit-scrollbar-thumb {
+:where(:root:not(.native-controls))::-webkit-scrollbar-thumb,
+:where(:root:not(.native-controls)) ::-webkit-scrollbar-thumb {
   background-color: var(--scrollbar-thumb) !important;
   border-radius: var(--border-radius);
 }
 
-::-webkit-scrollbar-track {
+:where(:root:not(.native-controls))::-webkit-scrollbar-track,
+:where(:root:not(.native-controls)) ::-webkit-scrollbar-track {
   background-color: var(--scrollbar-track) !important;
 }
 
@@ -62,11 +76,13 @@ BODY {
   outline-width: var(--outline-width);
 }
 
+// A button in native mode keeps its fill when focused, and
+// _native-controls.scss draws its focus ring.
 INPUT,
 SELECT,
 TEXTAREA,
-BUTTON,
-.btn,
+:where(:root:not(.native-controls)) BUTTON,
+:where(:root:not(.native-controls)) .btn,
 .labeled-input,
 .labeled-select,
 .unlabeled-select,

@@ -5,6 +5,7 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"runtime"
@@ -20,13 +21,6 @@ import (
 	"github.com/rancher-sandbox/rancher-desktop-daemon/pkg/nerdctlstub"
 	service "github.com/rancher-sandbox/rancher-desktop-daemon/pkg/service/cmd"
 )
-
-// appLimaVMName is the LimaVM instance the App controller manages.
-const appLimaVMName = "rd"
-
-// containerdGuestSocket is the shared containerd socket inside the VM,
-// matching the guestSocket forward in the App controller's lima template.
-const containerdGuestSocket = "/run/k3s/containerd/containerd.sock"
 
 func newNerdctlCommand() *cobra.Command {
 	return &cobra.Command{
@@ -58,28 +52,17 @@ containerd engine; "rdd run nerdctl" starts it first.`,
 var errNerdctlNoApp = errors.New(`the App does not exist; create it with "rdd set running=true containerEngine.name=containerd"`)
 
 func nerdctlAction(cmd *cobra.Command, args []string) error {
+	if len(args) > 0 && (args[0] == cobra.ShellCompRequestCmd || args[0] == cobra.ShellCompNoDescRequestCmd) {
+		// A nerdctl link turns "nerdctl __complete ..." into
+		// "rdd nerdctl __complete ...", which arrives here.
+		completeNerdctl(args[0], args[1:])
+		return nil
+	}
+	if len(args) > 0 && args[0] == "completion" {
+		return printNerdctlCompletionScript(cmd, args)
+	}
 	ctx := cmd.Context()
-	// Check first, because getAppKubeClient starts a stopped service and
-	// nerdctl never starts anything. A missing control plane means a fresh
-	// instance, which has no App either.
-	if !service.Exists() {
-		return errNerdctlNoApp
-	}
-	if !service.Running() {
-		return errors.New(`the control plane is not running; run "rdd start" and try again`)
-	}
-	c, _, err := getAppKubeClient(ctx)
-	if err != nil {
-		return err
-	}
-	var app appv1alpha1.App
-	if err := c.Get(ctx, client.ObjectKey{Name: "app"}, &app); err != nil {
-		if apierrors.IsNotFound(err) {
-			return errNerdctlNoApp
-		}
-		return fmt.Errorf("failed to get App: %w", err)
-	}
-	if err := nerdctlAppError(&app); err != nil {
+	if err := checkNerdctlApp(ctx); err != nil {
 		return err
 	}
 	guestArgs := args
@@ -90,11 +73,54 @@ func nerdctlAction(cmd *cobra.Command, args []string) error {
 		}
 		guestArgs = parsed
 	}
+	return limaVMGuestExec(ctx, appv1alpha1.AppLimaVMName, "", "", guestNerdctlCommand(guestArgs))
+}
+
+// printNerdctlCompletionScript prints the completion script for nerdctl, as
+// "nerdctl completion SHELL" would. A shell startup file loads this script at
+// every start, when the VM may be stopped or run the moby engine, so rdd
+// prints it itself instead of asking the guest nerdctl. Cobra generates the
+// same script for any program named nerdctl, and on each TAB, the script runs
+// "nerdctl __complete ...", which completeNerdctl answers from the guest.
+func printNerdctlCompletionScript(cmd *cobra.Command, args []string) error {
+	root := &cobra.Command{Use: "nerdctl"}
+	root.SetArgs(args)
+	root.SetOut(cmd.OutOrStdout())
+	root.SetErr(cmd.ErrOrStderr())
+	return root.Execute()
+}
+
+// checkNerdctlApp returns why nerdctl cannot run in the App's VM, or nil. It
+// never starts anything.
+func checkNerdctlApp(ctx context.Context) error {
+	// A missing control plane means a fresh instance, which doesn't have an
+	// App either.
+	if !service.Exists() {
+		return errNerdctlNoApp
+	}
+	if !service.Running() {
+		return errors.New(`the control plane is not running; run "rdd start" and try again`)
+	}
+	c, _, err := newAppKubeClient()
+	if err != nil {
+		return err
+	}
+	var app appv1alpha1.App
+	if err := c.Get(ctx, client.ObjectKey{Name: "app"}, &app); err != nil {
+		if apierrors.IsNotFound(err) {
+			return errNerdctlNoApp
+		}
+		return fmt.Errorf("failed to get App: %w", err)
+	}
+	return nerdctlAppError(&app)
+}
+
+// guestNerdctlCommand returns the guest command line that runs nerdctl with args.
+func guestNerdctlCommand(args []string) []string {
 	// nerdctl must run as root in the guest. Non-root nerdctl insists on
 	// rootless mode even when given an explicit --address.
 	// TODO: drop --address once containerd listens on its default socket (#1040).
-	guestCmd := append([]string{"sudo", "nerdctl", "--address", containerdGuestSocket}, guestArgs...)
-	return limaVMGuestExec(ctx, appLimaVMName, "", "", guestCmd)
+	return append([]string{"sudo", "nerdctl", "--address", appv1alpha1.GuestContainerdSocket}, args...)
 }
 
 // nerdctlAppError returns why nerdctl cannot run against the App, or nil.

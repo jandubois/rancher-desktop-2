@@ -40,6 +40,35 @@ guest_path() { # <host-path>
     fi
 }
 
+# buildctl runs as root in the guest and sets the owner of every file that it
+# exports. The 9p and reverse-sshfs mounts of the home directory refuse that
+# lchown (#1129), and so does virtiofs under QEMU, where Lima runs virtiofsd as
+# the user.
+skip_if_home_mount_refuses_lchown() {
+    local vm_type
+    local mount_type
+    run -0 rdd ctl get app app -o jsonpath='{.status.virtualMachine.vmType}'
+    vm_type=${output}
+    run -0 rdd ctl get app app -o jsonpath='{.status.virtualMachine.mountType}'
+    assert_output
+    mount_type=${output}
+
+    if [[ ${mount_type} == 9p || ${mount_type} == reverse-sshfs ]]; then
+        skip "the guest's ${mount_type} home mount refuses lchown from buildctl (#1129)"
+    fi
+    if [[ ${vm_type} == qemu && ${mount_type} == virtiofs ]]; then
+        skip "the guest's virtiofs home mount under QEMU refuses lchown from buildctl (#1129)"
+    fi
+}
+
+local_teardown() {
+    # A failing test stops at its first failed assertion, so the teardown
+    # removes the container that a ContainerCreateRequest test created.
+    if [[ -n "${CONTAINER_ID:-}" ]]; then
+        nerdctl rm --force "${CONTAINER_ID}" || true
+    fi
+}
+
 @test "containerd engine reports ContainerEngineReady with reason Connected" {
     rdd ctl wait --for=condition=ContainerEngineReady app/app --timeout=60s
     run -0 rdd ctl get app app \
@@ -91,6 +120,38 @@ assert_containerd_socket_open() {
     assert_output "mirror-smoke default"
 }
 
+@test "nerdctl completion comes from the guest nerdctl" {
+    run -0 --separate-stderr rdd __complete nerdctl stop ''
+    assert_line mirror-smoke
+
+    # --log-level is a flag of rdd; nerdctl doesn't have one.
+    run -0 --separate-stderr rdd __complete nerdctl ps --
+    assert_line --regexp '^--all'
+    refute_line --regexp '^--log-level'
+
+    run -0 rdd svc paths bin_dir
+    bin_dir=${output}
+    run -0 --separate-stderr "${bin_dir}/nerdctl${EXE}" __complete stop ''
+    assert_line mirror-smoke
+
+    run -0 --separate-stderr rdd __complete run nerdctl stop ''
+    assert_line mirror-smoke
+}
+
+# ssh forwards its stdin to the guest, so during completion it must not read
+# keys meant for the shell. Prints the completions, then the unread input.
+complete_nerdctl_then_read_stdin() {
+    rdd __complete nerdctl stop ''
+    cat
+}
+
+@test "nerdctl completion keeps stdin from ssh" {
+    run -0 --separate-stderr complete_nerdctl_then_read_stdin <<<marker
+    # mirror-smoke shows that ssh really ran.
+    assert_line mirror-smoke
+    assert_equal "${lines[-1]}" marker
+}
+
 @test "ContainerNamespace mirror exists for the default namespace" {
     # The default namespace exists only once something was created in it;
     # the mirror-smoke container above guarantees that.
@@ -116,6 +177,28 @@ assert_containerd_socket_open() {
 
     rdd ctl wait --for=delete --namespace="${RDD_NAMESPACE}" \
         container/"${cid}" --timeout=30s
+}
+
+@test "a container shell runs typed commands, and nerdctl reports a non-zero exit as 1" {
+    run_e -0 nerdctl run --detach --name test-terminal busybox sleep inf
+    cid=${output}
+    rdd ctl wait --for=jsonpath='{.status.status}'=running \
+        --namespace="${RDD_NAMESPACE}" container/"${cid}" --timeout=60s
+
+    # The terminal echoes the input, so check for output that the input
+    # doesn't contain.
+    #
+    # nerdctl exits with 1 for any non-zero status of the shell, and prints
+    # the shell's status in an error message. A nerdctl that passes the
+    # status through (containerd/nerdctl#3462) fails this test; then change
+    # it to expect 3, and update "Starting a shell" in
+    # rdd/docs/design/terminal-sessions.md.
+    # shellcheck disable=SC2016 # the container's shell expands $((...))
+    run -1 rdd terminal "/passthrough/engine/exec/${cid}" <<<'echo $((6*7)); exit 3'
+    assert_terminal_line 42
+    assert_output --partial "exec failed with exit code 3"
+
+    nerdctl rm --force test-terminal
 }
 
 # --- Image mirroring ---
@@ -710,16 +793,8 @@ EOF
     nerdctl rmi rdd-bats-build-iid
 }
 
-# On Linux the guest's mount of the home directory refuses the lchown that
-# buildctl, running as root, makes on every file it exports (#1129).
-skip_local_export_on_linux() {
-    if is_linux; then
-        skip "the guest's home mount refuses lchown from buildctl (#1129)"
-    fi
-}
-
 @test "nerdctl build exports a local output to the host" {
-    skip_local_export_on_linux
+    skip_if_home_mount_refuses_lchown
     create_host_fixture
     create_file "${HOST_TMPDIR}/Dockerfile" <<'EOF'
 FROM scratch
@@ -732,7 +807,7 @@ EOF
 
 @test "nerdctl build exports to a host directory given without a type" {
     # nerdctl wraps a bare --output value as type=local,dest=<value>.
-    skip_local_export_on_linux
+    skip_if_home_mount_refuses_lchown
     create_host_fixture
     create_file "${HOST_TMPDIR}/Dockerfile" <<'EOF'
 FROM scratch
@@ -871,6 +946,93 @@ EOF
     nerdctl compose down
 }
 
+# --- Container creation via ContainerCreateRequest ---
+
+@test "ContainerCreateRequest creates a container with the requested settings" {
+    create_host_tmpdir
+    run -0 host_path "${HOST_TMPDIR}"
+    source_dir=${output}
+    run -0 guest_path "${HOST_TMPDIR}"
+    guest_source_dir=${output}
+
+    apply_container_create_request create-full <<EOF
+  image: busybox
+  name: test-create-full
+  args: [sleep, inf]
+  ports:
+    - name: 80/tcp
+      bindings:
+        - hostIP: 127.0.0.1
+          hostPort: "18081"
+  env:
+    GREETING: hello
+  mounts:
+    - source: ${source_dir}
+      target: /data
+      readOnly: true
+  restartPolicy: unless-stopped
+  state: created
+EOF
+    wait_for_container_created create-full
+
+    run_e -0 nerdctl inspect --format '{{.Name}}' "${CONTAINER_ID}"
+    assert_output "test-create-full"
+    run_e -0 nerdctl inspect --format '{{range .Config.Env}}{{println .}}{{end}}' "${CONTAINER_ID}"
+    assert_line "GREETING=hello"
+    run_e -0 nerdctl inspect --format '{{range .Mounts}}{{.Destination}} {{.RW}}{{end}}' "${CONTAINER_ID}"
+    assert_output "/data false"
+    run_e -0 nerdctl inspect --format '{{range .Mounts}}{{.Source}}{{end}}' "${CONTAINER_ID}"
+    assert_output "${guest_source_dir}"
+    # nerdctl inspect shows a created container's ports and restart policy
+    # only in the labels that nerdctl sets.
+    run_e -0 nerdctl inspect --format '{{index .Config.Labels "nerdctl/ports"}}' "${CONTAINER_ID}"
+    assert_output '[{"HostPort":18081,"ContainerPort":80,"Protocol":"tcp","HostIP":"127.0.0.1"}]'
+    run_e -0 nerdctl inspect --format '{{index .Config.Labels "containerd.io/restart.policy"}}' "${CONTAINER_ID}"
+    assert_output "unless-stopped"
+    # nerdctl inspect leaves State.Status empty for a container that has
+    # never run, so read the state from the Container mirror.
+    wait_for_resource_status Container "${CONTAINER_ID}" status created
+}
+
+@test "ContainerCreateRequest starts the container by default" {
+    apply_container_create_request create-default <<EOF
+  image: busybox
+  args: [sleep, inf]
+EOF
+    wait_for_container_created create-default
+
+    run_e -0 nerdctl inspect --format '{{.State.Status}}' "${CONTAINER_ID}"
+    assert_output "running"
+}
+
+@test "ContainerCreateRequest pulls an image missing from the local store" {
+    image=registry.suse.com/bci/bci-nano:latest
+    nerdctl image rm --force "${image}" || true
+    run_e -1 nerdctl image inspect "${image}"
+
+    # bci-nano has no default command.
+    apply_container_create_request create-pull <<EOF
+  image: ${image}
+  args: ["true"]
+  state: created
+EOF
+    wait_for_container_created create-pull
+
+    run_e -0 nerdctl inspect --format '{{.Image}}' "${CONTAINER_ID}"
+    assert_output "${image}"
+    nerdctl image inspect "${image}"
+}
+
+@test "ContainerCreateRequest with an image that does not exist fails with CreateFailed" {
+    apply_container_create_request create-bad-image <<EOF
+  image: registry.example.invalid/does-not-exist:missing-tag
+EOF
+    wait_for_container_create_failed create-bad-image CreateFailed
+    # nerdctl's error names the image that it failed to resolve.
+    run -0 container_create_failed_condition create-bad-image
+    assert_output --partial "registry.example.invalid/does-not-exist:missing-tag"
+}
+
 # --- Cleanup on VM stop ---
 # These run last: they stop and restart the VM, which sweeps every mirror.
 
@@ -896,4 +1058,9 @@ EOF
 
     rdd ctl wait --for=create --namespace="${RDD_NAMESPACE}" \
         ContainerNamespace/default --timeout=60s
+}
+
+@test "rdd start reports that Rancher Desktop is running" {
+    run -0 --separate-stderr rdd start
+    assert_output "Rancher Desktop is running."
 }

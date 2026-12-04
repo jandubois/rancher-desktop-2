@@ -7,6 +7,7 @@ import _ from 'lodash';
 import semver from 'semver';
 
 import { Help } from '@pkg/config/help';
+import { applySavedTheme, initMainAppearance } from '@pkg/main/appearance';
 import { initMainI18n, onLocaleChange, t } from '@pkg/main/i18n';
 import { getIpcMainProxy } from '@pkg/main/ipcMain';
 import mainEvents from '@pkg/main/mainEvents';
@@ -15,14 +16,21 @@ import setupNetworking from '@pkg/main/networking';
 import { isFirstRunNeeded } from '@pkg/main/rdd-ctl';
 import { followAppStatus } from '@pkg/main/steveLifecycle';
 import initializeTransientPreferences from '@pkg/main/transientPreferences';
+import type { ContainerCreateDialogResult } from '@pkg/utils/containerCreateDialog';
+import type { FormDialogOutcome } from '@pkg/utils/formDialog';
 import Logging, { clearLoggingDirectory } from '@pkg/utils/logging';
 import { fetchMacOsVersion, getMacOsVersion } from '@pkg/utils/osVersion';
 import paths, { pathKeys, Paths } from '@pkg/utils/paths';
 import { protocolsRegistered, setupProtocolHandlers } from '@pkg/utils/protocols';
+import { markStartup, reportStartup } from '@pkg/utils/startupTiming';
+import type { VMCreateDialogResult } from '@pkg/utils/vmCreateDialog';
 import getWSLVersion from '@pkg/utils/wslVersion';
 import * as window from '@pkg/window';
 import { openDashboard } from '@pkg/window/dashboard';
 import { closePreferences, openPreferences } from '@pkg/window/preferences';
+import { hideSplash, openSplash } from '@pkg/window/splash';
+
+markStartup('main-body');
 
 // https://www.electronjs.org/docs/latest/breaking-changes#changed-gtk-4-is-default-when-running-gnome
 if (process.platform === 'linux') {
@@ -74,7 +82,7 @@ Electron.app.on('second-instance', async() => {
   switch (lifetimeState) {
   case LifetimeState.FirstRun:
     console.warn('A second instance was started during first-run');
-    window.restoreWindow(window.getWindow('FirstRun'));
+    window.focusFirstRunDialog();
     break;
   case LifetimeState.Running:
     console.warn('A second instance was started while running');
@@ -99,6 +107,9 @@ Electron.protocol.registerSchemesAsPrivileged([{ scheme: 'app' }, {
 }]);
 
 Electron.app.whenReady().then(async() => {
+  markStartup('app-ready');
+  applySavedTheme();
+  openSplash();
   try {
     initializeTransientPreferences();
 
@@ -107,19 +118,25 @@ Electron.app.whenReady().then(async() => {
     // make sure we have the macOS version cached before calling getMacOsVersion()
     if (os.platform() === 'darwin') {
       await fetchMacOsVersion(console);
+      markStartup('macos-version');
     }
 
     // Needs to happen before any file is written; otherwise, that file
     // could be owned by root, which will lead to future problems.
     if (['linux', 'darwin'].includes(os.platform())) {
       await checkForRootPrivs();
+      markStartup('root-check');
     }
     // Check for required OS versions and features
     await checkPrerequisites();
+    markStartup('prerequisites');
 
     await setupNetworking();
+    markStartup('networking');
 
     initMainI18n();
+    markStartup('i18n');
+    initMainAppearance();
     await initUI();
   } catch (ex: any) {
     console.error(`Error starting up: ${ ex }`, ex.stack);
@@ -129,14 +146,17 @@ Electron.app.whenReady().then(async() => {
 });
 
 async function initUI() {
-  if (await isFirstRunNeeded()) {
+  const firstRunNeeded = await isFirstRunNeeded();
+
+  markStartup('first-run-decided');
+  if (firstRunNeeded) {
     console.log('First run is needed');
     lifetimeState = LifetimeState.FirstRun;
     await window.openFirstRunDialog();
   }
 
   if (lifetimeState === LifetimeState.ShuttingDown) {
-    console.log('User triggered quit during first-run');
+    console.log('Quitting during first-run');
 
     return;
   }
@@ -257,6 +277,12 @@ Electron.app.on('before-quit', (event) => {
   }
 });
 
+Electron.app.on('will-quit', () => {
+  // Log the startup timing of a launch that quits before its first app window
+  // shows, such as one that ends at a startup error box.
+  reportStartup(console);
+});
+
 Electron.app.on('window-all-closed', () => {
   // On macOS, hide the dock icon.
   Electron.app.dock?.hide();
@@ -274,11 +300,7 @@ Electron.app.on('activate', async() => {
     // It's too late to do anything.
     break;
   case LifetimeState.FirstRun: {
-    // Find the first run window.
-    const firstRunWindow = window.getWindow('FirstRun');
-    if (firstRunWindow) {
-      console.log('Still processing first-run dialog; focusing');
-      window.restoreWindow(firstRunWindow);
+    if (window.focusFirstRunDialog()) {
       return;
     }
     // Fall through if the first-run window is missing.
@@ -331,7 +353,10 @@ ipcMainProxy.on('dialog/error', (event, args) => {
 });
 
 ipcMainProxy.on('dialog/close', (_event, args) => {
-  window.getWindow(args.dialog)?.webContents.send('dialog/close', args);
+  // A cancelled dialog does not send a payload.
+  if (args?.dialog) {
+    window.getWindow(args.dialog)?.webContents.send('dialog/close', args);
+  }
 });
 
 // Start and stop Steve as needed
@@ -359,7 +384,33 @@ ipcMainProxy.handle('show-message-box', (event, options: Electron.MessageBoxOpti
   return window.showMessageBox(options, modal ? Electron.BrowserWindow.fromWebContents(event.sender) : null);
 });
 
-ipcMainProxy.handle('show-message-box-rd', async(_event, options: Electron.MessageBoxOptions, modal = false) => {
+/**
+ * Run the options handshake with a dialog window opened by openDialog: reply
+ * to `dialog/mounted` with the options, and resolve with the payload of
+ * `dialog/close`, or with the fallback when the window closes without one.
+ */
+async function runDialog<T>(dialog: Electron.BrowserWindow, options: unknown, fallback: T): Promise<T> {
+  let response: T | undefined;
+
+  dialog.webContents.on('ipc-message', (_event, channel, args) => {
+    if (channel === 'dialog/mounted') {
+      dialog.webContents.send('dialog/options', options);
+    }
+
+    if (channel === 'dialog/close') {
+      response = args || fallback;
+      dialog.close();
+    }
+  });
+
+  await (new Promise<void>((resolve) => {
+    dialog.on('closed', resolve);
+  }));
+
+  return response ?? fallback;
+}
+
+ipcMainProxy.handle('show-message-box-rd', (_event, options: Electron.MessageBoxOptions, modal = false) => {
   const mainWindow = modal ? window.getWindow('main') : null;
 
   const dialog = window.openDialog(
@@ -372,32 +423,59 @@ ipcMainProxy.handle('show-message-box-rd', async(_event, options: Electron.Messa
       height: 225,
     });
 
-  let response: any;
+  return runDialog<any>(dialog, options, { response: options.cancelId });
+});
 
-  dialog.webContents.on('ipc-message', (_event, channel, args) => {
-    if (channel === 'dialog/mounted') {
-      dialog.webContents.send('dialog/options', options);
-    }
+/**
+ * Open a form dialog and, once it closes, return the values from its
+ * `dialog/close` message as the outcome's `result`.  If the dialog is already
+ * open, focus it and return `{ opened: false }` at once, so the caller can
+ * tell that the dialog is still in use.
+ */
+async function openFormDialog<T>(name: string, title: string, options: unknown): Promise<FormDialogOutcome<T>> {
+  const existing = window.getWindow(name);
 
-    if (channel === 'dialog/close') {
-      response = args || { response: options.cancelId };
-      dialog.close();
-    }
-  });
+  if (existing) {
+    existing.focus();
 
-  dialog.on('close', () => {
-    if (response) {
-      return;
-    }
+    return { opened: false };
+  }
 
-    response = { response: options.cancelId };
-  });
+  // On macOS a `modal: true` child window is a sheet, without a title bar,
+  // and the user can't move it. So the dialog is an ordinary child window,
+  // which stays in front of the main window. The dialog also leaves the main
+  // window enabled, because on macOS Electron disables a window by attaching
+  // a half-transparent sheet to it. macOS stacks that sheet in front of the
+  // window's child windows, so the sheet would take the clicks meant for the
+  // dialog.
+  const dialog = window.openDialog(
+    name,
+    {
+      modal:  false,
+      parent: window.getWindow('main') ?? undefined,
+      frame:  true,
+      title,
+    });
 
-  await (new Promise<void>((resolve) => {
-    dialog.on('closed', resolve);
-  }));
+  return { opened: true, result: await runDialog<T | undefined>(dialog, options, undefined) };
+}
 
-  return response;
+ipcMainProxy.handle('vm-create-dialog', (_event, options) => {
+  return openFormDialog<VMCreateDialogResult>('VMCreateDialog', t('virtualMachines.create.title'), options);
+});
+
+ipcMainProxy.handle('container-create-dialog', (_event, options) => {
+  return openFormDialog<ContainerCreateDialogResult>('ContainerCreateDialog', t('containers.create.title'), options);
+});
+
+ipcMainProxy.handle('dialog/pick-directory', async(event, defaultPath) => {
+  const parent = Electron.BrowserWindow.fromWebContents(event.sender);
+  const dialogOptions: Electron.OpenDialogOptions = { properties: ['openDirectory'], defaultPath };
+  const { canceled, filePaths } = parent
+    ? await Electron.dialog.showOpenDialog(parent, dialogOptions)
+    : await Electron.dialog.showOpenDialog(dialogOptions);
+
+  return canceled ? undefined : filePaths[0];
 });
 
 ipcMainProxy.handle('get-locked-fields', () => ({}));
@@ -424,6 +502,7 @@ function showErrorDialog(title: string, message: string, fatal?: boolean) {
   if (noModalDialogs) {
     console.log(`Fatal Error:\n${ title }\n\n${ message }`);
   } else {
+    hideSplash();
     Electron.dialog.showErrorBox(title, message);
   }
   if (fatal) {

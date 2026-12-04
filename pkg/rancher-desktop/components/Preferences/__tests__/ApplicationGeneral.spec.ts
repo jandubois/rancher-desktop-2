@@ -2,6 +2,7 @@ import { jest } from '@jest/globals';
 import { flushPromises, mount } from '@vue/test-utils';
 import { createStore } from 'vuex';
 
+import cleanHtmlDirective from '@pkg/plugins/clean-html-directive';
 import mockModules from '@pkg/utils/testUtils/mockModules';
 
 mockModules({
@@ -26,9 +27,9 @@ describe('ApplicationGeneral', () => {
     });
     const options = {
       global: {
-        plugins:    [store],
+        plugins:    [store, cleanHtmlDirective],
         mocks:      { t: (key: string) => key },
-        stubs:      { RdCheckbox: true },
+        stubs:      { RdCheckbox: true, t: true },
         directives: { cleanTooltip: {}, tooltip: {} },
       },
     };
@@ -41,5 +42,8 @@ describe('ApplicationGeneral', () => {
     const wrapper = mount(ApplicationGeneral, options);
 
     expect((wrapper.find('select').element as HTMLSelectElement).value).toBe('ko');
+    // Appearance and Interface Style are on the Behavior tab.
+    expect(wrapper.find('[data-testid="theme"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="controlStyle"]').exists()).toBe(false);
   });
 });

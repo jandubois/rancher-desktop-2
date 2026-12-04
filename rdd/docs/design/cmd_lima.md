@@ -10,11 +10,21 @@ Create a new `LimaVM` instance `NAME` in `NAMESPACE` (or `default`) using `TEMPL
 
 `TEMPLATE` should be the name of a ConfigMap inside the `NAMESPACE` where the resource should be created. It will be used as the `spec.templateRef.name` in the `LimaVM` resource. Referencing a ConfigMap in a different namespace is currently not supported and requires the use of `rdd ctl apply` instead.
 
-`TEMPLATE` will be treated as a local filename or template URL if it contains a `/` or a `:`.  In that case the `create` command will create a ConfigMap in `NAMESPACE` called `NAME`. It will store the "fully embedded" template from the file or URL inside that ConfigMap and use it as the `spec.templateRef`. If a ConfigMap of this name already exists, then the `create` command will fail. If `LimaVM` creation succeeds then ownership of this ConfigMap is transferred to the `LimaVM` resource, and it will be deleted when the `LimaVM` instance is deleted. But when the command fails, then any ConfigMap created from a file or URL is deleted immediately.
+The `create` command will treat `TEMPLATE` as a local filename if it isn't a valid ConfigMap name (a DNS-1123 subdomain), for example because it contains a `/` or an uppercase letter. So a file such as `ubuntu.yaml` in the current directory needs the path `./ubuntu.yaml`; otherwise the command takes `ubuntu.yaml` as the name of a ConfigMap. For a file, the `create` command will create a ConfigMap in `NAMESPACE` called `NAME`. It will store the file's content unchanged inside that ConfigMap and use it as the `spec.templateRef`. When rdd creates the `LimaVM`, it stores the template, with every reference embedded, in a separate `NAME-template` ConfigMap (see [LimaVM](api_lima.md#limavm)). If a ConfigMap called `NAME` already exists, then the `create` command will fail. If `LimaVM` creation succeeds, then ownership of this ConfigMap is transferred to the `LimaVM` resource, and it will be deleted when the `LimaVM` instance is deleted. But when the command fails, then any ConfigMap created from a file is deleted immediately.
+
+But if `TEMPLATE` starts with `template:`, such as `template:default`, the `create` command doesn't read a file. The ConfigMap called `NAME` then holds the single line `base: TEMPLATE`, and rdd resolves that name against Lima's stock templates in the `lima-templates` namespace when it creates the `LimaVM`. `rdd limavm templates` lists the names. Ownership and cleanup of the ConfigMap work as for a file.
 
 - `--start` (default `false`): Set `spec.running=true` to start the VM immediately after creation.
 - `--wait` (default `true`): When used with `--start`, wait until the Running condition becomes True before returning.
 - `--timeout` (default `5m`): Maximum time to wait. A value of `0` waits indefinitely. Accepts Go duration strings (e.g., `30s`, `5m`). If the deadline expires, `rdd` exits with code 4.
+
+### `rdd limavm templates [--all]`
+
+List the names of the Lima templates, one per line and without the `template:` prefix. `rdd limavm create NAME template:NAME` accepts each of them. Like `limactl create --list-templates`, the list leaves out the internal base templates, whose names start with `_`.
+
+By default, the list leaves out the names that end in a version number, such as `fedora-45` and `ubuntu-24.04`. Most distributions also have a name without a version, such as `fedora`, which is an alias of one of the versioned templates. With `--all`, the list includes the versioned names and leaves out the aliases, because each alias is a copy of another template in the list.
+
+The names come from the template library in the `lima-templates` namespace, which holds Lima's stock templates and any library ConfigMaps that users added. The command doesn't start the control plane. While the control plane is stopped, it lists only the stock templates that rdd embeds, and says so on stderr.
 
 ### `rdd limavm start NAME`
 
@@ -59,6 +69,17 @@ Set `lima.rancherdesktop.io/restartRequested` annotation and `spec.running=true`
 ### `rdd limavm shell NAME CMD`
 
 Runs `CMD` inside a shell in the `NAME` instance, or opens an interactive shell if `CMD` is omitted.
+
+`rdd` sets the instance's `spec.running` to `true` if it is `false`, then waits until the instance is ready for ssh before it runs `CMD`. A Linux guest outside plain mode is ready once Lima's boot scripts have written `/run/lima-ssh-ready` and have not scheduled a reboot. A plain Linux instance is ready once ssh connects and no reboot is scheduled. A macOS or FreeBSD guest is ready once ssh connects.
+
+The boot script that can end the user's login sessions writes `/run/lima-ssh-ready` as its last step, before provisioning starts, so `rdd` does not wait for provisioning unless a restart is pending. If that script fails, the file never appears, and only `--wait=false` runs `CMD` on the instance.
+
+An instance is not ready while a restart is pending or its `Running` condition is `Unknown`, because in both cases the controller is about to stop or start it. For a restart, the controller lets a boot in progress finish first, so in that case `rdd` waits for provisioning too.
+
+`rdd` does not start the App's VM, because the App controller resets that VM's `spec.running` to match the App. For a stopped App VM, `rdd` fails and tells you to run `rdd start` instead.
+
+- `--wait` (default `true`): Wait until the instance is ready for ssh before running `CMD`. With `--wait=false`, `rdd` still starts a stopped instance but runs `CMD` right away. On an instance that is still booting, `CMD` fails if ssh does not work yet, and Lima's boot scripts can end its session partway.
+- `--timeout` (default `5m`): With `--wait`, the maximum time for starting and waiting together. A value of `0` waits indefinitely. If the deadline expires, `rdd` exits with code 4.
 
 ### `rdd limavm logs NAME`
 

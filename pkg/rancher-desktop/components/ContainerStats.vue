@@ -589,9 +589,11 @@ watch(() => props.isContainerRunning, (running) => {
 .refresh-select {
   border: 1px solid var(--border);
   border-radius: var(--border-radius);
-  background: var(--input-bg);
+  // The background shorthand would clear the chevron image from _form.scss,
+  // so set only the color.  The right padding leaves room for the chevron.
+  background-color: var(--input-bg);
   color: var(--body-text);
-  padding: 0.25rem 0.5rem;
+  padding: 0.25rem 2.25em 0.25rem 0.5rem;
   font-size: 13px;
   cursor: pointer;
 }
