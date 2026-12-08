@@ -1,0 +1,1601 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Deep Review: 20261208-150936-pr-1444</title>
+  <style>
+code[class*=language-],pre[class*=language-]{color:#ccc;background:0 0;font-family:Consolas,Monaco,'Andale Mono','Ubuntu Mono',monospace;font-size:1em;text-align:left;white-space:pre;word-spacing:normal;word-break:normal;word-wrap:normal;line-height:1.5;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-hyphens:none;-moz-hyphens:none;-ms-hyphens:none;hyphens:none}pre[class*=language-]{padding:1em;margin:.5em 0;overflow:auto}:not(pre)>code[class*=language-],pre[class*=language-]{background:#2d2d2d}:not(pre)>code[class*=language-]{padding:.1em;border-radius:.3em;white-space:normal}.token.block-comment,.token.cdata,.token.comment,.token.doctype,.token.prolog{color:#999}.token.punctuation{color:#ccc}.token.attr-name,.token.deleted,.token.namespace,.token.tag{color:#e2777a}.token.function-name{color:#6196cc}.token.boolean,.token.function,.token.number{color:#f08d49}.token.class-name,.token.constant,.token.property,.token.symbol{color:#f8c555}.token.atrule,.token.builtin,.token.important,.token.keyword,.token.selector{color:#cc99cd}.token.attr-value,.token.char,.token.regex,.token.string,.token.variable{color:#7ec699}.token.entity,.token.operator,.token.url{color:#67cdcc}.token.bold,.token.important{font-weight:700}.token.italic{font-style:italic}.token.entity{cursor:help}.token.inserted{color:green}
+  </style>
+  <style>
+/* Deep Review — canonical stylesheet
+ * Inlined into each generated HTML file by the beautify-review skill.
+ * Edit this file to change the look of all future reviews.
+ */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  line-height: 1.6;
+  color: #1f2937;
+  background: #f8f9fb;
+  margin: 0;
+  padding: 2rem 1rem;
+}
+main { max-width: 900px; margin: 0 auto; }
+h1 { font-size: 1.6rem; margin-bottom: 0.5rem; color: #111827; }
+h2 { font-size: 1.35rem; margin-top: 2.5rem; margin-bottom: 1rem; color: #111827; border-bottom: 2px solid #e5e7eb; padding-bottom: 0.4rem; }
+h3 { font-size: 1.1rem; margin-top: 1.5rem; margin-bottom: 0.8rem; }
+hr { border: none; border-top: 2px solid #e5e7eb; margin: 2rem 0; }
+a { color: #2563eb; text-decoration: none; }
+a:hover { text-decoration: underline; }
+code { font-family: "SF Mono", "Fira Code", "Fira Mono", Menlo, Consolas, monospace; font-size: 0.85em; background: #f3f4f6; padding: 0.15em 0.35em; border-radius: 4px; }
+
+/* Code blocks — override Prism defaults */
+pre { margin: 0 !important; border-radius: 0 0 8px 8px !important; }
+pre[class*="language-"] { font-size: 0.78rem; line-height: 1.3; }
+pre code { background: none; padding: 0; }
+
+/* Report metadata table */
+.meta-table { width: 100%; border-collapse: collapse; margin-bottom: 1.5rem; }
+.meta-table td { padding: 0.35rem 0.6rem; border: 1px solid #e5e7eb; vertical-align: top; }
+.meta-table td:first-child { font-weight: 600; width: 140px; background: #f9fafb; white-space: nowrap; }
+
+/* Cards — every section and finding lives in a card */
+.card { border-radius: 10px; padding: 1.2rem 1.4rem; margin-bottom: 1.2rem; }
+.card-neutral { background: #f1f3f5; border: 1px solid #d5d9e0; }
+.card-critical { background: #ffeef0; border: 1px solid #f5c6cb; }
+.card-important { background: #fff0e0; border: 1px solid #f5d9a8; }
+.card-suggestion { background: #f0f6ff; border: 1px solid #c7d9f5; }
+.card-design { background: #f0faf4; border: 1px solid #b7e4c7; }
+
+/* Severity section headings — colored to match their cards */
+.section-critical { color: #9b1c1c; }
+.section-important { color: #92400e; }
+.section-suggestion { color: #1e40af; }
+.section-design { color: #065f46; }
+
+/* Agent attribution pills */
+.pill { display: inline-block; font-size: 0.72rem; font-weight: 600; padding: 0.15em 0.55em; border-radius: 999px; margin-right: 0.3em; vertical-align: middle; letter-spacing: 0.01em; }
+.pill-claude { background: #e9d5ff; color: #6b21a8; }
+.pill-codex { background: #d1fae5; color: #065f46; }
+.pill-gemini { background: #ffe4e6; color: #9f1239; }
+.pill-qwen { background: #fed7aa; color: #9a3412; }
+.pill-gemma { background: #fef9c3; color: #854d0e; }
+.pill-glm { background: #cffafe; color: #155e75; }
+
+/* Finding titles */
+.finding-title { font-weight: 700; font-size: 1rem; margin-bottom: 0.6rem; line-height: 1.4; }
+.finding-num { font-weight: 800; }
+.pass-tag, .title-note { font-weight: 400; color: #6b7280; }
+
+/* Code file header — dark bar above each source code block.
+ * The filename is a GitHub permalink to the displayed line range.
+ * Text color is light gray (#adbac7) for the bar, green (#7ee787)
+ * for the hyperlink — matching GitHub's dark-mode file header. */
+.code-file-header { background: #2d333b; color: #adbac7; font-family: "SF Mono", "Fira Code", Menlo, Consolas, monospace; font-size: 0.75rem; padding: 0.4rem 0.9rem; border-radius: 8px 8px 0 0; margin-top: 0.8rem; }
+.code-file-header a { color: #7ee787; }
+.code-file-header a:hover { text-decoration: underline; }
+
+/* Line numbers (CSS counters) and line highlighting */
+.code-line { display: block; }
+.code-line::before {
+  content: counter(line);
+  counter-increment: line;
+  display: inline-block;
+  width: 3em;
+  margin-right: 0.8em;
+  padding-right: 0.5em;
+  text-align: right;
+  color: #636e7b;
+  border-right: 1px solid #3d4556;
+  user-select: none;
+}
+.line-hl { background: rgba(255, 199, 0, 0.18); }
+
+/* Pilcrow anchor links — hidden until parent is hovered */
+.pilcrow { color: #d1d5db; text-decoration: none; font-weight: 400; margin-left: 0.4em; opacity: 0; transition: opacity 0.15s; }
+h2:hover .pilcrow, h3:hover .pilcrow, .finding-title:hover .pilcrow { opacity: 1; }
+.pilcrow:hover { color: #6b7280; text-decoration: none; }
+
+/* Tables written directly in a section body. parseTable classes only the
+ * Retro and Summary tables, so every other one arrives unclassed. */
+table:not([class]) { width: 100%; border-collapse: collapse; margin: 0.8rem 0; font-size: 0.9rem; }
+table:not([class]) th, table:not([class]) td { padding: 0.45rem 0.7rem; border: 1px solid #e5e7eb; text-align: left; vertical-align: top; }
+table:not([class]) th { background: #f3f4f6; font-weight: 600; }
+table:not([class]) tr:nth-child(even) { background: #f9fafb; }
+/* A long path or job name offers no break of its own, so one cell can push
+ * the whole page into a horizontal scroll. Let those tokens wrap. */
+table:not([class]) code { overflow-wrap: anywhere; }
+
+/* Collapsible folds, for the bulk detail a report keeps out of the way */
+details { margin: 0.8rem 0; }
+summary { cursor: pointer; font-weight: 600; }
+
+/* Agent retro summary table */
+.retro-table { width: 100%; border-collapse: collapse; margin-top: 0.8rem; font-size: 0.9rem; table-layout: fixed; }
+.retro-table th, .retro-table td { padding: 0.45rem 0.7rem; border: 1px solid #e5e7eb; text-align: left; }
+.retro-table th { background: #f3f4f6; font-weight: 600; }
+.retro-table tr:nth-child(even) { background: #f9fafb; }
+
+/* Supply-chain Summary table — first column gets breathing room,
+ * numeric middle columns center, header keeps its label on one line. */
+.summary-table { width: 100%; border-collapse: collapse; margin: 0.4rem 0 0.8rem; font-size: 0.92rem; }
+.summary-table th, .summary-table td {
+  padding: 0.4rem 0.7rem;
+  border: 1px solid #d5d9e0;
+  vertical-align: top;
+  text-align: left;
+}
+.summary-table th { background: rgba(255, 255, 255, 0.65); font-weight: 600; white-space: nowrap; }
+.summary-table td:first-child { min-width: 11rem; white-space: nowrap; }
+.summary-table th:not(:first-child):not(:last-child),
+.summary-table td:not(:first-child):not(:last-child) { text-align: center; }
+
+/* Lists and paragraphs inside cards */
+.card ul, .card ol { margin: 0.4rem 0; padding-left: 1.5rem; }
+.card li { margin-bottom: 0.3rem; }
+.card p { margin: 0.5rem 0; }
+.card p:first-child { margin-top: 0; }
+
+/* Supply-chain issue rows — used by issueList for bullets that
+ * uniformly start with a `file:line` reference. The location renders
+ * in a dark bar above the description so the eye picks up the path
+ * separately from the prose. */
+.issue-list { margin: 0.6rem 0; }
+.issue-row {
+  margin-bottom: 0.7rem;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 6px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.55);
+}
+.issue-loc {
+  background: #2d333b;
+  color: #adbac7;
+  padding: 0.3rem 0.7rem;
+  font-family: "SF Mono", "Fira Code", Menlo, Consolas, monospace;
+  font-size: 0.78rem;
+}
+.issue-loc a { color: #7ee787; text-decoration: none; }
+.issue-loc a:hover { text-decoration: underline; }
+.issue-loc code { background: none; padding: 0; color: inherit; font-size: 1em; }
+.issue-desc { padding: 0.55rem 0.8rem; }
+.issue-desc code { font-size: 0.85em; }
+
+/* Verdict highlight in metadata table */
+.verdict { font-weight: 700; }
+
+/* GitHub reference tooltips — shown on hover for #N links */
+.gh-tooltip {
+  position: absolute;
+  background: #1f2328;
+  color: #e6edf3;
+  padding: 0.55em 0.75em;
+  border-radius: 6px;
+  font-size: 0.82rem;
+  line-height: 1.4;
+  max-width: 380px;
+  z-index: 100;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s;
+  box-shadow: 0 3px 12px rgba(0,0,0,0.28);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+.gh-tooltip-state {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 0.15em 0.5em;
+  border-radius: 999px;
+  margin-right: 0.4em;
+  vertical-align: baseline;
+  white-space: nowrap;
+}
+.gh-state-open { background: #238636; color: #fff; }
+.gh-state-closed { background: #848d97; color: #fff; }
+.gh-state-merged { background: #8957e5; color: #fff; }
+.gh-tooltip-title { vertical-align: baseline; }
+
+/* Mobile */
+@media (max-width: 640px) {
+  body { padding: 1rem 0.5rem; }
+  .card { padding: 0.9rem 1rem; }
+  pre code { font-size: 0.72rem; }
+}
+
+/* Reproducers and patches, collapsed so a long block keeps the next finding on screen */
+details.fold { margin: 0.8rem 0; border: 1px solid #d0d7de; border-radius: 8px; overflow: hidden; }
+details.fold > summary { cursor: pointer; padding: 0.45rem 0.9rem; font-size: 0.8rem; font-weight: 600; color: #57606a; background: #f6f8fa; user-select: none; }
+details.fold > summary:hover { background: #eef1f4; }
+details.fold[open] > summary { border-bottom: 1px solid #d0d7de; }
+details.fold pre { border-radius: 0 !important; }
+details.fold .code-file-header { margin-top: 0; border-radius: 0; }
+
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Deep Review: 20261208-150936-pr-1444</h1>
+
+    <table class="meta-table">
+      <tr><td>Date</td><td>2026-12-08 15:09</td></tr>
+      <tr><td>Repo</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2">rancher-sandbox/rancher-desktop-2</a></td></tr>
+      <tr><td>Round</td><td>3 (of target)</td></tr>
+      <tr><td>Author</td><td><a href="https://github.com/Nino-K">@Nino-K</a></td></tr>
+      <tr><td>PR</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/pull/1444" class="gh-ref" data-title="Supply containerd, runc, and CNI plugins from `nerdctl-full`" data-state="open" data-type="pr">#1444</a> — Supply containerd, runc, and CNI plugins from <code>nerdctl-full</code></td></tr>
+      <tr><td>Branch</td><td><code>nerdctl-full-883</code></td></tr>
+      <tr><td>Commits</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/647a4e044"><code>647a4e044</code></a> Supply containerd, runc, and CNI plugins from <code>nerdctl-full</code><br><a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/5fc642c53"><code>5fc642c53</code></a> Read containerd container ports from network-config.json</td></tr>
+      <tr><td>Review SHA</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/5fc642c533211ae228ff44f809c2435f5f2933b4"><code>5fc642c533211ae228ff44f809c2435f5f2933b4</code></a></td></tr>
+      <tr><td>Reviewers</td><td><span class="pill pill-claude">Claude Opus 5.5</span> (effort: high), <span class="pill pill-codex">Codex GPT 6 Astra</span> (effort: high), <span class="pill pill-gemini">Gemini 3.1 Pro</span> (effort: default), <span class="pill pill-gemini">Gemini 3.5 Flash</span> (effort: default)</td></tr>
+      <tr><td>Verdict</td><td><span class="verdict">Merge with fixes</span> &mdash; the background read removed the delay, but its resync writes mirrors from a second goroutine, and a full sync starts one ssh read per container at once</td></tr>
+      <tr><td>Wall-clock time</td><td><code>33 min 23 s (excludes 1 min 29 s waiting on 1 question)</code></td></tr>
+    </table>
+
+    <hr>
+
+    <hr>
+    <h2 id="executive-summary">Executive Summary <a href="#executive-summary" class="pilcrow">&#182;</a></h2>
+
+    <div class="card card-neutral">
+    <p>The amend moves the <code>network-config.json</code> read off the watcher&#39;s event loop, so new mirrors don&#39;t wait for it. On Windows the first apply now comes a median 20 ms after creation, down from 0.9 s. But the read&#39;s goroutine then writes the mirror itself. An older apply can then erase the ports it wrote, and a deleted container&#39;s mirror can come back. A full sync also starts one ssh read per nerdctl container at once. One patch fixes all three.</p>
+    </div>
+    <hr>
+    <h2 id="critical-issues" class="section-critical">Critical Issues <a href="#critical-issues" class="pilcrow">&#182;</a></h2>
+
+    <div class="card card-critical">
+    <p>None.</p>
+    </div>
+    <hr>
+    <h2 id="important-issues" class="section-important">Important Issues <a href="#important-issues" class="pilcrow">&#182;</a></h2>
+
+    <div class="card card-important" data-file="rdd/pkg/controllers/app/engine/controllers/sync_containers_containerd.go">
+      <div class="finding-title" id="I1">
+        <span class="finding-num">I1.</span> The background resync writes the mirror from a second goroutine, so an older apply or a delete can undo it <span class="pill pill-claude">Claude Opus 5.5</span> <span class="pill pill-codex">Codex GPT 6 Astra</span><a href="#I1" class="pilcrow">&#182;</a>
+      </div>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/5fc642c533211ae228ff44f809c2435f5f2933b4/rdd/pkg/controllers/app/engine/controllers/sync_containers_containerd.go#L411-L423">rdd/pkg/controllers/app/engine/controllers/sync_containers_containerd.go</a></div>
+      <pre data-start="411" data-line="416-418"><code class="language-go">		return
+	}
+	if len(mappings) == 0 {
+		return
+	}
+	if err := w.resync(w.ctx, ns, id); err != nil &amp;&amp; w.ctx.Err() == nil {
+		log.Error(err, &quot;Failed to apply the port mappings&quot;, &quot;namespace&quot;, ns, &quot;id&quot;, id)
+	}
+}
+
+// readNetworkConfig parses the port mappings in a nerdctl network-config.json.
+// An empty file, which includes a missing one, has none.
+func (w *containerdWatcher) readNetworkConfig(file string) ([]cniPortMapping, error) {</code></pre>
+    <p>Before the amend, the watcher wrote mirrors one at a time. Now <code>loadPorts</code> calls <code>syncContainer</code> from its own goroutine. An apply that ran while the read was pending leaves the ports out. If it reaches the API server after the resync&#39;s apply, the ports are gone. Since the ports are cached, the watcher doesn&#39;t apply them again until the container&#39;s next event.</p>
+    <p>Likewise, a resync that loaded the container just before <code>ContainerDelete</code> can re-create the mirror and its finalizer after the delete, and only the next full sync prunes it.</p>
+    <p>Both windows are a few RPCs wide, but once either is hit, only another event or a watcher restart repairs the mirror.</p>
+      <details class="fold">
+        <summary>Reproducer</summary>
+      <pre><code class="language-go">// Save as rdd/pkg/controllers/app/engine/controllers/probe_port_resync_order_test.go;
+// run: cd rdd &amp;&amp; go test -count=1 -race -run TestProbePortResyncOrder -v ./pkg/controllers/app/engine/controllers/
+package controllers
+
+import (
+	&quot;context&quot;
+	&quot;sync&quot;
+	&quot;testing&quot;
+	&quot;time&quot;
+
+	apievents &quot;github.com/containerd/containerd/api/events&quot;
+	tasks &quot;github.com/containerd/containerd/api/services/tasks/v1&quot;
+	containerdclient &quot;github.com/containerd/containerd/v2/client&quot;
+	&quot;github.com/containerd/containerd/v2/core/containers&quot;
+	&quot;github.com/containerd/containerd/v2/core/events&quot;
+	&quot;github.com/containerd/containerd/v2/core/images&quot;
+	&quot;github.com/containerd/errdefs&quot;
+	typeurl &quot;github.com/containerd/typeurl/v2&quot;
+	&quot;google.golang.org/grpc&quot;
+	&quot;google.golang.org/grpc/codes&quot;
+	&quot;google.golang.org/grpc/status&quot;
+	&quot;gotest.tools/v3/assert&quot;
+	apierrors &quot;k8s.io/apimachinery/pkg/api/errors&quot;
+	metav1 &quot;k8s.io/apimachinery/pkg/apis/meta/v1&quot;
+	&quot;k8s.io/apimachinery/pkg/runtime&quot;
+	&quot;sigs.k8s.io/controller-runtime/pkg/client&quot;
+	&quot;sigs.k8s.io/controller-runtime/pkg/client/fake&quot;
+
+	containersv1alpha1 &quot;github.com/rancher-sandbox/rancher-desktop-daemon/pkg/apis/containers/v1alpha1&quot;
+	&quot;github.com/rancher-sandbox/rancher-desktop-daemon/pkg/util/api&quot;
+)
+
+// probeStore answers container lookups for one nerdctl container until the
+// container is deleted.
+type probeStore struct {
+	containers.Store
+	mu   sync.Mutex
+	gone bool
+}
+
+func (s *probeStore) Get(_ context.Context, id string) (containers.Container, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.gone {
+		return containers.Container{}, errdefs.ErrNotFound
+	}
+	return containers.Container{ID: id, Image: &quot;busybox&quot;, CreatedAt: time.Now(),
+		Labels: map[string]string{&quot;nerdctl/state-dir&quot;: &quot;/var/lib/nerdctl/x/containers/default/&quot; + id}}, nil
+}
+
+// probeTasks reports no task; pause holds the n-th task lookup.
+type probeTasks struct {
+	tasks.TasksClient
+	mu    sync.Mutex
+	calls int
+	pause func(n int)
+}
+
+func (p *probeTasks) Get(context.Context, *tasks.GetRequest, ...grpc.CallOption) (*tasks.GetResponse, error) {
+	p.mu.Lock()
+	p.calls++
+	n := p.calls
+	p.mu.Unlock()
+	p.pause(n)
+	return nil, status.Error(codes.NotFound, &quot;no task&quot;) // as the task service answers
+}
+
+type probeImages struct{ images.Store }
+
+func (probeImages) Get(context.Context, string) (images.Image, error) {
+	return images.Image{}, errdefs.ErrNotFound
+}
+
+// TestProbePortResyncOrder runs the watcher&#39;s real event loop. It holds one
+// task lookup to force each interleaving that a second goroutine applying
+// mirrors allows, and reports the mirror the watcher leaves behind.
+func TestProbePortResyncOrder(t *testing.T) {
+	const ns, id = &quot;default&quot;, &quot;c1&quot;
+	mirrorName := api.MirrorName[*containersv1alpha1.Container](id, ns)
+	key := client.ObjectKey{Namespace: &quot;rdd&quot;, Name: mirrorName}
+	envelope := func(ev any) *events.Envelope {
+		a, err := typeurl.MarshalAny(ev)
+		assert.NilError(t, err)
+		return &amp;events.Envelope{Namespace: ns, Event: a, Timestamp: time.Now()}
+	}
+
+	for _, tc := range []struct {
+		name  string
+		pause int // which task lookup to hold
+	}{
+		{&quot;an event apply that read no ports finishes after the resync&quot;, 1},
+		{&quot;a delete is handled while the resync applies&quot;, 2},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			scheme := runtime.NewScheme()
+			assert.NilError(t, containersv1alpha1.AddToScheme(scheme))
+			k8s := fake.NewClientBuilder().WithScheme(scheme).
+				WithStatusSubresource(&amp;containersv1alpha1.Container{}).Build()
+			store := &amp;probeStore{}
+			held, release := make(chan struct{}), make(chan struct{})
+			readGate := make(chan struct{}) // the guest read answers once it closes
+			taskSvc := &amp;probeTasks{pause: func(n int) {
+				if n == tc.pause {
+					close(held)
+					&lt;-release
+				}
+			}}
+			cli, err := containerdclient.New(&quot;&quot;, containerdclient.WithServices(
+				containerdclient.WithContainerStore(store),
+				containerdclient.WithTaskClient(taskSvc),
+				containerdclient.WithImageStore(probeImages{})))
+			assert.NilError(t, err)
+
+			ctx, cancel := context.WithCancel(t.Context())
+			defer cancel()
+			w := &amp;containerdWatcher{
+				mirrorClient: mirrorClient{k8s: k8s, apiNamespace: &quot;rdd&quot;},
+				cli:          cli,
+				cancel:       cancel,
+				done:         make(chan struct{}),
+				starts:       map[string]metav1.Time{},
+				ctx:          ctx,
+				portsCache:   map[string][]cniPortMapping{},
+				portsPending: map[string]bool{},
+				readGuestFile: func(context.Context, string) ([]byte, error) {
+					&lt;-readGate
+					return []byte(`{&quot;portMappings&quot;:[{&quot;HostPort&quot;:8080,&quot;ContainerPort&quot;:80,&quot;Protocol&quot;:&quot;tcp&quot;,&quot;HostIP&quot;:&quot;0.0.0.0&quot;}]}`), nil
+				},
+				enqueue: func() {},
+			}
+			w.resync = w.syncContainer // WIRING: as newContainerdWatcher sets it
+			eventCh, errCh := make(chan *events.Envelope), make(chan error)
+			go w.run(ctx, eventCh, errCh)
+
+			// waitFor polls the mirror for up to 300ms and reports whether
+			// cond held.
+			waitFor := func(cond func(err error, c *containersv1alpha1.Container) bool) bool {
+				for range 30 {
+					var c containersv1alpha1.Container
+					if cond(k8s.Get(t.Context(), key, &amp;c), &amp;c) {
+						return true
+					}
+					time.Sleep(10 * time.Millisecond)
+				}
+				return false
+			}
+
+			eventCh &lt;- envelope(&amp;apievents.ContainerUpdate{ID: id})
+			if tc.pause == 1 {
+				&lt;-held // the event apply, with no ports yet
+				close(readGate)
+			} else {
+				// Let the event apply land, then the read; the resync is held.
+				assert.Assert(t, waitFor(func(err error, _ *containersv1alpha1.Container) bool { return err == nil }))
+				close(readGate)
+				&lt;-held
+			}
+			deleted := make(chan struct{})
+			if tc.pause == 1 {
+				// The event apply holds no ports; give the resync time to
+				// apply the ports it read before letting the event finish.
+				resyncFirst := waitFor(func(err error, c *containersv1alpha1.Container) bool {
+					return err == nil &amp;&amp; len(c.Status.Ports) == 1
+				})
+				t.Logf(&quot;resync applied its ports while the event apply was held: %v&quot;, resyncFirst)
+				close(deleted)
+			} else {
+				// The resync is held after Info answered. Delete the
+				// container and give the event loop time to remove the mirror.
+				store.mu.Lock()
+				store.gone = true
+				store.mu.Unlock()
+				go func() {
+					eventCh &lt;- envelope(&amp;apievents.ContainerDelete{ID: id})
+					close(deleted)
+				}()
+				removedFirst := waitFor(func(err error, _ *containersv1alpha1.Container) bool {
+					return apierrors.IsNotFound(err)
+				})
+				t.Logf(&quot;delete removed the mirror while the resync was held: %v&quot;, removedFirst)
+			}
+			close(release)
+			&lt;-deleted
+			time.Sleep(300 * time.Millisecond) // let both writers finish
+
+			var c containersv1alpha1.Container
+			err = k8s.Get(t.Context(), key, &amp;c)
+			switch {
+			case apierrors.IsNotFound(err):
+				t.Logf(&quot;final mirror: absent&quot;)
+			case err == nil:
+				t.Logf(&quot;final mirror: present, ports=%d, finalizers=%v&quot;, len(c.Status.Ports), c.Finalizers)
+			default:
+				t.Fatal(err)
+			}
+			if tc.pause == 1 &amp;&amp; (err != nil || len(c.Status.Ports) != 1) {
+				t.Errorf(&quot;want the mirror to keep the port the resync applied&quot;)
+			}
+			if tc.pause == 2 &amp;&amp; !apierrors.IsNotFound(err) {
+				t.Errorf(&quot;want no mirror for the deleted container&quot;)
+			}
+		})
+	}
+}</code></pre>
+      <pre><code class="language-text">$ cd rdd &amp;&amp; go test -count=1 -race -run TestProbePortResyncOrder -v ./pkg/controllers/app/engine/controllers/
+=== RUN   TestProbePortResyncOrder
+=== RUN   TestProbePortResyncOrder/an_event_apply_that_read_no_ports_finishes_after_the_resync
+    probe_port_resync_order_test.go:165: resync applied its ports while the event apply was held: true
+    probe_port_resync_order_test.go:192: final mirror: present, ports=0, finalizers=[engine.rancherdesktop.io/mirror]
+    probe_port_resync_order_test.go:197: want the mirror to keep the port the resync applied
+=== RUN   TestProbePortResyncOrder/a_delete_is_handled_while_the_resync_applies
+    probe_port_resync_order_test.go:180: delete removed the mirror while the resync was held: true
+    probe_port_resync_order_test.go:192: final mirror: present, ports=1, finalizers=[engine.rancherdesktop.io/mirror]
+    probe_port_resync_order_test.go:200: want no mirror for the deleted container
+--- FAIL: TestProbePortResyncOrder (1.25s)
+    --- FAIL: TestProbePortResyncOrder/an_event_apply_that_read_no_ports_finishes_after_the_resync (0.89s)
+    --- FAIL: TestProbePortResyncOrder/a_delete_is_handled_while_the_resync_applies (0.35s)
+FAIL
+FAIL	github.com/rancher-sandbox/rancher-desktop-daemon/pkg/controllers/app/engine/controllers	1.981s
+FAIL
+
+$ git apply patch.diff &amp;&amp; cd rdd &amp;&amp; go test -count=1 -race -run TestContainerdPortResyncOrder -v ./pkg/controllers/app/engine/controllers/
+=== RUN   TestContainerdPortResyncOrder
+=== RUN   TestContainerdPortResyncOrder/an_event_apply_that_read_no_ports_finishes_after_the_resync
+    sync_containers_containerd_test.go:399: resync applied its ports while the event apply was held: false
+    sync_containers_containerd_test.go:426: final mirror: present, ports=1, finalizers=[engine.rancherdesktop.io/mirror]
+=== RUN   TestContainerdPortResyncOrder/a_delete_is_handled_while_the_resync_applies
+    sync_containers_containerd_test.go:414: delete removed the mirror while the resync was held: false
+    sync_containers_containerd_test.go:424: final mirror: absent
+--- PASS: TestContainerdPortResyncOrder (1.97s)
+    --- PASS: TestContainerdPortResyncOrder/an_event_apply_that_read_no_ports_finishes_after_the_resync (1.26s)
+    --- PASS: TestContainerdPortResyncOrder/a_delete_is_handled_while_the_resync_applies (0.71s)
+PASS
+ok  	github.com/rancher-sandbox/rancher-desktop-daemon/pkg/controllers/app/engine/controllers	3.734s</code></pre>
+      </details>
+    <p>Fix: hand the resync to <code>run</code> over a channel. The patch also limits concurrent reads to four (I2) and drops a read that finishes after the delete (S2). Its <code>TestContainerdPortResyncOrder</code> is the probe with the patched wiring.</p>
+      <details class="fold">
+        <summary>Patch</summary>
+      <pre><code class="language-diff">diff --git a/rdd/pkg/controllers/app/engine/controllers/containerd_watcher.go b/rdd/pkg/controllers/app/engine/controllers/containerd_watcher.go
+index 257b06209..bb3d63a3a 100644
+--- a/rdd/pkg/controllers/app/engine/controllers/containerd_watcher.go
++++ b/rdd/pkg/controllers/app/engine/controllers/containerd_watcher.go
+@@ -60,11 +60,18 @@ type containerdWatcher struct {
+ 	// at create time, so a container needs only one read.
+ 	portsCache map[string][]cniPortMapping
+ 	// portsPending names the containers whose file is being read.
++	// forgetContainer drops the entry, so a read that finishes after the
++	// container&#39;s delete event caches nothing.
+ 	portsPending map[string]bool
++	// readSlots bounds the guest reads in flight.
++	readSlots chan struct{}
+ 	// readGuestFile reads a file inside the guest; tests replace it.
+ 	readGuestFile func(ctx context.Context, path string) ([]byte, error)
+ 	// resync applies one container again; tests replace it.
+ 	resync func(ctx context.Context, ns, id string) error
++	// resyncs carries containers whose ports arrived to run, so every mirror
++	// write happens on the event goroutine, in order with deletes.
++	resyncs chan containerRef
+ 
+ 	// enqueue is used to trigger reconciliation in the engine reconciler.
+ 	enqueue func()
+@@ -98,18 +105,15 @@ func newContainerdWatcher(ctx context.Context, k8s client.Client, apiNamespace s
+ 	watchCtx, watchCancel := context.WithCancel(ctx)
+ 
+ 	w := &amp;containerdWatcher{
+-		mirrorClient:  mirrorClient{k8s: k8s, apiNamespace: apiNamespace},
+-		cli:           cli,
+-		cancel:        watchCancel,
+-		done:          make(chan struct{}),
+-		starts:        make(map[string]metav1.Time),
+-		ctx:           watchCtx,
+-		portsCache:    make(map[string][]cniPortMapping),
+-		portsPending:  make(map[string]bool),
+-		readGuestFile: readGuestFile,
+-		enqueue:       enqueue,
++		mirrorClient: mirrorClient{k8s: k8s, apiNamespace: apiNamespace},
++		cli:          cli,
++		cancel:       watchCancel,
++		done:         make(chan struct{}),
++		starts:       make(map[string]metav1.Time),
++		ctx:          watchCtx,
++		enqueue:      enqueue,
+ 	}
+-	w.resync = w.syncContainer
++	w.initPorts()
+ 
+ 	// Subscribe before the initial fullSync, the opposite order from the
+ 	// Docker watcher. containerd&#39;s event service has no Since/replay, so the
+@@ -204,6 +208,11 @@ func (w *containerdWatcher) run(ctx context.Context, eventCh &lt;-chan *events.Enve
+ 				log.Error(err, &quot;Failed to handle containerd event&quot;,
+ 					&quot;topic&quot;, e.Topic, &quot;namespace&quot;, e.Namespace)
+ 			}
++		case r := &lt;-w.resyncs:
++			if err := w.syncContainer(ctx, r.ns, r.id); err != nil {
++				log.Error(err, &quot;Failed to apply the port mappings&quot;,
++					&quot;namespace&quot;, r.ns, &quot;id&quot;, r.id)
++			}
+ 		}
+ 	}
+ }
+diff --git a/rdd/pkg/controllers/app/engine/controllers/sync_containers_containerd.go b/rdd/pkg/controllers/app/engine/controllers/sync_containers_containerd.go
+index d1b800078..86182de45 100644
+--- a/rdd/pkg/controllers/app/engine/controllers/sync_containers_containerd.go
++++ b/rdd/pkg/controllers/app/engine/controllers/sync_containers_containerd.go
+@@ -289,8 +289,9 @@ func (w *containerdWatcher) recordTaskStart(mirrorName string, at time.Time) {
+ 	w.starts[mirrorName] = metav1.NewTime(at)
+ }
+ 
+-// forgetContainer drops a remembered start time and cached port mappings, so
+-// the maps do not grow with every container that has ever run.
++// forgetContainer drops a remembered start time, cached port mappings and any
++// read in flight, so the maps do not grow with every container that has ever
++// run.
+ func (w *containerdWatcher) forgetContainer(mirrorName string) {
+ 	w.startsMu.Lock()
+ 	defer w.startsMu.Unlock()
+@@ -299,6 +300,7 @@ func (w *containerdWatcher) forgetContainer(mirrorName string) {
+ 	w.portsMu.Lock()
+ 	defer w.portsMu.Unlock()
+ 	delete(w.portsCache, mirrorName)
++	delete(w.portsPending, mirrorName)
+ }
+ 
+ // startedAt returns the start time to report for a running task. A start this
+@@ -342,6 +344,25 @@ type cniPortMapping struct {
+ // limaVMName is the Lima instance that runs containerd.
+ const limaVMName = &quot;rd&quot;
+ 
++// guestReadLimit bounds the network-config.json reads in flight. Each read is
++// an ssh session, and sshd starts refusing sessions and connections past its
++// MaxSessions and MaxStartups defaults of 10. A full sync reads the file of
++// every nerdctl container at once.
++const guestReadLimit = 4
++
++// containerRef names a containerd container.
++type containerRef struct{ ns, id string }
++
++// initPorts sets up the port-mapping cache and the reads that fill it.
++func (w *containerdWatcher) initPorts() {
++	w.portsCache = make(map[string][]cniPortMapping)
++	w.portsPending = make(map[string]bool)
++	w.readSlots = make(chan struct{}, guestReadLimit)
++	w.readGuestFile = readGuestFile
++	w.resyncs = make(chan containerRef)
++	w.resync = w.queueResync
++}
++
+ var (
+ 	limaHomeOnce sync.Once
+ 	limaHomeErr  error
+@@ -392,18 +413,31 @@ func (w *containerdWatcher) containerdPorts(mirrorName, ns string, info containe
+ 
+ // loadPorts reads network-config.json, caches the mappings and applies the
+ // container again. A failed read is logged and not cached, so the next event
+-// for the container tries again.
++// for the container tries again. A read that finishes after the container was
++// deleted is dropped.
+ func (w *containerdWatcher) loadPorts(mirrorName, ns, id, stateDir string) {
+ 	log := logf.FromContext(w.ctx).WithName(&quot;containerd-watcher&quot;)
+-	mappings, err := w.readNetworkConfig(path.Join(stateDir, &quot;network-config.json&quot;))
++	var mappings []cniPortMapping
++	var err error
++	select {
++	case w.readSlots &lt;- struct{}{}:
++		mappings, err = w.readNetworkConfig(path.Join(stateDir, &quot;network-config.json&quot;))
++		&lt;-w.readSlots
++	case &lt;-w.ctx.Done():
++		err = w.ctx.Err()
++	}
+ 
+ 	w.portsMu.Lock()
++	current := w.portsPending[mirrorName]
+ 	delete(w.portsPending, mirrorName)
+-	if err == nil {
++	if err == nil &amp;&amp; current {
+ 		w.portsCache[mirrorName] = mappings
+ 	}
+ 	w.portsMu.Unlock()
+ 
++	if !current {
++		return
++	}
+ 	if err != nil {
+ 		if w.ctx.Err() == nil {
+ 			log.V(1).Info(&quot;Could not read the port mappings&quot;, &quot;id&quot;, id, &quot;error&quot;, err)
+@@ -418,6 +452,17 @@ func (w *containerdWatcher) loadPorts(mirrorName, ns, id, stateDir string) {
+ 	}
+ }
+ 
++// queueResync hands a container to run, which applies it again. A stopped
++// watcher has nothing left to apply.
++func (w *containerdWatcher) queueResync(ctx context.Context, ns, id string) error {
++	select {
++	case w.resyncs &lt;- containerRef{ns: ns, id: id}:
++	case &lt;-w.done:
++	case &lt;-ctx.Done():
++	}
++	return nil
++}
++
+ // readNetworkConfig parses the port mappings in a nerdctl network-config.json.
+ // An empty file, which includes a missing one, has none.
+ func (w *containerdWatcher) readNetworkConfig(file string) ([]cniPortMapping, error) {
+diff --git a/rdd/pkg/controllers/app/engine/controllers/sync_containers_containerd_test.go b/rdd/pkg/controllers/app/engine/controllers/sync_containers_containerd_test.go
+index 35a9ff1ac..076a41d05 100644
+--- a/rdd/pkg/controllers/app/engine/controllers/sync_containers_containerd_test.go
++++ b/rdd/pkg/controllers/app/engine/controllers/sync_containers_containerd_test.go
+@@ -7,13 +7,32 @@ package controllers
+ import (
+ 	&quot;context&quot;
+ 	&quot;errors&quot;
++	&quot;fmt&quot;
++	&quot;sync&quot;
++	&quot;sync/atomic&quot;
+ 	&quot;testing&quot;
++	&quot;time&quot;
+ 
++	apievents &quot;github.com/containerd/containerd/api/events&quot;
++	tasks &quot;github.com/containerd/containerd/api/services/tasks/v1&quot;
+ 	containerdclient &quot;github.com/containerd/containerd/v2/client&quot;
+ 	&quot;github.com/containerd/containerd/v2/core/containers&quot;
++	&quot;github.com/containerd/containerd/v2/core/events&quot;
++	&quot;github.com/containerd/containerd/v2/core/images&quot;
++	&quot;github.com/containerd/errdefs&quot;
++	typeurl &quot;github.com/containerd/typeurl/v2&quot;
++	&quot;google.golang.org/grpc&quot;
++	&quot;google.golang.org/grpc/codes&quot;
++	&quot;google.golang.org/grpc/status&quot;
+ 	&quot;gotest.tools/v3/assert&quot;
++	apierrors &quot;k8s.io/apimachinery/pkg/api/errors&quot;
++	metav1 &quot;k8s.io/apimachinery/pkg/apis/meta/v1&quot;
++	&quot;k8s.io/apimachinery/pkg/runtime&quot;
++	&quot;sigs.k8s.io/controller-runtime/pkg/client&quot;
++	&quot;sigs.k8s.io/controller-runtime/pkg/client/fake&quot;
+ 
+ 	containersv1alpha1 &quot;github.com/rancher-sandbox/rancher-desktop-daemon/pkg/apis/containers/v1alpha1&quot;
++	&quot;github.com/rancher-sandbox/rancher-desktop-daemon/pkg/util/api&quot;
+ )
+ 
+ func TestMapContainerdProcessStatus(t *testing.T) {
+@@ -114,18 +133,16 @@ func TestContainerdPorts(t *testing.T) {
+ func newPortsWatcher(t *testing.T, read func(string) ([]byte, error)) (w *containerdWatcher, synced chan string) {
+ 	t.Helper()
+ 	synced = make(chan string, 4)
+-	return &amp;containerdWatcher{
+-		ctx:          t.Context(),
+-		portsCache:   make(map[string][]cniPortMapping),
+-		portsPending: make(map[string]bool),
+-		readGuestFile: func(_ context.Context, path string) ([]byte, error) {
+-			return read(path)
+-		},
+-		resync: func(_ context.Context, _, id string) error {
+-			synced &lt;- id
+-			return nil
+-		},
+-	}, synced
++	w = &amp;containerdWatcher{ctx: t.Context()}
++	w.initPorts()
++	w.readGuestFile = func(_ context.Context, path string) ([]byte, error) {
++		return read(path)
++	}
++	w.resync = func(_ context.Context, _, id string) error {
++		synced &lt;- id
++		return nil
++	}
++	return w, synced
+ }
+ 
+ func TestContainerdPortsFromNetworkConfig(t *testing.T) {
+@@ -213,4 +230,209 @@ func TestContainerdPortsFromNetworkConfig(t *testing.T) {
+ 		w.loadPorts(&quot;n&quot;, &quot;default&quot;, &quot;test&quot;, &quot;/s&quot;)
+ 		assert.Equal(t, len(w.portsCache), 0)
+ 	})
++
++	t.Run(&quot;a read that finishes after the delete event caches nothing&quot;, func(t *testing.T) {
++		w, synced := newPortsWatcher(t, func(string) ([]byte, error) { return []byte(config), nil })
++		// containerdPorts marked the read pending; the delete event came first.
++		w.portsPending[&quot;default-test&quot;] = true
++		w.forgetContainer(&quot;default-test&quot;)
++		w.loadPorts(&quot;default-test&quot;, &quot;default&quot;, &quot;test&quot;, &quot;/s&quot;)
++		assert.Equal(t, len(w.portsCache), 0)
++		assert.Equal(t, len(synced), 0)
++	})
++
++	t.Run(&quot;at most guestReadLimit reads run at once&quot;, func(t *testing.T) {
++		var inFlight, peak atomic.Int32
++		release := make(chan struct{})
++		w, _ := newPortsWatcher(t, func(string) ([]byte, error) {
++			n := inFlight.Add(1)
++			for p := peak.Load(); n &gt; p &amp;&amp; !peak.CompareAndSwap(p, n); p = peak.Load() {
++			}
++			&lt;-release
++			inFlight.Add(-1)
++			return nil, nil
++		})
++		for i := range 3 * guestReadLimit {
++			id := fmt.Sprintf(&quot;c%d&quot;, i)
++			_, err := w.containerdPorts(&quot;default-&quot;+id, &quot;default&quot;, containers.Container{
++				ID: id, Labels: map[string]string{&quot;nerdctl/state-dir&quot;: &quot;/s/&quot; + id},
++			})
++			assert.NilError(t, err)
++		}
++		time.Sleep(100 * time.Millisecond) // let every read that can start do so
++		close(release)
++		assert.Assert(t, peak.Load() &lt;= guestReadLimit, &quot;peak concurrent reads: %d&quot;, peak.Load())
++	})
++}
++
++// fakeContainerStore answers container lookups for one nerdctl container until the
++// container is deleted.
++type fakeContainerStore struct {
++	containers.Store
++	mu   sync.Mutex
++	gone bool
++}
++
++func (s *fakeContainerStore) Get(_ context.Context, id string) (containers.Container, error) {
++	s.mu.Lock()
++	defer s.mu.Unlock()
++	if s.gone {
++		return containers.Container{}, errdefs.ErrNotFound
++	}
++	return containers.Container{ID: id, Image: &quot;busybox&quot;, CreatedAt: time.Now(),
++		Labels: map[string]string{&quot;nerdctl/state-dir&quot;: &quot;/var/lib/nerdctl/x/containers/default/&quot; + id}}, nil
++}
++
++// fakeTaskService reports no task; pause holds the n-th task lookup.
++type fakeTaskService struct {
++	tasks.TasksClient
++	mu    sync.Mutex
++	calls int
++	pause func(n int)
++}
++
++func (p *fakeTaskService) Get(context.Context, *tasks.GetRequest, ...grpc.CallOption) (*tasks.GetResponse, error) {
++	p.mu.Lock()
++	p.calls++
++	n := p.calls
++	p.mu.Unlock()
++	p.pause(n)
++	return nil, status.Error(codes.NotFound, &quot;no task&quot;) // as the task service answers
++}
++
++type fakeImageStore struct{ images.Store }
++
++func (fakeImageStore) Get(context.Context, string) (images.Image, error) {
++	return images.Image{}, errdefs.ErrNotFound
++}
++
++// TestContainerdPortResyncOrder runs the watcher&#39;s event loop and holds one task
++// lookup to force each interleaving that a resync applied off the event loop
++// would allow: an apply without ports landing after the resync, and a delete
++// landing during it.
++func TestContainerdPortResyncOrder(t *testing.T) {
++	const ns, id = &quot;default&quot;, &quot;c1&quot;
++	mirrorName := api.MirrorName[*containersv1alpha1.Container](id, ns)
++	key := client.ObjectKey{Namespace: &quot;rdd&quot;, Name: mirrorName}
++	envelope := func(ev any) *events.Envelope {
++		a, err := typeurl.MarshalAny(ev)
++		assert.NilError(t, err)
++		return &amp;events.Envelope{Namespace: ns, Event: a, Timestamp: time.Now()}
++	}
++
++	for _, tc := range []struct {
++		name  string
++		pause int // which task lookup to hold
++	}{
++		{&quot;an event apply that read no ports finishes after the resync&quot;, 1},
++		{&quot;a delete is handled while the resync applies&quot;, 2},
++	} {
++		t.Run(tc.name, func(t *testing.T) {
++			scheme := runtime.NewScheme()
++			assert.NilError(t, containersv1alpha1.AddToScheme(scheme))
++			k8s := fake.NewClientBuilder().WithScheme(scheme).
++				WithStatusSubresource(&amp;containersv1alpha1.Container{}).Build()
++			store := &amp;fakeContainerStore{}
++			held, release := make(chan struct{}), make(chan struct{})
++			readGate := make(chan struct{}) // the guest read answers once it closes
++			taskSvc := &amp;fakeTaskService{pause: func(n int) {
++				if n == tc.pause {
++					close(held)
++					&lt;-release
++				}
++			}}
++			cli, err := containerdclient.New(&quot;&quot;, containerdclient.WithServices(
++				containerdclient.WithContainerStore(store),
++				containerdclient.WithTaskClient(taskSvc),
++				containerdclient.WithImageStore(fakeImageStore{})))
++			assert.NilError(t, err)
++
++			ctx, cancel := context.WithCancel(t.Context())
++			defer cancel()
++			w := &amp;containerdWatcher{
++				mirrorClient: mirrorClient{k8s: k8s, apiNamespace: &quot;rdd&quot;},
++				cli:          cli,
++				cancel:       cancel,
++				done:         make(chan struct{}),
++				starts:       map[string]metav1.Time{},
++				ctx:          ctx,
++				enqueue:      func() {},
++			}
++			w.initPorts()
++			w.readGuestFile = func(context.Context, string) ([]byte, error) {
++				&lt;-readGate
++				return []byte(`{&quot;portMappings&quot;:[{&quot;HostPort&quot;:8080,&quot;ContainerPort&quot;:80,&quot;Protocol&quot;:&quot;tcp&quot;,&quot;HostIP&quot;:&quot;0.0.0.0&quot;}]}`), nil
++			}
++			eventCh, errCh := make(chan *events.Envelope), make(chan error)
++			go w.run(ctx, eventCh, errCh)
++
++			// waitFor polls the mirror for up to 300ms and reports whether
++			// cond held.
++			waitFor := func(cond func(err error, c *containersv1alpha1.Container) bool) bool {
++				for range 30 {
++					var c containersv1alpha1.Container
++					if cond(k8s.Get(t.Context(), key, &amp;c), &amp;c) {
++						return true
++					}
++					time.Sleep(10 * time.Millisecond)
++				}
++				return false
++			}
++
++			eventCh &lt;- envelope(&amp;apievents.ContainerUpdate{ID: id})
++			if tc.pause == 1 {
++				&lt;-held // the event apply, with no ports yet
++				close(readGate)
++			} else {
++				// Let the event apply land, then the read; the resync is held.
++				assert.Assert(t, waitFor(func(err error, _ *containersv1alpha1.Container) bool { return err == nil }))
++				close(readGate)
++				&lt;-held
++			}
++			deleted := make(chan struct{})
++			if tc.pause == 1 {
++				// The event apply holds no ports; give the resync time to
++				// apply the ports it read before letting the event finish.
++				resyncFirst := waitFor(func(err error, c *containersv1alpha1.Container) bool {
++					return err == nil &amp;&amp; len(c.Status.Ports) == 1
++				})
++				t.Logf(&quot;resync applied its ports while the event apply was held: %v&quot;, resyncFirst)
++				close(deleted)
++			} else {
++				// The resync is held after Info answered. Delete the
++				// container and give the event loop time to remove the mirror.
++				store.mu.Lock()
++				store.gone = true
++				store.mu.Unlock()
++				go func() {
++					eventCh &lt;- envelope(&amp;apievents.ContainerDelete{ID: id})
++					close(deleted)
++				}()
++				removedFirst := waitFor(func(err error, _ *containersv1alpha1.Container) bool {
++					return apierrors.IsNotFound(err)
++				})
++				t.Logf(&quot;delete removed the mirror while the resync was held: %v&quot;, removedFirst)
++			}
++			close(release)
++			&lt;-deleted
++			time.Sleep(300 * time.Millisecond) // let both writers finish
++
++			var c containersv1alpha1.Container
++			err = k8s.Get(t.Context(), key, &amp;c)
++			switch {
++			case apierrors.IsNotFound(err):
++				t.Logf(&quot;final mirror: absent&quot;)
++			case err == nil:
++				t.Logf(&quot;final mirror: present, ports=%d, finalizers=%v&quot;, len(c.Status.Ports), c.Finalizers)
++			default:
++				t.Fatal(err)
++			}
++			if tc.pause == 1 &amp;&amp; (err != nil || len(c.Status.Ports) != 1) {
++				t.Errorf(&quot;want the mirror to keep the port the resync applied&quot;)
++			}
++			if tc.pause == 2 &amp;&amp; !apierrors.IsNotFound(err) {
++				t.Errorf(&quot;want no mirror for the deleted container&quot;)
++			}
++		})
++	}
+ }</code></pre>
+      </details>
+    </div>
+    <div class="card card-important" data-file="rdd/pkg/controllers/app/engine/controllers/sync_containers_containerd.go">
+      <div class="finding-title" id="I2">
+        <span class="finding-num">I2.</span> A full sync starts one ssh read for every nerdctl container at once <span class="pill pill-claude">Claude Opus 5.5</span><a href="#I2" class="pilcrow">&#182;</a>
+      </div>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/5fc642c533211ae228ff44f809c2435f5f2933b4/rdd/pkg/controllers/app/engine/controllers/sync_containers_containerd.go#L381-L394">rdd/pkg/controllers/app/engine/controllers/sync_containers_containerd.go</a></div>
+      <pre data-start="381" data-line="386-389"><code class="language-go">	w.portsMu.Lock()
+	defer w.portsMu.Unlock()
+	if mappings, ok := w.portsCache[mirrorName]; ok {
+		return portConfigurations(mappings), nil
+	}
+	if !w.portsPending[mirrorName] {
+		w.portsPending[mirrorName] = true
+		go w.loadPorts(mirrorName, ns, info.ID, stateDir)
+	}
+	return nil, nil
+}
+
+// loadPorts reads network-config.json, caches the mappings and applies the
+// container again. A failed read is logged and not cached, so the next event</code></pre>
+    <p><code>fullSync</code> applies every container in every namespace, stopped ones included, and a new watcher starts with an empty cache. So each nerdctl container starts its own <code>loadPorts</code> and its own ssh read. Round 2&#39;s code read them one after another.</p>
+    <p>Round 2&#39;s CI logs put one read at about 0.9 s on Windows, so most reads overlap. On macOS and Linux the reads share a ControlMaster connection, where sshd&#39;s default <code>MaxSessions</code> allows 10. On Windows <code>guestexec</code> drops the ControlPath, so each read is a new connection, and sshd&#39;s default <code>MaxStartups</code> (10:30:100) starts refusing connections past 10. Neither rdd&#39;s overlay nor Lima&#39;s cloud-init changes these. A refused read logs at V(1), and the mirror lacks ports until the container&#39;s next event.</p>
+    <p>Unproven: whether the guest&#39;s sshd refuses the extra reads needs a running VM with more than ten nerdctl containers.</p>
+      <details class="fold">
+        <summary>Reproducer</summary>
+      <pre><code class="language-go">// Save as rdd/pkg/controllers/app/engine/controllers/zz_review_burst_test.go
+// Run: cd rdd &amp;&amp; go test -race -run TestReviewFullSyncReadConcurrency ./pkg/controllers/app/engine/controllers/
+package controllers
+
+import (
+	&quot;fmt&quot;
+	&quot;sync/atomic&quot;
+	&quot;testing&quot;
+	&quot;time&quot;
+
+	&quot;github.com/containerd/containerd/v2/core/containers&quot;
+	&quot;gotest.tools/v3/assert&quot;
+)
+
+func TestReviewFullSyncReadConcurrency(t *testing.T) {
+	var inFlight, peak atomic.Int32
+	release := make(chan struct{})
+	w, _ := newPortsWatcher(t, func(string) ([]byte, error) {
+		n := inFlight.Add(1)
+		for p := peak.Load(); n &gt; p &amp;&amp; !peak.CompareAndSwap(p, n); p = peak.Load() {
+		}
+		&lt;-release
+		inFlight.Add(-1)
+		return []byte(`{}`), nil
+	})
+	const n = 30
+	for i := range n {
+		id := fmt.Sprintf(&quot;c%d&quot;, i)
+		info := containers.Container{ID: id, Labels: map[string]string{&quot;nerdctl/state-dir&quot;: &quot;/s/&quot; + id}}
+		_, err := w.containerdPorts(&quot;default-&quot;+id, &quot;default&quot;, info)
+		assert.NilError(t, err)
+	}
+	time.Sleep(200 * time.Millisecond)
+	close(release)
+	t.Logf(&quot;peak concurrent guest reads for %d containers: %d&quot;, n, peak.Load())
+	assert.Assert(t, peak.Load() &lt;= 4, &quot;peak concurrent guest reads: %d&quot;, peak.Load())
+}</code></pre>
+      <pre><code class="language-text">$ cd rdd &amp;&amp; go test -race -run TestReviewFullSyncReadConcurrency -v ./pkg/controllers/app/engine/controllers/
+=== RUN   TestReviewFullSyncReadConcurrency
+    zz_review_burst_test.go:35: peak concurrent guest reads for 30 containers: 30
+    zz_review_burst_test.go:36: assertion failed: peak.Load() is greater than 4: peak concurrent guest reads: 30
+--- FAIL: TestReviewFullSyncReadConcurrency (0.20s)
+FAIL
+FAIL	github.com/rancher-sandbox/rancher-desktop-daemon/pkg/controllers/app/engine/controllers	0.973s
+FAIL
+
+$ git apply patch.diff &amp;&amp; cd rdd &amp;&amp; go test -race -run TestReviewFullSyncReadConcurrency -v ./pkg/controllers/app/engine/controllers/
+=== RUN   TestReviewFullSyncReadConcurrency
+    zz_review_burst_test.go:35: peak concurrent guest reads for 30 containers: 4
+--- PASS: TestReviewFullSyncReadConcurrency (0.20s)
+PASS
+ok  	github.com/rancher-sandbox/rancher-desktop-daemon/pkg/controllers/app/engine/controllers	1.855s</code></pre>
+      </details>
+    <p>Fix: bound the reads; I1&#39;s patch allows four.</p>
+    <p>No patch: I1&#39;s patch includes the bound (<code>guestReadLimit</code>) and its subtest, &quot;at most guestReadLimit reads run at once&quot;.</p>
+    </div>
+    <hr>
+    <h2 id="suggestions" class="section-suggestion">Suggestions <a href="#suggestions" class="pilcrow">&#182;</a></h2>
+
+    <div class="card card-suggestion" data-file="rdd/pkg/controllers/app/engine/controllers/sync_containers_containerd.go">
+      <div class="finding-title" id="S1">
+        <span class="finding-num">S1.</span> A full sync after a reconnect applies every nerdctl mirror without ports until its read returns <span class="pill pill-claude">Claude Opus 5.5</span><a href="#S1" class="pilcrow">&#182;</a>
+      </div>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/5fc642c533211ae228ff44f809c2435f5f2933b4/rdd/pkg/controllers/app/engine/controllers/sync_containers_containerd.go#L378-L395">rdd/pkg/controllers/app/engine/controllers/sync_containers_containerd.go</a></div>
+      <pre data-start="378" data-line="383-390"><code class="language-go">		return nil, nil
+	}
+
+	w.portsMu.Lock()
+	defer w.portsMu.Unlock()
+	if mappings, ok := w.portsCache[mirrorName]; ok {
+		return portConfigurations(mappings), nil
+	}
+	if !w.portsPending[mirrorName] {
+		w.portsPending[mirrorName] = true
+		go w.loadPorts(mirrorName, ns, info.ID, stateDir)
+	}
+	return nil, nil
+}
+
+// loadPorts reads network-config.json, caches the mappings and applies the
+// container again. A failed read is logged and not cached, so the next event
+// for the container tries again.</code></pre>
+    <p>A new watcher&#39;s cache is empty, so <code>fullSync</code> applies each nerdctl container without ports, and the status apply removes the mirror&#39;s ports. They come back one read later, or not at all if the read fails (I2). <a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/5fc642c533211ae228ff44f809c2435f5f2933b4/rdd/pkg/controllers/app/engine/controllers/watch_reconciler.go#L40-L45"><code>watch_reconciler.go:40-45</code></a> promises that after a reconnect &quot;downstream clients see no churn&quot;. Round 2&#39;s synchronous read never cleared them.</p>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/5fc642c533211ae228ff44f809c2435f5f2933b4/rdd/pkg/controllers/app/engine/controllers/watch_reconciler.go#L35-L50">rdd/pkg/controllers/app/engine/controllers/watch_reconciler.go</a></div>
+      <pre data-start="35" data-line="40-45"><code class="language-go">	engineName := app.Spec.ContainerEngine.Name
+	engineIsDocker := engineName == engineMoby
+
+	// Treat a dead watcher as a transient disconnect and fall through.
+	// The watcher&#39;s run goroutine closes the engine client in its own
+	// deferred cleanup, so Reconcile only needs to forget the
+	// reference. If wantWatcher is still true below, a fresh watcher&#39;s
+	// fullSync reconciles drift in place — existing mirror resources
+	// keep their identity, so downstream clients see no churn. The
+	// !wantWatcher branch below handles an actual stop by sweeping the
+	// mirrors.
+	var watcherDied bool
+	var previousEngine string
+	r.engineMu.Lock()
+	watcherRunning := r.engine != nil
+	switch {</code></pre>
+    <p>Fix: while the read is pending, report the ports already on the mirror, the way <code>startedAt</code> reuses the mirror&#39;s start time. nerdctl writes the file once, so the old list is still correct.</p>
+    </div>
+    <div class="card card-suggestion" data-file="rdd/pkg/controllers/app/engine/controllers/sync_containers_containerd.go">
+      <div class="finding-title" id="S2">
+        <span class="finding-num">S2.</span> A read that finishes after the delete event caches the deleted container <span class="pill pill-gemini">Gemini 3.5 Flash</span> <span class="pill pill-codex">Codex GPT 6 Astra</span> <span class="pill pill-claude">Claude Opus 5.5</span><a href="#S2" class="pilcrow">&#182;</a>
+      </div>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/5fc642c533211ae228ff44f809c2435f5f2933b4/rdd/pkg/controllers/app/engine/controllers/sync_containers_containerd.go#L395-L409">rdd/pkg/controllers/app/engine/controllers/sync_containers_containerd.go</a></div>
+      <pre data-start="395" data-line="400-404"><code class="language-go">// for the container tries again.
+func (w *containerdWatcher) loadPorts(mirrorName, ns, id, stateDir string) {
+	log := logf.FromContext(w.ctx).WithName(&quot;containerd-watcher&quot;)
+	mappings, err := w.readNetworkConfig(path.Join(stateDir, &quot;network-config.json&quot;))
+
+	w.portsMu.Lock()
+	delete(w.portsPending, mirrorName)
+	if err == nil {
+		w.portsCache[mirrorName] = mappings
+	}
+	w.portsMu.Unlock()
+
+	if err != nil {
+		if w.ctx.Err() == nil {
+			log.V(1).Info(&quot;Could not read the port mappings&quot;, &quot;id&quot;, id, &quot;error&quot;, err)</code></pre>
+    <p><code>forgetContainer</code> (line 294) clears the cache entry but leaves <code>portsPending</code> alone. So a read still in flight when <code>ContainerDelete</code> arrives stores its result afterwards. The entry then stays until the watcher restarts, because a deleted container doesn&#39;t get another event. That contradicts the comment on <code>forgetContainer</code>, which says the maps don&#39;t grow with every container that has ever run.</p>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/5fc642c533211ae228ff44f809c2435f5f2933b4/rdd/pkg/controllers/app/engine/controllers/sync_containers_containerd.go#L289-L299">rdd/pkg/controllers/app/engine/controllers/sync_containers_containerd.go</a></div>
+      <pre data-start="289" data-line="294"><code class="language-go">	w.starts[mirrorName] = metav1.NewTime(at)
+}
+
+// forgetContainer drops a remembered start time and cached port mappings, so
+// the maps do not grow with every container that has ever run.
+func (w *containerdWatcher) forgetContainer(mirrorName string) {
+	w.startsMu.Lock()
+	defer w.startsMu.Unlock()
+	delete(w.starts, mirrorName)
+
+	w.portsMu.Lock()</code></pre>
+    <p>Fix: I1&#39;s patch has <code>forgetContainer</code> drop the pending marker and <code>loadPorts</code> store only while the marker is still set, with a subtest that fails if either half is missing.</p>
+    </div>
+    <div class="card card-suggestion" data-file="rdd/pkg/controllers/app/engine/controllers/containerd_watcher.go">
+      <div class="finding-title" id="S3">
+        <span class="finding-num">S3.</span> <code>run</code> leaves the watcher&#39;s context live when it exits on its own <span class="pill pill-codex">Codex GPT 6 Astra</span> <span class="pill pill-claude">Claude Opus 5.5</span><a href="#S3" class="pilcrow">&#182;</a>
+      </div>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/5fc642c533211ae228ff44f809c2435f5f2933b4/rdd/pkg/controllers/app/engine/controllers/containerd_watcher.go#L165-L177">rdd/pkg/controllers/app/engine/controllers/containerd_watcher.go</a></div>
+      <pre data-start="165" data-line="170-172"><code class="language-go">	// The order matters: if w.enqueue ran before w.done closed,
+	// the reconciler could wake, see alive()==true on the about-to-exit
+	// goroutine, and skip the restart. Closing cli between done and
+	// enqueue means the reconciler observes the dead watcher only
+	// after its client has been released.
+	defer w.enqueue()
+	defer w.cli.Close()
+	defer close(w.done)
+	// Keep a bad event shape from crashing the whole app-controller.
+	defer func() {
+		if r := recover(); r != nil {
+			log.Error(nil, &quot;panic in containerd watcher goroutine&quot;,
+				&quot;recovered&quot;, r, &quot;stack&quot;, string(debug.Stack()))</code></pre>
+    <p>When the event stream closes or fails, <code>run</code> returns without cancelling <code>w.ctx</code>, and <a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/5fc642c533211ae228ff44f809c2435f5f2933b4/rdd/pkg/controllers/app/engine/controllers/watch_reconciler.go#L61-L64"><code>watch_reconciler.go:61-64</code></a> drops the dead watcher without calling <code>stop</code>. A pending <code>loadPorts</code> keeps going. At this head, its resync then calls the closed client and logs an Error. If the resync has already finished its containerd reads, it applies a mirror for a watcher that is gone. With I1&#39;s patch the resync gives up once <code>done</code> closes, but the read still runs to the end.</p>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/5fc642c533211ae228ff44f809c2435f5f2933b4/rdd/pkg/controllers/app/engine/controllers/watch_reconciler.go#L56-L69">rdd/pkg/controllers/app/engine/controllers/watch_reconciler.go</a></div>
+      <pre data-start="56" data-line="61-64"><code class="language-go">		// asks about the engine, not the watcher, because the template
+		// change that selects a new backend also restarts the VM.
+		// Testing liveness first would let the watcher&#39;s death hide the
+		// switch, and the sweep below would never run.
+		previousEngine = r.watcherEngine
+	case watcherRunning &amp;&amp; !r.engine.alive():
+		r.engine = nil
+		watcherRunning = false
+		watcherDied = true
+	}
+	r.engineMu.Unlock()
+	if watcherDied {
+		log.Info(&quot;Engine watcher died, will attempt to reconnect&quot;)
+	}</code></pre>
+    <p>Fix: add <code>defer w.cancel()</code> to <code>run</code>.</p>
+    </div>
+    <div class="card card-suggestion" data-file="rdd/pkg/controllers/app/engine/controllers/sync_containers_containerd_test.go">
+      <div class="finding-title" id="S4">
+        <span class="finding-num">S4.</span> A failed assertion inside the read fake hangs the test <span class="pill pill-claude">Claude Opus 5.5</span><a href="#S4" class="pilcrow">&#182;</a>
+      </div>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/5fc642c533211ae228ff44f809c2435f5f2933b4/rdd/pkg/controllers/app/engine/controllers/sync_containers_containerd_test.go#L135-L150">rdd/pkg/controllers/app/engine/controllers/sync_containers_containerd_test.go</a></div>
+      <pre data-start="135" data-line="140-145"><code class="language-go">	}}
+
+	t.Run(&quot;reads the file in the background, then serves it from the cache&quot;, func(t *testing.T) {
+		reads := 0
+		release := make(chan struct{})
+		w, synced := newPortsWatcher(t, func(path string) ([]byte, error) {
+			reads++
+			assert.Equal(t, path, &quot;/var/lib/nerdctl/x/containers/default/test/network-config.json&quot;)
+			&lt;-release
+			return []byte(config), nil
+		})
+
+		// The first call must not wait for the read.
+		got, err := w.containerdPorts(&quot;default-test&quot;, &quot;default&quot;, info)
+		assert.NilError(t, err)
+		assert.Equal(t, len(got), 0)</code></pre>
+    <p>The fake runs on the <code>loadPorts</code> goroutine. So <code>assert.Equal</code>&#39;s <code>FailNow</code> ends that goroutine, and the test blocks on <code>&lt;-synced</code>. With the read path in <code>loadPorts</code> changed to <code>network-config.jsonX</code>, the test ran into a 45 s <code>-timeout</code> without printing the path it saw; at the default timeout it would wait ten minutes.</p>
+    <p>Fix: record the path in the fake and assert it after <code>&lt;-synced</code>, or use <code>assert.Check</code>.</p>
+    </div>
+    <div class="card card-suggestion" data-file="rdd/bats/tests/32-app-controllers/engine-containerd.bats">
+      <div class="finding-title" id="S5">
+        <span class="finding-num">S5.</span> &quot;container mirror reports published ports&quot; reads the ports once, though they now arrive with the resync <span class="pill pill-claude">Claude Opus 5.5</span><a href="#S5" class="pilcrow">&#182;</a>
+      </div>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/5fc642c533211ae228ff44f809c2435f5f2933b4/rdd/bats/tests/32-app-controllers/engine-containerd.bats#L191-L204">rdd/bats/tests/32-app-controllers/engine-containerd.bats</a></div>
+      <pre data-start="191" data-line="196-199"><code class="language-bash">
+@test &quot;container mirror reports published ports&quot; {
+    run_e -0 nerdctl inspect --format &#39;{{.Id}}&#39; mirror-detail
+    cid=${output}
+
+    # containerd knows of no published ports; the mapping is nerdctl&#39;s.
+    run -0 rdd ctl get container &quot;${cid}&quot; --namespace=&quot;${RDD_NAMESPACE}&quot; \
+        -o jsonpath=&#39;{.status.ports[0].name} {.status.ports[0].bindings[0].hostPort}&#39;
+    assert_output &quot;80/tcp 18080&quot;
+}
+
+@test &quot;container mirror reports a start time&quot; {
+    run_e -0 nerdctl inspect --format &#39;{{.Id}}&#39; mirror-detail
+    cid=${output}</code></pre>
+    <p>The test before it waits for <code>running</code>, and the ports arrive with the background resync, which can come later. It passed in all three <code>bats-app</code> jobs, but it doesn&#39;t wait for the ports.</p>
+    <p>Fix: wait first, with <code>rdd ctl wait --for=jsonpath=&#39;{.status.ports[0].name}&#39;=80/tcp</code> and a timeout.</p>
+    </div>
+    <div class="card card-suggestion" data-file="rdd/pkg/controllers/app/engine/controllers/sync_containers_containerd_test.go">
+      <div class="finding-title" id="S6">
+        <span class="finding-num">S6.</span> &quot;a missing file is cached as no ports&quot; never looks at the cache <span class="pill pill-codex">Codex GPT 6 Astra</span> <span class="pill pill-claude">Claude Opus 5.5</span><a href="#S6" class="pilcrow">&#182;</a>
+      </div>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/5fc642c533211ae228ff44f809c2435f5f2933b4/rdd/pkg/controllers/app/engine/controllers/sync_containers_containerd_test.go#L188-L203">rdd/pkg/controllers/app/engine/controllers/sync_containers_containerd_test.go</a></div>
+      <pre data-start="188" data-line="193-198"><code class="language-go">		assert.NilError(t, err)
+		assert.Equal(t, len(got), 0)
+		assert.Equal(t, len(w.portsPending), 0)
+	})
+
+	t.Run(&quot;a missing file is cached as no ports&quot;, func(t *testing.T) {
+		w, _ := newPortsWatcher(t, func(string) ([]byte, error) { return nil, nil })
+		mappings, err := w.readNetworkConfig(&quot;x&quot;)
+		assert.NilError(t, err)
+		assert.Equal(t, len(mappings), 0)
+	})
+
+	t.Run(&quot;a read failure is not cached&quot;, func(t *testing.T) {
+		w, _ := newPortsWatcher(t, func(string) ([]byte, error) { return nil, errors.New(&quot;boom&quot;) })
+		_, err := w.readNetworkConfig(&quot;x&quot;)
+		assert.ErrorContains(t, err, &quot;boom&quot;)</code></pre>
+    <p>The subtest calls only <code>readNetworkConfig</code>, so it can&#39;t tell whether <code>loadPorts</code> caches an empty result and skips the resync. Deleting the <code>len(mappings) == 0</code> return in <code>loadPorts</code> leaves the package&#39;s tests green.</p>
+    <p>Fix: run the case through <code>loadPorts</code> and assert an empty cache entry and no resync, or rename the subtest.</p>
+    </div>
+    <div class="card card-suggestion" data-file="rdd/pkg/controllers/app/engine/controllers/sync_containers_containerd.go">
+      <div class="finding-title" id="S7">
+        <span class="finding-num">S7.</span> <code>LIMA_HOME</code> is still set from the engine package, and <code>limaVMName</code> is still a second copy <span class="pill pill-gemini">Gemini 3.5 Flash</span> <span class="pill pill-claude">Claude Opus 5.5</span> <span class="pill pill-codex">Codex GPT 6 Astra</span> <span class="title-note">(round 2 S3 partly addressed)</span><a href="#S7" class="pilcrow">&#182;</a>
+      </div>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/5fc642c533211ae228ff44f809c2435f5f2933b4/rdd/pkg/controllers/app/engine/controllers/sync_containers_containerd.go#L349-L365">rdd/pkg/controllers/app/engine/controllers/sync_containers_containerd.go</a></div>
+      <pre data-start="349" data-line="354-360"><code class="language-go">
+// readGuestFile reads a file from the guest as root, since nerdctl&#39;s state
+// directories are not readable by the Lima user. A missing file reads as
+// empty. The Lima library needs LIMA_HOME, which the app controller does not
+// otherwise use.
+func readGuestFile(ctx context.Context, path string) ([]byte, error) {
+	limaHomeOnce.Do(func() {
+		limaHomeErr = os.Setenv(&quot;LIMA_HOME&quot;, instance.LimaHome())
+	})
+	if limaHomeErr != nil {
+		return nil, fmt.Errorf(&quot;failed to set LIMA_HOME: %w&quot;, limaHomeErr)
+	}
+	stdout, _, err := guestexec.Run(ctx, limaVMName,
+		&quot;sudo&quot;, &quot;-n&quot;, &quot;sh&quot;, &quot;-c&quot;, `if [ -e &quot;$1&quot; ]; then cat &quot;$1&quot;; fi`, &quot;sh&quot;, path)
+	return stdout, err
+}
+</code></pre>
+    <p><code>sync.Once</code> now sets the variable once per process, which settles half of round 2&#39;s S3. <a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/882" class="gh-ref" data-title="Read containerd container ports from nerdctl&#39;s network-config.json" data-state="open" data-type="issue">#882</a> asked to set it in the standalone <code>containers-controller</code> binary and to give the watcher the instance name. <code>limaVMName = &quot;rd&quot;</code> (line 343) still copies <a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/5fc642c533211ae228ff44f809c2435f5f2933b4/rdd/pkg/controllers/app/app/controllers/app_controller.go#L52"><code>app_controller.go:52</code></a>.</p>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/5fc642c533211ae228ff44f809c2435f5f2933b4/rdd/pkg/controllers/app/app/controllers/app_controller.go#L47-L57">rdd/pkg/controllers/app/app/controllers/app_controller.go</a></div>
+      <pre data-start="47" data-line="52"><code class="language-go">	GetEnabledControllers(ctx context.Context) ([]string, error)
+}
+
+const (
+	appName                        = &quot;app&quot;
+	limaVMName, inputConfigMapName = &quot;rd&quot;, &quot;rd&quot;
+
+	// requeueAfterDeletion is how long to wait between checks while the LimaVM
+	// controller is running its teardown (stopping the VM, removing disk files).
+	requeueAfterDeletion = 2 * time.Second
+)</code></pre>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/5fc642c533211ae228ff44f809c2435f5f2933b4/rdd/pkg/controllers/app/engine/controllers/sync_containers_containerd.go#L338-L348">rdd/pkg/controllers/app/engine/controllers/sync_containers_containerd.go</a></div>
+      <pre data-start="338" data-line="343"><code class="language-go">	Protocol      string
+	HostIP        string
+}
+
+// limaVMName is the Lima instance that runs containerd.
+const limaVMName = &quot;rd&quot;
+
+var (
+	limaHomeOnce sync.Once
+	limaHomeErr  error
+)</code></pre>
+    <p>Fix: set <code>LIMA_HOME</code> when <code>containers-controller</code> starts, and pass the instance name to <code>newContainerdWatcher</code> or share one constant.</p>
+    </div>
+    <div class="card card-suggestion" data-file="rdd/pkg/nerdctlstub/generate/go.mod">
+      <div class="finding-title" id="S8">
+        <span class="finding-num">S8.</span> The tigron pin&#39;s comment is still gone, and the bump procedure still points to it <span class="pill pill-claude">Claude Opus 5.5</span> <span class="pill pill-codex">Codex GPT 6 Astra</span> <span class="pill pill-gemini">Gemini 3.5 Flash</span> <span class="title-note">(round 2 S6 unaddressed)</span><a href="#S8" class="pilcrow">&#182;</a>
+      </div>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/5fc642c533211ae228ff44f809c2435f5f2933b4/rdd/pkg/nerdctlstub/generate/go.mod#L140-L145">rdd/pkg/nerdctlstub/generate/go.mod</a></div>
+      <pre data-start="140" data-line="145"><code class="language-go">	sigs.k8s.io/knftables v0.0.18 // indirect
+	tags.cncf.io/container-device-interface v1.1.1 // indirect
+	tags.cncf.io/container-device-interface/specs-go v1.1.1 // indirect
+)
+
+replace github.com/containerd/nerdctl/mod/tigron v0.0.0 =&gt; github.com/containerd/nerdctl/mod/tigron v0.0.0-20261204050212-8ba1a2016ddf</code></pre>
+    <p>The bump dropped the three-line comment above this <code>replace</code>, and <a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/5fc642c533211ae228ff44f809c2435f5f2933b4/rdd/docs/design/nerdctl.md#L145-L146"><code>rdd/docs/design/nerdctl.md:145-146</code></a> still sends the reader to &quot;the <code>tigron</code> pin that its comment describes&quot;.</p>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/5fc642c533211ae228ff44f809c2435f5f2933b4/rdd/docs/design/nerdctl.md#L140-L146">rdd/docs/design/nerdctl.md</a></div>
+      <pre data-start="140" data-line="145-146"><code class="language-markdown">  appear in the overlay or in an acknowledged list of flags that the stub
+  leaves alone; a new suspect fails generation with a message naming it.
+
+A nerdctl bump therefore takes four steps. Let rddepman move the
+nerdctl entry in `dependencies.yaml`; nothing caps the version.
+Move `generate/go.mod` to the same version, along with the `tigron` pin that
+its comment describes. Rerun the generator, and classify whatever it names.</code></pre>
+    <p>Fix: restore the comment from the merge-base.</p>
+    </div>
+    <div class="card card-suggestion" data-file="scripts/dependencies/flannel-cni.ts">
+      <div class="finding-title" id="S9">
+        <span class="finding-num">S9.</span> The flannel class comment still says the tarball names carry only major.minor <span class="pill pill-claude">Claude Opus 5.5</span> <span class="pill pill-gemini">Gemini 3.5 Flash</span> <span class="title-note">(round 2 S7 unaddressed)</span><a href="#S9" class="pilcrow">&#182;</a>
+      </div>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/5fc642c533211ae228ff44f809c2435f5f2933b4/scripts/dependencies/flannel-cni.ts#L10-L24">scripts/dependencies/flannel-cni.ts</a></div>
+      <pre data-start="10" data-line="15-19"><code class="language-ts">} from &#39;@/scripts/lib/dependencies&#39;;
+import { getResource } from &#39;@/scripts/lib/download&#39;;
+
+const ARCHES: readonly GoArch[] = [&#39;amd64&#39;, &#39;arm64&#39;];
+
+/**
+ * The flannel CNI plugin, which nerdctl-full does not include.  The distro
+ * overlay installs it next to the other plugins.  Releases are tagged like
+ * `v1.10.0-flannel1`, while the tarball names carry only major.minor.
+ */
+export class FlannelCNI extends GlobalDependency(GitHubDependency) {
+  readonly name = &#39;flannel-cni&#39;;
+  readonly githubOwner = &#39;flannel-io&#39;;
+  readonly githubRepo = &#39;cni-plugin&#39;;
+  readonly manifestPath = GUEST_DEP_VERSIONS_PATH;</code></pre>
+    <p>Only v1.10.0&#39;s tarball names do. Earlier releases name the full version or the whole tag, and the lookup no longer depends on the name.</p>
+    <p>Fix: say that the tarball names vary between releases.</p>
+    </div>
+    <div class="card card-suggestion" data-file="rdd/pkg/nerdctlstub/overlay.go">
+      <div class="finding-title" id="S10">
+        <span class="finding-num">S10.</span> The root <code>--log-file</code> flag is still classified as a guest path <span class="pill pill-claude">Claude Opus 5.5</span> <span class="pill pill-gemini">Gemini 3.5 Flash</span> <span class="title-note">(round 2 S8 unaddressed)</span><a href="#S10" class="pilcrow">&#182;</a>
+      </div>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/5fc642c533211ae228ff44f809c2435f5f2933b4/rdd/pkg/nerdctlstub/overlay.go#L143-L160">rdd/pkg/nerdctlstub/overlay.go</a></div>
+      <pre data-start="143" data-line="148-155"><code class="language-go">
+// notPathFlags records flags that the stub leaves alone on purpose. Some,
+// such as `--recipient` with a key file, can hold a host path that reaches
+// the guest unchanged.
+var notPathFlags = map[string][]string{
+	&quot;&quot;: {
+		&quot;--cdi-spec-dirs&quot;,   // guest-side
+		&quot;--cni-netconfpath&quot;, // guest-side
+		&quot;--cni-path&quot;,        // guest-side
+		&quot;--data-root&quot;,       // guest-side
+		&quot;--hosts-dir&quot;,       // guest-side
+		&quot;--log-file&quot;,        // guest-side
+	},
+	&quot;builder debug&quot;: {
+		&quot;--image&quot;, // image name
+	},
+	&quot;compose&quot;: {
+		&quot;--ipfs-address&quot;, // multiaddr</code></pre>
+    <p>nerdctl 2.4.3&#39;s <code>--log-file</code> appends nerdctl&#39;s own log to a file for the user to read afterwards. On Windows, <code>rdd nerdctl --log-file C:\tmp\n.log</code> passes the Windows path to the guest unchanged.</p>
+    <p>Fix: classify it as an output path, or say in its comment why it stays guest-side.</p>
+    </div>
+    <div class="card card-suggestion" data-file="rdd/pkg/guestexec/guestexec.go">
+      <div class="finding-title" id="S11">
+        <span class="finding-num">S11.</span> <code>guestexec.Run</code> still indexes <code>argv[0]</code> without checking for an empty call <span class="pill pill-claude">Claude Opus 5.5</span> <span class="pill pill-codex">Codex GPT 6 Astra</span> <span class="pill pill-gemini">Gemini 3.5 Flash</span> <span class="title-note">(round 2 S9 unaddressed)</span><a href="#S11" class="pilcrow">&#182;</a>
+      </div>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/5fc642c533211ae228ff44f809c2435f5f2933b4/rdd/pkg/guestexec/guestexec.go#L131-L140">rdd/pkg/guestexec/guestexec.go</a></div>
+      <pre data-start="131" data-line="136-138"><code class="language-go">	if err != nil {
+		return nil, nil, err
+	}
+	var outBuf, errBuf bytes.Buffer
+	cmd.Stdout, cmd.Stderr = &amp;outBuf, &amp;errBuf
+	if err := cmd.Run(); err != nil {
+		return outBuf.Bytes(), errBuf.Bytes(), fmt.Errorf(&quot;%s failed: %w: %s&quot;, argv[0], err, bytes.TrimSpace(errBuf.Bytes()))
+	}
+	return outBuf.Bytes(), errBuf.Bytes(), nil
+}</code></pre>
+    <p><code>Run</code> is exported, and a call without arguments panics here when ssh fails. The only caller passes <code>sudo -n sh -c ...</code>, so the panic needs a new caller.</p>
+    <p>Fix: return an error for an empty <code>argv</code> at the top of <code>Run</code>.</p>
+    </div>
+    <hr>
+    <h2 id="design-observations" class="section-design">Design Observations <a href="#design-observations" class="pilcrow">&#182;</a></h2>
+
+    <div class="card card-design">
+    <h3 id="concerns">Concerns <a href="#concerns" class="pilcrow">&#182;</a></h3>
+    <ul>
+      <li>(in-scope) <strong>Mirror writes need one owner.</strong> The ssh read is the only slow step, so only the read needs to leave the event loop. I1&#39;s patch keeps the read off the loop and posts the apply back to <code>run</code>, so mirror writes happen one at a time again. <span class="pill pill-codex">Codex GPT 6 Astra</span> <span class="pill pill-claude">Claude Opus 5.5</span></li>
+      <li>(in-scope) <strong>Ports of a stopped container.</strong> <a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/882" class="gh-ref" data-title="Read containerd container ports from nerdctl&#39;s network-config.json" data-state="open" data-type="issue">#882</a> leaves open whether a stopped container should report ports, and no maintainer has ruled. The file holds the configured ports whether the task runs or not, while moby clears them when a container exits. <span class="pill pill-claude">Claude Opus 5.5</span> <span class="pill pill-codex">Codex GPT 6 Astra</span> <span class="pill pill-gemini">Gemini 3.5 Flash</span></li>
+      <li>(future) <em></em>Draft PR <a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/1308" class="gh-ref" data-title="RDD: Run docker on top of containerd" data-state="open" data-type="pr">#1308</a> writes its own <code>containerd.service</code>.<em></em> It is still an open draft, last updated 2026-11-20, so whichever of the two merges second has to reconcile the units. (raised in round 2 by Claude Opus 5.5 and Gemini 3.5 Flash)</li>
+    </ul>
+    <h3 id="strengths">Strengths <a href="#strengths" class="pilcrow">&#182;</a></h3>
+    <ul>
+      <li>The background read fixes round 2&#39;s I1. On Windows the first mirror apply now comes a median 20 ms after &quot;Container created&quot;, down from 0.9 s, and both stop-action tests pass again. <span class="pill pill-claude">Claude Opus 5.5</span> <span class="pill pill-codex">Codex GPT 6 Astra</span> <span class="pill pill-gemini">Gemini 3.5 Flash</span></li>
+      <li>The new test fetches a page through a published port from the host, and the compose test now waits for the second member. <span class="pill pill-codex">Codex GPT 6 Astra</span> <span class="pill pill-claude">Claude Opus 5.5</span></li>
+      <li>As round 2 found, nerdctl 2.4.3 writes <code>network-config.json</code> once, before <code>client.NewContainer</code> (<code>pkg/cmd/container/create.go:476</code>), so a cached list doesn&#39;t go stale. <span class="pill pill-claude">Claude Opus 5.5</span> <span class="pill pill-gemini">Gemini 3.5 Flash</span></li>
+    </ul>
+    </div>
+    <hr>
+    <h2 id="testing-assessment">Testing Assessment <a href="#testing-assessment" class="pilcrow">&#182;</a></h2>
+
+    <div class="card card-neutral">
+    <p>CI at <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/5fc642c53"><code>5fc642c53</code></a> passes, including all 15 BATS jobs. &quot;container mirror reports published ports&quot;, the new host-port test and both stop-action tests pass in all three <code>bats-app</code> jobs.</p>
+    <p>Runs during consolidation, offline against a staged module cache:</p>
+    <ul>
+      <li><code>go test -race</code> passes for <code>pkg/controllers/app/engine/controllers</code>, <code>pkg/guestexec</code> and <code>pkg/nerdctlstub</code> at the head.</li>
+      <li>Deleting the <code>portsPending</code> check, the <code>TrimSpace</code> check or the cache store fails the package&#39;s tests. Deleting the <code>len(mappings) == 0</code> return or the <code>ctx.Err()</code> guard on the read-failure log leaves them green.</li>
+      <li>The I1 probe fails both cases in three of three runs at the head and passes three of three with the patch. Codex&#39;s overwrite probe fails as it reported.</li>
+      <li>The I2 probe counts 30 concurrent reads for 30 containers at the head and 4 with the patch.</li>
+      <li>The patch&#39;s new tests don&#39;t compile against the reviewed code, which lacks <code>initPorts</code> and <code>guestReadLimit</code>. They fail against four partial fixes (resync wired straight to <code>syncContainer</code>; <code>loadPorts</code> ignoring the pending marker; <code>forgetContainer</code> keeping it; reads unbounded) and pass with the whole patch, alone and in the package run.</li>
+    </ul>
+    <p>Required: the patch&#39;s <code>TestContainerdPortResyncOrder</code> and its two new subtests. Optional: S4, S5 and S6.</p>
+    </div>
+    <hr>
+    <h2 id="documentation-assessment">Documentation Assessment <a href="#documentation-assessment" class="pilcrow">&#182;</a></h2>
+
+    <div class="card card-neutral">
+    <ul>
+      <li><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/5fc642c533211ae228ff44f809c2435f5f2933b4/.github/dependabot.yml#L165"><code>.github/dependabot.yml:165</code></a> still says CNI plugins 1.10 &quot;also&quot; pulls in runtime-spec 1.3. That &quot;also&quot; referred to the containerd/v2 rule above it, and the PR dropped that rule.</li>
+      <li><code>rdd/docs/design/nerdctl.md</code> doesn&#39;t say that a nerdctl bump now moves the guest&#39;s containerd, runc and CNI plugins too.</li>
+      <li>In <code>rdd/cmd/download-guest-deps/README.md</code> the PR leaves line 5 short and line 111 at 96 columns.</li>
+      <li>The amend&#39;s own comments match its code, except the promise on <code>forgetContainer</code> that the maps don&#39;t grow (S2). The background read also breaks an older promise in <code>watch_reconciler.go</code>, that after a reconnect &quot;downstream clients see no churn&quot; (S1).</li>
+    </ul>
+    </div>
+    <hr>
+    <h2 id="commit-structure">Commit Structure <a href="#commit-structure" class="pilcrow">&#182;</a></h2>
+
+    <div class="card card-neutral">
+    <p>The message of <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/5fc642c53"><code>5fc642c53</code></a> is word for word the one round 2 reviewed. It doesn&#39;t say that the read now runs in the background and is followed by a second apply, and it names only the compose test, not the new host-port test. The message of <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/647a4e044"><code>647a4e044</code></a> still lists its original five items and leaves out the regenerated nerdctl stub table, which changes path translation on Windows. The PR body describes only <a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/883" class="gh-ref" data-title="Supply containerd, runc and the CNI plugins from nerdctl-full" data-state="open" data-type="issue">#883</a>&#39;s work.</p>
+    </div>
+    <hr>
+    <h2 id="acknowledged-limitations">Acknowledged Limitations <a href="#acknowledged-limitations" class="pilcrow">&#182;</a></h2>
+
+    <div class="card card-neutral">
+    <ul>
+      <li>Raised in rounds 1 and 2 and still open: the load test can pass on the mirror that <code>nerdctl tag</code> created (<a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/5fc642c533211ae228ff44f809c2435f5f2933b4/rdd/bats/tests/32-app-controllers/engine-containerd.bats#L543-L552"><code>engine-containerd.bats:543-552</code></a>); the overlay test&#39;s title names runc but never checks it (line 522); &quot;nerdctl builds an image&quot; (line 530) repeats the build tests at line 695 except for its <code>RUN</code> step; rddepman never offers a <code>-flannelN</code> respin (<a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/5fc642c533211ae228ff44f809c2435f5f2933b4/scripts/dependencies/flannel-cni.ts#L20"><code>flannel-cni.ts:20</code></a>); and the flannel rule adds a second host <code>tar</code> extraction (<a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/5fc642c533211ae228ff44f809c2435f5f2933b4/rdd/Makefile#L206"><code>rdd/Makefile:206</code></a>).</li>
+      <li>Concurrent <code>os.Setenv</code> is not a data race in Go, because the standard library guards the environment with a lock. Do not re-suggest the <code>LIMA_HOME</code> write as a race; S7 covers where it belongs.</li>
+      <li>A mirror&#39;s name comes from the containerd namespace and the container ID, and nerdctl generates random 64-hex IDs, so a new container can&#39;t take over a deleted one&#39;s mirror name. Do not re-suggest tagging pending reads with the container ID.</li>
+      <li>The guest command runs <code>cat</code> under <code>sudo</code>. Its <code>secure_path</code> (<code>rdd/overlay/root/etc/sudoers.d/10-path-local</code>) doesn&#39;t include an empty entry, so <code>cat</code> can&#39;t resolve to a file in the working directory. Do not re-suggest an absolute <code>/bin/cat</code>.</li>
+      <li>Round 2&#39;s other limitations hold: dockerd&#39;s <code>--add-runtime oci=/usr/sbin/runc</code> only adds a runtime named <code>oci</code>; the flannel checksum regex can&#39;t throw; k3s doesn&#39;t need the <code>bandwidth</code> plugin; <code>config.toml</code> can keep <code>version = 2</code>; and extending the nerdctl <code>tar</code> call follows <a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/883" class="gh-ref" data-title="Supply containerd, runc and the CNI plugins from nerdctl-full" data-state="open" data-type="issue">#883</a>.</li>
+    </ul>
+    </div>
+    <hr>
+    <h2 id="unresolved-feedback">Unresolved Feedback <a href="#unresolved-feedback" class="pilcrow">&#182;</a></h2>
+
+    <div class="card card-neutral">
+    <ul>
+      <li>Nothing new on the PR since round 2&#39;s review link. The amend applies round 2&#39;s I1 to I4 and its S1, S2, S4 and S5, and half of S3.</li>
+    </ul>
+    </div>
+    <hr>
+    <h2 id="agent-performance-retro">Agent Performance Retro <a href="#agent-performance-retro" class="pilcrow">&#182;</a></h2>
+
+    <div class="card card-neutral">
+    <h3 id="claude-opus-5-5"><span class="pill pill-claude">Claude Opus 5.5</span> <a href="#claude-opus-5-5" class="pilcrow">&#182;</a></h3>
+    <p>The most complete review again. It alone found the full-sync fan-out (I2), the port flap on reconnect (S1), the hanging fake (S4, proved through an overlay with a 15 s timeout) and the single read in the BATS test (S5). Its I1 named both the overwrite and the resurrected mirror but marked them Unproven; Codex had already forced both by calling <code>applyContainer</code> directly, and a probe on the real <code>run</code> loop forced both again. Its mutation table matched the consolidation runs. It called README lines 25 and 131 too long, but those are older code examples the PR didn&#39;t touch.</p>
+    <h3 id="codex-gpt-6-astra"><span class="pill pill-codex">Codex GPT 6 Astra</span> <a href="#codex-gpt-6-astra" class="pilcrow">&#182;</a></h3>
+    <p>It forced both halves of I1 with probes against the real <code>applyContainer</code> and the fake client, ran a serialized control beside them, and marked each claim as executed, reasoned or supplied. Its overwrite probe fails here as it reported. It rated the worker-lifetime gap Important on its printed probe, which shows only that the context stays live after <code>run</code> returns, so that finding became S3. It filed the full-sync fan-out only as a future design concern, treated round 2&#39;s <code>--log-file</code> point as settled because the comment says &quot;guest-side&quot;, and said the flannel naming claim was not established, though round 2 had checked the release assets.</p>
+    <h3 id="gemini-3-1-pro"><span class="pill pill-gemini">Gemini 3.1 Pro</span> <a href="#gemini-3-1-pro" class="pilcrow">&#182;</a></h3>
+    <p>Failed this pass. Its session log holds the prompt and one reply with no tool calls, so it answered from the prompt without opening a file, and its review is dropped whole. Its quotes show it. The <code>forgetContainer</code> it cites lacks the <code>portsCache</code> delete at line 301, a line the inlined round delta cut off, and its citations are off by about five lines. The prompt inlined that delta under the force-push rule; the Review Process Notes take that up.</p>
+    <h3 id="gemini-3-5-flash"><span class="pill pill-gemini">Gemini 3.5 Flash</span> <a href="#gemini-3-5-flash" class="pilcrow">&#182;</a></h3>
+    <p>It found the cache leak (S2), as Codex and Claude did, and ran a reproducer for it, but rated a map entry per container deleted mid-read Important. It re-checked every prior finding and limitation with a cited source. Like Codex, it saw the full-sync fan-out only as a design concern. It noticed the resync&#39;s concurrency but traced it only to the cache, missing I1&#39;s overwrite and resurrected mirror, and it marked <code>containerd_watcher.go</code> clean. Its review opens with nine lines of progress notes. Its suggestion to cancel an in-flight read on delete was dropped, since I1&#39;s patch discards that read&#39;s result anyway.</p>
+    <h3 id="summary">Summary <a href="#summary" class="pilcrow">&#182;</a></h3>
+    <table class="retro-table">
+      <thead><tr><th></th><th><span class="pill pill-claude">Claude Opus 5.5</span></th><th><span class="pill pill-codex">Codex GPT 6 Astra</span></th><th><span class="pill pill-gemini">Gemini 3.1 Pro</span></th><th><span class="pill pill-gemini">Gemini 3.5 Flash</span></th></tr></thead>
+      <tbody>
+        <tr><td>Duration</td><td>14m 11s</td><td>17m 36s</td><td>4m 35s</td><td>13m 12s</td></tr>
+        <tr><td>Findings</td><td>2I 11S</td><td>1I 6S</td><td>none</td><td>6S</td></tr>
+        <tr><td>Tool calls</td><td>54 (Bash 49, Read 5)</td><td>38 (shell 32, stdin 6)</td><td>—</td><td>67 (run<em>shell</em>command 25, read<em>file 20, grep</em>search 11)</td></tr>
+        <tr><td>Design observations</td><td>4</td><td>6</td><td>0</td><td>4</td></tr>
+        <tr><td>False positives</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+        <tr><td>Unique insights</td><td>4</td><td>0</td><td>0</td><td>0</td></tr>
+        <tr><td>Files reviewed</td><td>27</td><td>27</td><td>0</td><td>27</td></tr>
+        <tr><td>Coverage misses</td><td>0</td><td>4</td><td>0</td><td>3</td></tr>
+        <tr><td><strong>Totals</strong></td><td><strong>2I 11S</strong></td><td><strong>1I 6S</strong></td><td><strong>none</strong></td><td><strong>6S</strong></td></tr>
+        <tr><td>Downgraded</td><td>0</td><td>1</td><td>0</td><td>1</td></tr>
+        <tr><td>Dropped</td><td>0</td><td>0</td><td>4</td><td>1</td></tr>
+      </tbody>
+    </table>
+    <p>Claude and Codex gave most of the value: Claude found the most, and Codex was the first to prove both halves of I1. Flash found the cache leak, which Codex and Claude also found. Gemini 3.1 Pro failed the pass.</p>
+    <p>Reconciliation: Codex I2 (watcher lifetime) important → S3. Gemini 3.1 Pro: review dropped whole, because it read no files. Gemini 3.5 Flash I1 (cache leak) important → S2; S1 (cancel the read on delete) dropped.</p>
+    </div>
+    <hr>
+    <h2 id="review-process-notes">Review Process Notes <a href="#review-process-notes" class="pilcrow">&#182;</a></h2>
+
+    <div class="card card-neutral">
+    <h3 id="skill-improvements">Skill improvements <a href="#skill-improvements" class="pilcrow">&#182;</a></h3>
+    <ul>
+      <li>When the prompt shows the round&#39;s delta after an amend or force-push, stage that diff as a file in each agent&#39;s worktree and name its path in the prompt, instead of inlining it. An agent handed a few hundred lines of inline diff can answer from the prompt in one turn without opening a file, and then quotes a function without the lines that fall outside the hunk.</li>
+      <li>When a change moves work off an ordered loop into a goroutine that writes back the same state, prove the two orderings that were impossible on the loop, an older write arriving after the new one and a delete arriving between the new writer&#39;s read and its write. Drive the real loop with fakes and hold one call to force each order. A probe that wires the write path in directly bypasses the loop, so it gives the same result with or without a fix that serializes the writes.</li>
+    </ul>
+    <h3 id="repo-context-updates">Repo context updates <a href="#repo-context-updates" class="pilcrow">&#182;</a></h3>
+    <ul>
+      <li>[repo] The containerd watcher&#39;s mirror writes are ordered only because they happen one at a time, in the initial <code>fullSync</code> before <code>run</code> starts and then in <code>run</code>; <code>handleEvent</code>&#39;s idempotence and <code>syncContainer</code>&#39;s comment that &quot;the ContainerDelete event or the next full sync prunes any stale mirror&quot; both depend on it. Flag any code that applies or removes a mirror from another goroutine, including a callback fired by a background read.</li>
+      <li>[repo] Each <code>guestexec</code> call is one ssh session into the guest, and on Windows a new connection. Flag code that starts one per container or per event without a bound, because sshd starts refusing sessions and connections past its defaults of 10 for <code>MaxSessions</code> and <code>MaxStartups</code>, and neither rdd&#39;s overlay nor Lima&#39;s cloud-init raises them.</li>
+    </ul>
+    </div>
+  </main>
+  <script>window.Prism = window.Prism || {}; Prism.manual = true;</script>
+  <script>
+/**
+ * Minified by jsDelivr using Terser v5.39.0.
+ * Original file: /npm/prismjs@1.29.0/prism.js
+ *
+ * Do NOT use SRI with dynamically generated files! More information: https://www.jsdelivr.com/using-sri-with-dynamic-files
+ */
+var _self="undefined"!=typeof window?window:"undefined"!=typeof WorkerGlobalScope&&self instanceof WorkerGlobalScope?self:{},Prism=function(e){var t=/(?:^|\s)lang(?:uage)?-([\w-]+)(?=\s|$)/i,n=0,a={},r={manual:e.Prism&&e.Prism.manual,disableWorkerMessageHandler:e.Prism&&e.Prism.disableWorkerMessageHandler,util:{encode:function e(t){return t instanceof s?new s(t.type,e(t.content),t.alias):Array.isArray(t)?t.map(e):t.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/\u00a0/g," ")},type:function(e){return Object.prototype.toString.call(e).slice(8,-1)},objId:function(e){return e.__id||Object.defineProperty(e,"__id",{value:++n}),e.__id},clone:function e(t,n){var a,s;switch(n=n||{},r.util.type(t)){case"Object":if(s=r.util.objId(t),n[s])return n[s];for(var i in a={},n[s]=a,t)t.hasOwnProperty(i)&&(a[i]=e(t[i],n));return a;case"Array":return s=r.util.objId(t),n[s]?n[s]:(a=[],n[s]=a,t.forEach((function(t,r){a[r]=e(t,n)})),a);default:return t}},getLanguage:function(e){for(;e;){var n=t.exec(e.className);if(n)return n[1].toLowerCase();e=e.parentElement}return"none"},setLanguage:function(e,n){e.className=e.className.replace(RegExp(t,"gi"),""),e.classList.add("language-"+n)},currentScript:function(){if("undefined"==typeof document)return null;if("currentScript"in document)return document.currentScript;try{throw new Error}catch(a){var e=(/at [^(\r\n]*\((.*):[^:]+:[^:]+\)$/i.exec(a.stack)||[])[1];if(e){var t=document.getElementsByTagName("script");for(var n in t)if(t[n].src==e)return t[n]}return null}},isActive:function(e,t,n){for(var a="no-"+t;e;){var r=e.classList;if(r.contains(t))return!0;if(r.contains(a))return!1;e=e.parentElement}return!!n}},languages:{plain:a,plaintext:a,text:a,txt:a,extend:function(e,t){var n=r.util.clone(r.languages[e]);for(var a in t)n[a]=t[a];return n},insertBefore:function(e,t,n,a){var s=(a=a||r.languages)[e],i={};for(var o in s)if(s.hasOwnProperty(o)){if(o==t)for(var l in n)n.hasOwnProperty(l)&&(i[l]=n[l]);n.hasOwnProperty(o)||(i[o]=s[o])}var u=a[e];return a[e]=i,r.languages.DFS(r.languages,(function(t,n){n===u&&t!=e&&(this[t]=i)})),i},DFS:function e(t,n,a,s){s=s||{};var i=r.util.objId;for(var o in t)if(t.hasOwnProperty(o)){n.call(t,o,t[o],a||o);var l=t[o],u=r.util.type(l);"Object"!==u||s[i(l)]?"Array"!==u||s[i(l)]||(s[i(l)]=!0,e(l,n,o,s)):(s[i(l)]=!0,e(l,n,null,s))}}},plugins:{},highlightAll:function(e,t){r.highlightAllUnder(document,e,t)},highlightAllUnder:function(e,t,n){var a={callback:n,container:e,selector:'code[class*="language-"], [class*="language-"] code, code[class*="lang-"], [class*="lang-"] code'};r.hooks.run("before-highlightall",a),a.elements=Array.prototype.slice.apply(a.container.querySelectorAll(a.selector)),r.hooks.run("before-all-elements-highlight",a);for(var s,i=0;s=a.elements[i++];)r.highlightElement(s,!0===t,a.callback)},highlightElement:function(t,n,a){var s=r.util.getLanguage(t),i=r.languages[s];r.util.setLanguage(t,s);var o=t.parentElement;o&&"pre"===o.nodeName.toLowerCase()&&r.util.setLanguage(o,s);var l={element:t,language:s,grammar:i,code:t.textContent};function u(e){l.highlightedCode=e,r.hooks.run("before-insert",l),l.element.innerHTML=l.highlightedCode,r.hooks.run("after-highlight",l),r.hooks.run("complete",l),a&&a.call(l.element)}if(r.hooks.run("before-sanity-check",l),(o=l.element.parentElement)&&"pre"===o.nodeName.toLowerCase()&&!o.hasAttribute("tabindex")&&o.setAttribute("tabindex","0"),!l.code)return r.hooks.run("complete",l),void(a&&a.call(l.element));if(r.hooks.run("before-highlight",l),l.grammar)if(n&&e.Worker){var g=new Worker(r.filename);g.onmessage=function(e){u(e.data)},g.postMessage(JSON.stringify({language:l.language,code:l.code,immediateClose:!0}))}else u(r.highlight(l.code,l.grammar,l.language));else u(r.util.encode(l.code))},highlight:function(e,t,n){var a={code:e,grammar:t,language:n};if(r.hooks.run("before-tokenize",a),!a.grammar)throw new Error('The language "'+a.language+'" has no grammar.');return a.tokens=r.tokenize(a.code,a.grammar),r.hooks.run("after-tokenize",a),s.stringify(r.util.encode(a.tokens),a.language)},tokenize:function(e,t){var n=t.rest;if(n){for(var a in n)t[a]=n[a];delete t.rest}var r=new l;return u(r,r.head,e),o(e,r,t,r.head,0),function(e){var t=[],n=e.head.next;for(;n!==e.tail;)t.push(n.value),n=n.next;return t}(r)},hooks:{all:{},add:function(e,t){var n=r.hooks.all;n[e]=n[e]||[],n[e].push(t)},run:function(e,t){var n=r.hooks.all[e];if(n&&n.length)for(var a,s=0;a=n[s++];)a(t)}},Token:s};function s(e,t,n,a){this.type=e,this.content=t,this.alias=n,this.length=0|(a||"").length}function i(e,t,n,a){e.lastIndex=t;var r=e.exec(n);if(r&&a&&r[1]){var s=r[1].length;r.index+=s,r[0]=r[0].slice(s)}return r}function o(e,t,n,a,l,c){for(var d in n)if(n.hasOwnProperty(d)&&n[d]){var p=n[d];p=Array.isArray(p)?p:[p];for(var m=0;m<p.length;++m){if(c&&c.cause==d+","+m)return;var h=p[m],f=h.inside,v=!!h.lookbehind,b=!!h.greedy,y=h.alias;if(b&&!h.pattern.global){var F=h.pattern.toString().match(/[imsuy]*$/)[0];h.pattern=RegExp(h.pattern.source,F+"g")}for(var x=h.pattern||h,k=a.next,w=l;k!==t.tail&&!(c&&w>=c.reach);w+=k.value.length,k=k.next){var A=k.value;if(t.length>e.length)return;if(!(A instanceof s)){var P,$=1;if(b){if(!(P=i(x,w,e,v))||P.index>=e.length)break;var S=P.index,E=P.index+P[0].length,_=w;for(_+=k.value.length;S>=_;)_+=(k=k.next).value.length;if(w=_-=k.value.length,k.value instanceof s)continue;for(var j=k;j!==t.tail&&(_<E||"string"==typeof j.value);j=j.next)$++,_+=j.value.length;$--,A=e.slice(w,_),P.index-=w}else if(!(P=i(x,0,A,v)))continue;S=P.index;var C=P[0],L=A.slice(0,S),z=A.slice(S+C.length),O=w+A.length;c&&O>c.reach&&(c.reach=O);var T=k.prev;if(L&&(T=u(t,T,L),w+=L.length),g(t,T,$),k=u(t,T,new s(d,f?r.tokenize(C,f):C,y,C)),z&&u(t,k,z),$>1){var M={cause:d+","+m,reach:O};o(e,t,n,k.prev,w,M),c&&M.reach>c.reach&&(c.reach=M.reach)}}}}}}function l(){var e={value:null,prev:null,next:null},t={value:null,prev:e,next:null};e.next=t,this.head=e,this.tail=t,this.length=0}function u(e,t,n){var a=t.next,r={value:n,prev:t,next:a};return t.next=r,a.prev=r,e.length++,r}function g(e,t,n){for(var a=t.next,r=0;r<n&&a!==e.tail;r++)a=a.next;t.next=a,a.prev=t,e.length-=r}if(e.Prism=r,s.stringify=function e(t,n){if("string"==typeof t)return t;if(Array.isArray(t)){var a="";return t.forEach((function(t){a+=e(t,n)})),a}var s={type:t.type,content:e(t.content,n),tag:"span",classes:["token",t.type],attributes:{},language:n},i=t.alias;i&&(Array.isArray(i)?Array.prototype.push.apply(s.classes,i):s.classes.push(i)),r.hooks.run("wrap",s);var o="";for(var l in s.attributes)o+=" "+l+'="'+(s.attributes[l]||"").replace(/"/g,"&quot;")+'"';return"<"+s.tag+' class="'+s.classes.join(" ")+'"'+o+">"+s.content+"</"+s.tag+">"},!e.document)return e.addEventListener?(r.disableWorkerMessageHandler||e.addEventListener("message",(function(t){var n=JSON.parse(t.data),a=n.language,s=n.code,i=n.immediateClose;e.postMessage(r.highlight(s,r.languages[a],a)),i&&e.close()}),!1),r):r;var c=r.util.currentScript();function d(){r.manual||r.highlightAll()}if(c&&(r.filename=c.src,c.hasAttribute("data-manual")&&(r.manual=!0)),!r.manual){var p=document.readyState;"loading"===p||"interactive"===p&&c&&c.defer?document.addEventListener("DOMContentLoaded",d):window.requestAnimationFrame?window.requestAnimationFrame(d):window.setTimeout(d,16)}return r}(_self);
+/**
+ * Prism: Lightweight, robust, elegant syntax highlighting
+ *
+ * @license MIT <https://opensource.org/licenses/MIT>
+ * @author Lea Verou <https://lea.verou.me>
+ * @namespace
+ * @public
+ */"undefined"!=typeof module&&module.exports&&(module.exports=Prism),"undefined"!=typeof global&&(global.Prism=Prism),Prism.languages.markup={comment:{pattern:/<!--(?:(?!<!--)[\s\S])*?-->/,greedy:!0},prolog:{pattern:/<\?[\s\S]+?\?>/,greedy:!0},doctype:{pattern:/<!DOCTYPE(?:[^>"'[\]]|"[^"]*"|'[^']*')+(?:\[(?:[^<"'\]]|"[^"]*"|'[^']*'|<(?!!--)|<!--(?:[^-]|-(?!->))*-->)*\]\s*)?>/i,greedy:!0,inside:{"internal-subset":{pattern:/(^[^\[]*\[)[\s\S]+(?=\]>$)/,lookbehind:!0,greedy:!0,inside:null},string:{pattern:/"[^"]*"|'[^']*'/,greedy:!0},punctuation:/^<!|>$|[[\]]/,"doctype-tag":/^DOCTYPE/i,name:/[^\s<>'"]+/}},cdata:{pattern:/<!\[CDATA\[[\s\S]*?\]\]>/i,greedy:!0},tag:{pattern:/<\/?(?!\d)[^\s>\/=$<%]+(?:\s(?:\s*[^\s>\/=]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s'">=]+(?=[\s>]))|(?=[\s/>])))+)?\s*\/?>/,greedy:!0,inside:{tag:{pattern:/^<\/?[^\s>\/]+/,inside:{punctuation:/^<\/?/,namespace:/^[^\s>\/:]+:/}},"special-attr":[],"attr-value":{pattern:/=\s*(?:"[^"]*"|'[^']*'|[^\s'">=]+)/,inside:{punctuation:[{pattern:/^=/,alias:"attr-equals"},{pattern:/^(\s*)["']|["']$/,lookbehind:!0}]}},punctuation:/\/?>/,"attr-name":{pattern:/[^\s>\/]+/,inside:{namespace:/^[^\s>\/:]+:/}}}},entity:[{pattern:/&[\da-z]{1,8};/i,alias:"named-entity"},/&#x?[\da-f]{1,8};/i]},Prism.languages.markup.tag.inside["attr-value"].inside.entity=Prism.languages.markup.entity,Prism.languages.markup.doctype.inside["internal-subset"].inside=Prism.languages.markup,Prism.hooks.add("wrap",(function(e){"entity"===e.type&&(e.attributes.title=e.content.replace(/&amp;/,"&"))})),Object.defineProperty(Prism.languages.markup.tag,"addInlined",{value:function(e,t){var n={};n["language-"+t]={pattern:/(^<!\[CDATA\[)[\s\S]+?(?=\]\]>$)/i,lookbehind:!0,inside:Prism.languages[t]},n.cdata=/^<!\[CDATA\[|\]\]>$/i;var a={"included-cdata":{pattern:/<!\[CDATA\[[\s\S]*?\]\]>/i,inside:n}};a["language-"+t]={pattern:/[\s\S]+/,inside:Prism.languages[t]};var r={};r[e]={pattern:RegExp(/(<__[^>]*>)(?:<!\[CDATA\[(?:[^\]]|\](?!\]>))*\]\]>|(?!<!\[CDATA\[)[\s\S])*?(?=<\/__>)/.source.replace(/__/g,(function(){return e})),"i"),lookbehind:!0,greedy:!0,inside:a},Prism.languages.insertBefore("markup","cdata",r)}}),Object.defineProperty(Prism.languages.markup.tag,"addAttribute",{value:function(e,t){Prism.languages.markup.tag.inside["special-attr"].push({pattern:RegExp(/(^|["'\s])/.source+"(?:"+e+")"+/\s*=\s*(?:"[^"]*"|'[^']*'|[^\s'">=]+(?=[\s>]))/.source,"i"),lookbehind:!0,inside:{"attr-name":/^[^\s=]+/,"attr-value":{pattern:/=[\s\S]+/,inside:{value:{pattern:/(^=\s*(["']|(?!["'])))\S[\s\S]*(?=\2$)/,lookbehind:!0,alias:[t,"language-"+t],inside:Prism.languages[t]},punctuation:[{pattern:/^=/,alias:"attr-equals"},/"|'/]}}}})}}),Prism.languages.html=Prism.languages.markup,Prism.languages.mathml=Prism.languages.markup,Prism.languages.svg=Prism.languages.markup,Prism.languages.xml=Prism.languages.extend("markup",{}),Prism.languages.ssml=Prism.languages.xml,Prism.languages.atom=Prism.languages.xml,Prism.languages.rss=Prism.languages.xml,function(e){var t=/(?:"(?:\\(?:\r\n|[\s\S])|[^"\\\r\n])*"|'(?:\\(?:\r\n|[\s\S])|[^'\\\r\n])*')/;e.languages.css={comment:/\/\*[\s\S]*?\*\//,atrule:{pattern:RegExp("@[\\w-](?:"+/[^;{\s"']|\s+(?!\s)/.source+"|"+t.source+")*?"+/(?:;|(?=\s*\{))/.source),inside:{rule:/^@[\w-]+/,"selector-function-argument":{pattern:/(\bselector\s*\(\s*(?![\s)]))(?:[^()\s]|\s+(?![\s)])|\((?:[^()]|\([^()]*\))*\))+(?=\s*\))/,lookbehind:!0,alias:"selector"},keyword:{pattern:/(^|[^\w-])(?:and|not|only|or)(?![\w-])/,lookbehind:!0}}},url:{pattern:RegExp("\\burl\\((?:"+t.source+"|"+/(?:[^\\\r\n()"']|\\[\s\S])*/.source+")\\)","i"),greedy:!0,inside:{function:/^url/i,punctuation:/^\(|\)$/,string:{pattern:RegExp("^"+t.source+"$"),alias:"url"}}},selector:{pattern:RegExp("(^|[{}\\s])[^{}\\s](?:[^{};\"'\\s]|\\s+(?![\\s{])|"+t.source+")*(?=\\s*\\{)"),lookbehind:!0},string:{pattern:t,greedy:!0},property:{pattern:/(^|[^-\w\xA0-\uFFFF])(?!\s)[-_a-z\xA0-\uFFFF](?:(?!\s)[-\w\xA0-\uFFFF])*(?=\s*:)/i,lookbehind:!0},important:/!important\b/i,function:{pattern:/(^|[^-a-z0-9])[-a-z0-9]+(?=\()/i,lookbehind:!0},punctuation:/[(){};:,]/},e.languages.css.atrule.inside.rest=e.languages.css;var n=e.languages.markup;n&&(n.tag.addInlined("style","css"),n.tag.addAttribute("style","css"))}(Prism),Prism.languages.clike={comment:[{pattern:/(^|[^\\])\/\*[\s\S]*?(?:\*\/|$)/,lookbehind:!0,greedy:!0},{pattern:/(^|[^\\:])\/\/.*/,lookbehind:!0,greedy:!0}],string:{pattern:/(["'])(?:\\(?:\r\n|[\s\S])|(?!\1)[^\\\r\n])*\1/,greedy:!0},"class-name":{pattern:/(\b(?:class|extends|implements|instanceof|interface|new|trait)\s+|\bcatch\s+\()[\w.\\]+/i,lookbehind:!0,inside:{punctuation:/[.\\]/}},keyword:/\b(?:break|catch|continue|do|else|finally|for|function|if|in|instanceof|new|null|return|throw|try|while)\b/,boolean:/\b(?:false|true)\b/,function:/\b\w+(?=\()/,number:/\b0x[\da-f]+\b|(?:\b\d+(?:\.\d*)?|\B\.\d+)(?:e[+-]?\d+)?/i,operator:/[<>]=?|[!=]=?=?|--?|\+\+?|&&?|\|\|?|[?*/~^%]/,punctuation:/[{}[\];(),.:]/},Prism.languages.javascript=Prism.languages.extend("clike",{"class-name":[Prism.languages.clike["class-name"],{pattern:/(^|[^$\w\xA0-\uFFFF])(?!\s)[_$A-Z\xA0-\uFFFF](?:(?!\s)[$\w\xA0-\uFFFF])*(?=\.(?:constructor|prototype))/,lookbehind:!0}],keyword:[{pattern:/((?:^|\})\s*)catch\b/,lookbehind:!0},{pattern:/(^|[^.]|\.\.\.\s*)\b(?:as|assert(?=\s*\{)|async(?=\s*(?:function\b|\(|[$\w\xA0-\uFFFF]|$))|await|break|case|class|const|continue|debugger|default|delete|do|else|enum|export|extends|finally(?=\s*(?:\{|$))|for|from(?=\s*(?:['"]|$))|function|(?:get|set)(?=\s*(?:[#\[$\w\xA0-\uFFFF]|$))|if|implements|import|in|instanceof|interface|let|new|null|of|package|private|protected|public|return|static|super|switch|this|throw|try|typeof|undefined|var|void|while|with|yield)\b/,lookbehind:!0}],function:/#?(?!\s)[_$a-zA-Z\xA0-\uFFFF](?:(?!\s)[$\w\xA0-\uFFFF])*(?=\s*(?:\.\s*(?:apply|bind|call)\s*)?\()/,number:{pattern:RegExp(/(^|[^\w$])/.source+"(?:"+/NaN|Infinity/.source+"|"+/0[bB][01]+(?:_[01]+)*n?/.source+"|"+/0[oO][0-7]+(?:_[0-7]+)*n?/.source+"|"+/0[xX][\dA-Fa-f]+(?:_[\dA-Fa-f]+)*n?/.source+"|"+/\d+(?:_\d+)*n/.source+"|"+/(?:\d+(?:_\d+)*(?:\.(?:\d+(?:_\d+)*)?)?|\.\d+(?:_\d+)*)(?:[Ee][+-]?\d+(?:_\d+)*)?/.source+")"+/(?![\w$])/.source),lookbehind:!0},operator:/--|\+\+|\*\*=?|=>|&&=?|\|\|=?|[!=]==|<<=?|>>>?=?|[-+*/%&|^!=<>]=?|\.{3}|\?\?=?|\?\.?|[~:]/}),Prism.languages.javascript["class-name"][0].pattern=/(\b(?:class|extends|implements|instanceof|interface|new)\s+)[\w.\\]+/,Prism.languages.insertBefore("javascript","keyword",{regex:{pattern:RegExp(/((?:^|[^$\w\xA0-\uFFFF."'\])\s]|\b(?:return|yield))\s*)/.source+/\//.source+"(?:"+/(?:\[(?:[^\]\\\r\n]|\\.)*\]|\\.|[^/\\\[\r\n])+\/[dgimyus]{0,7}/.source+"|"+/(?:\[(?:[^[\]\\\r\n]|\\.|\[(?:[^[\]\\\r\n]|\\.|\[(?:[^[\]\\\r\n]|\\.)*\])*\])*\]|\\.|[^/\\\[\r\n])+\/[dgimyus]{0,7}v[dgimyus]{0,7}/.source+")"+/(?=(?:\s|\/\*(?:[^*]|\*(?!\/))*\*\/)*(?:$|[\r\n,.;:})\]]|\/\/))/.source),lookbehind:!0,greedy:!0,inside:{"regex-source":{pattern:/^(\/)[\s\S]+(?=\/[a-z]*$)/,lookbehind:!0,alias:"language-regex",inside:Prism.languages.regex},"regex-delimiter":/^\/|\/$/,"regex-flags":/^[a-z]+$/}},"function-variable":{pattern:/#?(?!\s)[_$a-zA-Z\xA0-\uFFFF](?:(?!\s)[$\w\xA0-\uFFFF])*(?=\s*[=:]\s*(?:async\s*)?(?:\bfunction\b|(?:\((?:[^()]|\([^()]*\))*\)|(?!\s)[_$a-zA-Z\xA0-\uFFFF](?:(?!\s)[$\w\xA0-\uFFFF])*)\s*=>))/,alias:"function"},parameter:[{pattern:/(function(?:\s+(?!\s)[_$a-zA-Z\xA0-\uFFFF](?:(?!\s)[$\w\xA0-\uFFFF])*)?\s*\(\s*)(?!\s)(?:[^()\s]|\s+(?![\s)])|\([^()]*\))+(?=\s*\))/,lookbehind:!0,inside:Prism.languages.javascript},{pattern:/(^|[^$\w\xA0-\uFFFF])(?!\s)[_$a-z\xA0-\uFFFF](?:(?!\s)[$\w\xA0-\uFFFF])*(?=\s*=>)/i,lookbehind:!0,inside:Prism.languages.javascript},{pattern:/(\(\s*)(?!\s)(?:[^()\s]|\s+(?![\s)])|\([^()]*\))+(?=\s*\)\s*=>)/,lookbehind:!0,inside:Prism.languages.javascript},{pattern:/((?:\b|\s|^)(?!(?:as|async|await|break|case|catch|class|const|continue|debugger|default|delete|do|else|enum|export|extends|finally|for|from|function|get|if|implements|import|in|instanceof|interface|let|new|null|of|package|private|protected|public|return|set|static|super|switch|this|throw|try|typeof|undefined|var|void|while|with|yield)(?![$\w\xA0-\uFFFF]))(?:(?!\s)[_$a-zA-Z\xA0-\uFFFF](?:(?!\s)[$\w\xA0-\uFFFF])*\s*)\(\s*|\]\s*\(\s*)(?!\s)(?:[^()\s]|\s+(?![\s)])|\([^()]*\))+(?=\s*\)\s*\{)/,lookbehind:!0,inside:Prism.languages.javascript}],constant:/\b[A-Z](?:[A-Z_]|\dx?)*\b/}),Prism.languages.insertBefore("javascript","string",{hashbang:{pattern:/^#!.*/,greedy:!0,alias:"comment"},"template-string":{pattern:/`(?:\\[\s\S]|\$\{(?:[^{}]|\{(?:[^{}]|\{[^}]*\})*\})+\}|(?!\$\{)[^\\`])*`/,greedy:!0,inside:{"template-punctuation":{pattern:/^`|`$/,alias:"string"},interpolation:{pattern:/((?:^|[^\\])(?:\\{2})*)\$\{(?:[^{}]|\{(?:[^{}]|\{[^}]*\})*\})+\}/,lookbehind:!0,inside:{"interpolation-punctuation":{pattern:/^\$\{|\}$/,alias:"punctuation"},rest:Prism.languages.javascript}},string:/[\s\S]+/}},"string-property":{pattern:/((?:^|[,{])[ \t]*)(["'])(?:\\(?:\r\n|[\s\S])|(?!\2)[^\\\r\n])*\2(?=\s*:)/m,lookbehind:!0,greedy:!0,alias:"property"}}),Prism.languages.insertBefore("javascript","operator",{"literal-property":{pattern:/((?:^|[,{])[ \t]*)(?!\s)[_$a-zA-Z\xA0-\uFFFF](?:(?!\s)[$\w\xA0-\uFFFF])*(?=\s*:)/m,lookbehind:!0,alias:"property"}}),Prism.languages.markup&&(Prism.languages.markup.tag.addInlined("script","javascript"),Prism.languages.markup.tag.addAttribute(/on(?:abort|blur|change|click|composition(?:end|start|update)|dblclick|error|focus(?:in|out)?|key(?:down|up)|load|mouse(?:down|enter|leave|move|out|over|up)|reset|resize|scroll|select|slotchange|submit|unload|wheel)/.source,"javascript")),Prism.languages.js=Prism.languages.javascript,function(){if(void 0!==Prism&&"undefined"!=typeof document){Element.prototype.matches||(Element.prototype.matches=Element.prototype.msMatchesSelector||Element.prototype.webkitMatchesSelector);var e={js:"javascript",py:"python",rb:"ruby",ps1:"powershell",psm1:"powershell",sh:"bash",bat:"batch",h:"c",tex:"latex"},t="data-src-status",n="loading",a="loaded",r="pre[data-src]:not(["+t+'="'+a+'"]):not(['+t+'="'+n+'"])';Prism.hooks.add("before-highlightall",(function(e){e.selector+=", "+r})),Prism.hooks.add("before-sanity-check",(function(s){var i=s.element;if(i.matches(r)){s.code="",i.setAttribute(t,n);var o=i.appendChild(document.createElement("CODE"));o.textContent="Loading…";var l=i.getAttribute("data-src"),u=s.language;if("none"===u){var g=(/\.(\w+)$/.exec(l)||[,"none"])[1];u=e[g]||g}Prism.util.setLanguage(o,u),Prism.util.setLanguage(i,u);var c=Prism.plugins.autoloader;c&&c.loadLanguages(u),function(e,t,n){var a=new XMLHttpRequest;a.open("GET",e,!0),a.onreadystatechange=function(){4==a.readyState&&(a.status<400&&a.responseText?t(a.responseText):a.status>=400?n("✖ Error "+a.status+" while fetching file: "+a.statusText):n("✖ Error: File does not exist or is empty"))},a.send(null)}(l,(function(e){i.setAttribute(t,a);var n=function(e){var t=/^\s*(\d+)\s*(?:(,)\s*(?:(\d+)\s*)?)?$/.exec(e||"");if(t){var n=Number(t[1]),a=t[2],r=t[3];return a?r?[n,Number(r)]:[n,void 0]:[n,n]}}(i.getAttribute("data-range"));if(n){var r=e.split(/\r\n?|\n/g),s=n[0],l=null==n[1]?r.length:n[1];s<0&&(s+=r.length),s=Math.max(0,Math.min(s-1,r.length)),l<0&&(l+=r.length),l=Math.max(0,Math.min(l,r.length)),e=r.slice(s,l).join("\n"),i.hasAttribute("data-start")||i.setAttribute("data-start",String(s+1))}o.textContent=e,Prism.highlightElement(o)}),(function(e){i.setAttribute(t,"failed"),o.textContent=e}))}})),Prism.plugins.fileHighlight={highlight:function(e){for(var t,n=(e||document).querySelectorAll(r),a=0;t=n[a++];)Prism.highlightElement(t)}};var s=!1;Prism.fileHighlight=function(){s||(console.warn("Prism.fileHighlight is deprecated. Use `Prism.plugins.fileHighlight.highlight` instead."),s=!0),Prism.plugins.fileHighlight.highlight.apply(this,arguments)}}}();
+//# sourceMappingURL=/sm/1f55244a569fc0911044b5e4725a97872b6d85b0662a3429a809bb62f713c381.map
+Prism.languages.go=Prism.languages.extend("clike",{string:{pattern:/(^|[^\\])"(?:\\.|[^"\\\r\n])*"|`[^`]*`/,lookbehind:!0,greedy:!0},keyword:/\b(?:break|case|chan|const|continue|default|defer|else|fallthrough|for|func|go(?:to)?|if|import|interface|map|package|range|return|select|struct|switch|type|var)\b/,boolean:/\b(?:_|false|iota|nil|true)\b/,number:[/\b0(?:b[01_]+|o[0-7_]+)i?\b/i,/\b0x(?:[a-f\d_]+(?:\.[a-f\d_]*)?|\.[a-f\d_]+)(?:p[+-]?\d+(?:_\d+)*)?i?(?!\w)/i,/(?:\b\d[\d_]*(?:\.[\d_]*)?|\B\.\d[\d_]*)(?:e[+-]?[\d_]+)?i?(?!\w)/i],operator:/[*\/%^!=]=?|\+[=+]?|-[=-]?|\|[=|]?|&(?:=|&|\^=?)?|>(?:>=?|=)?|<(?:<=?|=|-)?|:=|\.\.\./,builtin:/\b(?:append|bool|byte|cap|close|complex|complex(?:64|128)|copy|delete|error|float(?:32|64)|u?int(?:8|16|32|64)?|imag|len|make|new|panic|print(?:ln)?|real|recover|rune|string|uintptr)\b/}),Prism.languages.insertBefore("go","string",{char:{pattern:/'(?:\\.|[^'\\\r\n]){0,10}'/,greedy:!0}}),delete Prism.languages.go["class-name"];
+!function(e){var t="\\b(?:BASH|BASHOPTS|BASH_ALIASES|BASH_ARGC|BASH_ARGV|BASH_CMDS|BASH_COMPLETION_COMPAT_DIR|BASH_LINENO|BASH_REMATCH|BASH_SOURCE|BASH_VERSINFO|BASH_VERSION|COLORTERM|COLUMNS|COMP_WORDBREAKS|DBUS_SESSION_BUS_ADDRESS|DEFAULTS_PATH|DESKTOP_SESSION|DIRSTACK|DISPLAY|EUID|GDMSESSION|GDM_LANG|GNOME_KEYRING_CONTROL|GNOME_KEYRING_PID|GPG_AGENT_INFO|GROUPS|HISTCONTROL|HISTFILE|HISTFILESIZE|HISTSIZE|HOME|HOSTNAME|HOSTTYPE|IFS|INSTANCE|JOB|LANG|LANGUAGE|LC_ADDRESS|LC_ALL|LC_IDENTIFICATION|LC_MEASUREMENT|LC_MONETARY|LC_NAME|LC_NUMERIC|LC_PAPER|LC_TELEPHONE|LC_TIME|LESSCLOSE|LESSOPEN|LINES|LOGNAME|LS_COLORS|MACHTYPE|MAILCHECK|MANDATORY_PATH|NO_AT_BRIDGE|OLDPWD|OPTERR|OPTIND|ORBIT_SOCKETDIR|OSTYPE|PAPERSIZE|PATH|PIPESTATUS|PPID|PS1|PS2|PS3|PS4|PWD|RANDOM|REPLY|SECONDS|SELINUX_INIT|SESSION|SESSIONTYPE|SESSION_MANAGER|SHELL|SHELLOPTS|SHLVL|SSH_AUTH_SOCK|TERM|UID|UPSTART_EVENTS|UPSTART_INSTANCE|UPSTART_JOB|UPSTART_SESSION|USER|WINDOWID|XAUTHORITY|XDG_CONFIG_DIRS|XDG_CURRENT_DESKTOP|XDG_DATA_DIRS|XDG_GREETER_DATA_DIR|XDG_MENU_PREFIX|XDG_RUNTIME_DIR|XDG_SEAT|XDG_SEAT_PATH|XDG_SESSION_DESKTOP|XDG_SESSION_ID|XDG_SESSION_PATH|XDG_SESSION_TYPE|XDG_VTNR|XMODIFIERS)\\b",a={pattern:/(^(["']?)\w+\2)[ \t]+\S.*/,lookbehind:!0,alias:"punctuation",inside:null},n={bash:a,environment:{pattern:RegExp("\\$"+t),alias:"constant"},variable:[{pattern:/\$?\(\([\s\S]+?\)\)/,greedy:!0,inside:{variable:[{pattern:/(^\$\(\([\s\S]+)\)\)/,lookbehind:!0},/^\$\(\(/],number:/\b0x[\dA-Fa-f]+\b|(?:\b\d+(?:\.\d*)?|\B\.\d+)(?:[Ee]-?\d+)?/,operator:/--|\+\+|\*\*=?|<<=?|>>=?|&&|\|\||[=!+\-*/%<>^&|]=?|[?~:]/,punctuation:/\(\(?|\)\)?|,|;/}},{pattern:/\$\((?:\([^)]+\)|[^()])+\)|`[^`]+`/,greedy:!0,inside:{variable:/^\$\(|^`|\)$|`$/}},{pattern:/\$\{[^}]+\}/,greedy:!0,inside:{operator:/:[-=?+]?|[!\/]|##?|%%?|\^\^?|,,?/,punctuation:/[\[\]]/,environment:{pattern:RegExp("(\\{)"+t),lookbehind:!0,alias:"constant"}}},/\$(?:\w+|[#?*!@$])/],entity:/\\(?:[abceEfnrtv\\"]|O?[0-7]{1,3}|U[0-9a-fA-F]{8}|u[0-9a-fA-F]{4}|x[0-9a-fA-F]{1,2})/};e.languages.bash={shebang:{pattern:/^#!\s*\/.*/,alias:"important"},comment:{pattern:/(^|[^"{\\$])#.*/,lookbehind:!0},"function-name":[{pattern:/(\bfunction\s+)[\w-]+(?=(?:\s*\(?:\s*\))?\s*\{)/,lookbehind:!0,alias:"function"},{pattern:/\b[\w-]+(?=\s*\(\s*\)\s*\{)/,alias:"function"}],"for-or-select":{pattern:/(\b(?:for|select)\s+)\w+(?=\s+in\s)/,alias:"variable",lookbehind:!0},"assign-left":{pattern:/(^|[\s;|&]|[<>]\()\w+(?:\.\w+)*(?=\+?=)/,inside:{environment:{pattern:RegExp("(^|[\\s;|&]|[<>]\\()"+t),lookbehind:!0,alias:"constant"}},alias:"variable",lookbehind:!0},parameter:{pattern:/(^|\s)-{1,2}(?:\w+:[+-]?)?\w+(?:\.\w+)*(?=[=\s]|$)/,alias:"variable",lookbehind:!0},string:[{pattern:/((?:^|[^<])<<-?\s*)(\w+)\s[\s\S]*?(?:\r?\n|\r)\2/,lookbehind:!0,greedy:!0,inside:n},{pattern:/((?:^|[^<])<<-?\s*)(["'])(\w+)\2\s[\s\S]*?(?:\r?\n|\r)\3/,lookbehind:!0,greedy:!0,inside:{bash:a}},{pattern:/(^|[^\\](?:\\\\)*)"(?:\\[\s\S]|\$\([^)]+\)|\$(?!\()|`[^`]+`|[^"\\`$])*"/,lookbehind:!0,greedy:!0,inside:n},{pattern:/(^|[^$\\])'[^']*'/,lookbehind:!0,greedy:!0},{pattern:/\$'(?:[^'\\]|\\[\s\S])*'/,greedy:!0,inside:{entity:n.entity}}],environment:{pattern:RegExp("\\$?"+t),alias:"constant"},variable:n.variable,function:{pattern:/(^|[\s;|&]|[<>]\()(?:add|apropos|apt|apt-cache|apt-get|aptitude|aspell|automysqlbackup|awk|basename|bash|bc|bconsole|bg|bzip2|cal|cargo|cat|cfdisk|chgrp|chkconfig|chmod|chown|chroot|cksum|clear|cmp|column|comm|composer|cp|cron|crontab|csplit|curl|cut|date|dc|dd|ddrescue|debootstrap|df|diff|diff3|dig|dir|dircolors|dirname|dirs|dmesg|docker|docker-compose|du|egrep|eject|env|ethtool|expand|expect|expr|fdformat|fdisk|fg|fgrep|file|find|fmt|fold|format|free|fsck|ftp|fuser|gawk|git|gparted|grep|groupadd|groupdel|groupmod|groups|grub-mkconfig|gzip|halt|head|hg|history|host|hostname|htop|iconv|id|ifconfig|ifdown|ifup|import|install|ip|java|jobs|join|kill|killall|less|link|ln|locate|logname|logrotate|look|lpc|lpr|lprint|lprintd|lprintq|lprm|ls|lsof|lynx|make|man|mc|mdadm|mkconfig|mkdir|mke2fs|mkfifo|mkfs|mkisofs|mknod|mkswap|mmv|more|most|mount|mtools|mtr|mutt|mv|nano|nc|netstat|nice|nl|node|nohup|notify-send|npm|nslookup|op|open|parted|passwd|paste|pathchk|ping|pkill|pnpm|podman|podman-compose|popd|pr|printcap|printenv|ps|pushd|pv|quota|quotacheck|quotactl|ram|rar|rcp|reboot|remsync|rename|renice|rev|rm|rmdir|rpm|rsync|scp|screen|sdiff|sed|sendmail|seq|service|sftp|sh|shellcheck|shuf|shutdown|sleep|slocate|sort|split|ssh|stat|strace|su|sudo|sum|suspend|swapon|sync|sysctl|tac|tail|tar|tee|time|timeout|top|touch|tr|traceroute|tsort|tty|umount|uname|unexpand|uniq|units|unrar|unshar|unzip|update-grub|uptime|useradd|userdel|usermod|users|uudecode|uuencode|v|vcpkg|vdir|vi|vim|virsh|vmstat|wait|watch|wc|wget|whereis|which|who|whoami|write|xargs|xdg-open|yarn|yes|zenity|zip|zsh|zypper)(?=$|[)\s;|&])/,lookbehind:!0},keyword:{pattern:/(^|[\s;|&]|[<>]\()(?:case|do|done|elif|else|esac|fi|for|function|if|in|select|then|until|while)(?=$|[)\s;|&])/,lookbehind:!0},builtin:{pattern:/(^|[\s;|&]|[<>]\()(?:\.|:|alias|bind|break|builtin|caller|cd|command|continue|declare|echo|enable|eval|exec|exit|export|getopts|hash|help|let|local|logout|mapfile|printf|pwd|read|readarray|readonly|return|set|shift|shopt|source|test|times|trap|type|typeset|ulimit|umask|unalias|unset)(?=$|[)\s;|&])/,lookbehind:!0,alias:"class-name"},boolean:{pattern:/(^|[\s;|&]|[<>]\()(?:false|true)(?=$|[)\s;|&])/,lookbehind:!0},"file-descriptor":{pattern:/\B&\d\b/,alias:"important"},operator:{pattern:/\d?<>|>\||\+=|=[=~]?|!=?|<<[<-]?|[&\d]?>>|\d[<>]&?|[<>][&=]?|&[>&]?|\|[&|]?/,inside:{"file-descriptor":{pattern:/^\d/,alias:"important"}}},punctuation:/\$?\(\(?|\)\)?|\.\.|[{}[\];\\]/,number:{pattern:/(^|\s)(?:[1-9]\d*|0)(?:[.,]\d+)?\b/,lookbehind:!0}},a.inside=e.languages.bash;for(var s=["comment","function-name","for-or-select","assign-left","parameter","string","environment","function","keyword","builtin","boolean","file-descriptor","operator","punctuation","number"],o=n.variable[1].inside,i=0;i<s.length;i++)o[s[i]]=e.languages.bash[s[i]];e.languages.sh=e.languages.bash,e.languages.shell=e.languages.bash}(Prism);
+!function(e){e.languages.diff={coord:[/^(?:\*{3}|-{3}|\+{3}).*$/m,/^@@.*@@$/m,/^\d.*$/m]};var n={"deleted-sign":"-","deleted-arrow":"<","inserted-sign":"+","inserted-arrow":">",unchanged:" ",diff:"!"};Object.keys(n).forEach((function(a){var i=n[a],r=[];/^\w+$/.test(a)||r.push(/\w+/.exec(a)[0]),"diff"===a&&r.push("bold"),e.languages.diff[a]={pattern:RegExp("^(?:["+i+"].*(?:\r\n?|\n|(?![\\s\\S])))+","m"),alias:r,inside:{line:{pattern:/(.)(?=[\s\S]).*(?:\r\n?|\n)?/,lookbehind:!0},prefix:{pattern:/[\s\S]/,alias:/\w+/.exec(a)[0]}}}})),Object.defineProperty(e.languages.diff,"PREFIXES",{value:n})}(Prism);
+!function(n){function e(n){return n=n.replace(/<inner>/g,(function(){return"(?:\\\\.|[^\\\\\n\r]|(?:\n|\r\n?)(?![\r\n]))"})),RegExp("((?:^|[^\\\\])(?:\\\\{2})*)(?:"+n+")")}var t="(?:\\\\.|``(?:[^`\r\n]|`(?!`))+``|`[^`\r\n]+`|[^\\\\|\r\n`])+",a="\\|?__(?:\\|__)+\\|?(?:(?:\n|\r\n?)|(?![^]))".replace(/__/g,(function(){return t})),i="\\|?[ \t]*:?-{3,}:?[ \t]*(?:\\|[ \t]*:?-{3,}:?[ \t]*)+\\|?(?:\n|\r\n?)";n.languages.markdown=n.languages.extend("markup",{}),n.languages.insertBefore("markdown","prolog",{"front-matter-block":{pattern:/(^(?:\s*[\r\n])?)---(?!.)[\s\S]*?[\r\n]---(?!.)/,lookbehind:!0,greedy:!0,inside:{punctuation:/^---|---$/,"front-matter":{pattern:/\S+(?:\s+\S+)*/,alias:["yaml","language-yaml"],inside:n.languages.yaml}}},blockquote:{pattern:/^>(?:[\t ]*>)*/m,alias:"punctuation"},table:{pattern:RegExp("^"+a+i+"(?:"+a+")*","m"),inside:{"table-data-rows":{pattern:RegExp("^("+a+i+")(?:"+a+")*$"),lookbehind:!0,inside:{"table-data":{pattern:RegExp(t),inside:n.languages.markdown},punctuation:/\|/}},"table-line":{pattern:RegExp("^("+a+")"+i+"$"),lookbehind:!0,inside:{punctuation:/\||:?-{3,}:?/}},"table-header-row":{pattern:RegExp("^"+a+"$"),inside:{"table-header":{pattern:RegExp(t),alias:"important",inside:n.languages.markdown},punctuation:/\|/}}}},code:[{pattern:/((?:^|\n)[ \t]*\n|(?:^|\r\n?)[ \t]*\r\n?)(?: {4}|\t).+(?:(?:\n|\r\n?)(?: {4}|\t).+)*/,lookbehind:!0,alias:"keyword"},{pattern:/^```[\s\S]*?^```$/m,greedy:!0,inside:{"code-block":{pattern:/^(```.*(?:\n|\r\n?))[\s\S]+?(?=(?:\n|\r\n?)^```$)/m,lookbehind:!0},"code-language":{pattern:/^(```).+/,lookbehind:!0},punctuation:/```/}}],title:[{pattern:/\S.*(?:\n|\r\n?)(?:==+|--+)(?=[ \t]*$)/m,alias:"important",inside:{punctuation:/==+$|--+$/}},{pattern:/(^\s*)#.+/m,lookbehind:!0,alias:"important",inside:{punctuation:/^#+|#+$/}}],hr:{pattern:/(^\s*)([*-])(?:[\t ]*\2){2,}(?=\s*$)/m,lookbehind:!0,alias:"punctuation"},list:{pattern:/(^\s*)(?:[*+-]|\d+\.)(?=[\t ].)/m,lookbehind:!0,alias:"punctuation"},"url-reference":{pattern:/!?\[[^\]]+\]:[\t ]+(?:\S+|<(?:\\.|[^>\\])+>)(?:[\t ]+(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\((?:\\.|[^)\\])*\)))?/,inside:{variable:{pattern:/^(!?\[)[^\]]+/,lookbehind:!0},string:/(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\((?:\\.|[^)\\])*\))$/,punctuation:/^[\[\]!:]|[<>]/},alias:"url"},bold:{pattern:e("\\b__(?:(?!_)<inner>|_(?:(?!_)<inner>)+_)+__\\b|\\*\\*(?:(?!\\*)<inner>|\\*(?:(?!\\*)<inner>)+\\*)+\\*\\*"),lookbehind:!0,greedy:!0,inside:{content:{pattern:/(^..)[\s\S]+(?=..$)/,lookbehind:!0,inside:{}},punctuation:/\*\*|__/}},italic:{pattern:e("\\b_(?:(?!_)<inner>|__(?:(?!_)<inner>)+__)+_\\b|\\*(?:(?!\\*)<inner>|\\*\\*(?:(?!\\*)<inner>)+\\*\\*)+\\*"),lookbehind:!0,greedy:!0,inside:{content:{pattern:/(^.)[\s\S]+(?=.$)/,lookbehind:!0,inside:{}},punctuation:/[*_]/}},strike:{pattern:e("(~~?)(?:(?!~)<inner>)+\\2"),lookbehind:!0,greedy:!0,inside:{content:{pattern:/(^~~?)[\s\S]+(?=\1$)/,lookbehind:!0,inside:{}},punctuation:/~~?/}},"code-snippet":{pattern:/(^|[^\\`])(?:``[^`\r\n]+(?:`[^`\r\n]+)*``(?!`)|`[^`\r\n]+`(?!`))/,lookbehind:!0,greedy:!0,alias:["code","keyword"]},url:{pattern:e('!?\\[(?:(?!\\])<inner>)+\\](?:\\([^\\s)]+(?:[\t ]+"(?:\\\\.|[^"\\\\])*")?\\)|[ \t]?\\[(?:(?!\\])<inner>)+\\])'),lookbehind:!0,greedy:!0,inside:{operator:/^!/,content:{pattern:/(^\[)[^\]]+(?=\])/,lookbehind:!0,inside:{}},variable:{pattern:/(^\][ \t]?\[)[^\]]+(?=\]$)/,lookbehind:!0},url:{pattern:/(^\]\()[^\s)]+/,lookbehind:!0},string:{pattern:/(^[ \t]+)"(?:\\.|[^"\\])*"(?=\)$)/,lookbehind:!0}}}}),["url","bold","italic","strike"].forEach((function(e){["url","bold","italic","strike","code-snippet"].forEach((function(t){e!==t&&(n.languages.markdown[e].inside.content.inside[t]=n.languages.markdown[t])}))})),n.hooks.add("after-tokenize",(function(n){"markdown"!==n.language&&"md"!==n.language||function n(e){if(e&&"string"!=typeof e)for(var t=0,a=e.length;t<a;t++){var i=e[t];if("code"===i.type){var r=i.content[1],o=i.content[3];if(r&&o&&"code-language"===r.type&&"code-block"===o.type&&"string"==typeof r.content){var l=r.content.replace(/\b#/g,"sharp").replace(/\b\+\+/g,"pp"),s="language-"+(l=(/[a-z][\w-]*/i.exec(l)||[""])[0].toLowerCase());o.alias?"string"==typeof o.alias?o.alias=[o.alias,s]:o.alias.push(s):o.alias=[s]}}else n(i.content)}}(n.tokens)})),n.hooks.add("wrap",(function(e){if("code-block"===e.type){for(var t="",a=0,i=e.classes.length;a<i;a++){var s=e.classes[a],d=/language-(.+)/.exec(s);if(d){t=d[1];break}}var p=n.languages[t];if(p)e.content=n.highlight(e.content.replace(r,"").replace(/&(\w{1,8}|#x?[\da-f]{1,8});/gi,(function(n,e){var t;return"#"===(e=e.toLowerCase())[0]?(t="x"===e[1]?parseInt(e.slice(2),16):Number(e.slice(1)),l(t)):o[e]||n})),p,t);else if(t&&"none"!==t&&n.plugins.autoloader){var u="md-"+(new Date).valueOf()+"-"+Math.floor(1e16*Math.random());e.attributes.id=u,n.plugins.autoloader.loadLanguages(t,(function(){var e=document.getElementById(u);e&&(e.innerHTML=n.highlight(e.textContent,n.languages[t],t))}))}}}));var r=RegExp(n.languages.markup.tag.pattern.source,"gi"),o={amp:"&",lt:"<",gt:">",quot:'"'},l=String.fromCodePoint||String.fromCharCode;n.languages.md=n.languages.markdown}(Prism);
+  </script>
+  <script>
+/* Deep Review — Prism initialization and line-number wrapping.
+ * Inlined into each generated HTML file by the beautify-review skill.
+ * Runs synchronously at the end of <body> — no event listeners.
+ *
+ * Prerequisite: a preceding <script> must set Prism.manual = true
+ * before the Prism core <script> loads.
+ */
+
+Prism.highlightAll();
+
+document.querySelectorAll('pre[data-start]').forEach(function(pre) {
+  var startLine = parseInt(pre.getAttribute('data-start'), 10) || 1;
+  var hlAttr = pre.getAttribute('data-line') || '';
+
+  /* Parse data-line into a Set of line numbers to highlight.
+   * Accepts comma-separated values: "75,76,77" or ranges: "75-84". */
+  var hlLines = new Set();
+  hlAttr.split(',').forEach(function(part) {
+    part = part.trim();
+    if (!part) return;
+    var m = part.match(/^(\d+)-(\d+)$/);
+    if (m) {
+      for (var i = parseInt(m[1], 10); i <= parseInt(m[2], 10); i++) hlLines.add(i);
+    } else {
+      hlLines.add(parseInt(part, 10));
+    }
+  });
+
+  var code = pre.querySelector('code');
+  if (!code) return;
+
+  var html = code.innerHTML;
+  var lines = html.split('\n');
+  /* Strip a trailing empty line that Prism sometimes leaves. */
+  if (lines.length > 0 && lines[lines.length - 1].trim() === '') lines.pop();
+
+  var wrapped = lines.map(function(line, idx) {
+    var lineNum = startLine + idx;
+    var cls = 'code-line' + (hlLines.has(lineNum) ? ' line-hl' : '');
+    return '<span class="' + cls + '">' + line + '</span>';
+  });
+
+  /* Join with '' (empty string) — NOT '\n'.
+   * Inside <pre>, newlines are literal whitespace. Since .code-line uses
+   * display: block, joining with '\n' produces double line spacing. */
+  code.innerHTML = wrapped.join('');
+  pre.style.counterReset = 'line ' + (startLine - 1);
+});
+
+/* GitHub reference tooltips — show title and state on hover for #N links.
+ * Links must have class="gh-ref" and data-title set by the generator. */
+document.querySelectorAll('a.gh-ref[data-title]').forEach(function(link) {
+  var tip = null;
+
+  link.addEventListener('mouseenter', function() {
+    if (tip) return;
+    tip = document.createElement('div');
+    tip.className = 'gh-tooltip';
+
+    var state = link.getAttribute('data-state') || '';
+    var type = link.getAttribute('data-type') || 'issue';
+    var label = state.charAt(0).toUpperCase() + state.slice(1).toLowerCase();
+
+    var pill = document.createElement('span');
+    pill.className = 'gh-tooltip-state gh-state-' + state;
+    pill.textContent = label + (type === 'pr' ? ' PR' : '');
+
+    var title = document.createElement('span');
+    title.className = 'gh-tooltip-title';
+    title.textContent = link.getAttribute('data-title');
+
+    tip.appendChild(pill);
+    tip.appendChild(title);
+    document.body.appendChild(tip);
+
+    var rect = link.getBoundingClientRect();
+    var tw = tip.offsetWidth;
+    var th = tip.offsetHeight;
+    var left = rect.left + window.scrollX;
+    var top = rect.top + window.scrollY - th - 8;
+
+    if (left + tw > window.innerWidth - 12) left = window.innerWidth - tw - 12;
+    if (left < 4) left = 4;
+    if (top < window.scrollY + 4) top = rect.bottom + window.scrollY + 8;
+
+    tip.style.left = left + 'px';
+    tip.style.top = top + 'px';
+    tip.style.opacity = '1';
+  });
+
+  link.addEventListener('mouseleave', function() {
+    if (tip) { tip.remove(); tip = null; }
+  });
+});
+
+  </script>
+</body>
+</html>
