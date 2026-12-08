@@ -1,0 +1,1257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Deep Review: 20261207-180908-pr-1444</title>
+  <style>
+code[class*=language-],pre[class*=language-]{color:#ccc;background:0 0;font-family:Consolas,Monaco,'Andale Mono','Ubuntu Mono',monospace;font-size:1em;text-align:left;white-space:pre;word-spacing:normal;word-break:normal;word-wrap:normal;line-height:1.5;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-hyphens:none;-moz-hyphens:none;-ms-hyphens:none;hyphens:none}pre[class*=language-]{padding:1em;margin:.5em 0;overflow:auto}:not(pre)>code[class*=language-],pre[class*=language-]{background:#2d2d2d}:not(pre)>code[class*=language-]{padding:.1em;border-radius:.3em;white-space:normal}.token.block-comment,.token.cdata,.token.comment,.token.doctype,.token.prolog{color:#999}.token.punctuation{color:#ccc}.token.attr-name,.token.deleted,.token.namespace,.token.tag{color:#e2777a}.token.function-name{color:#6196cc}.token.boolean,.token.function,.token.number{color:#f08d49}.token.class-name,.token.constant,.token.property,.token.symbol{color:#f8c555}.token.atrule,.token.builtin,.token.important,.token.keyword,.token.selector{color:#cc99cd}.token.attr-value,.token.char,.token.regex,.token.string,.token.variable{color:#7ec699}.token.entity,.token.operator,.token.url{color:#67cdcc}.token.bold,.token.important{font-weight:700}.token.italic{font-style:italic}.token.entity{cursor:help}.token.inserted{color:green}
+  </style>
+  <style>
+/* Deep Review — canonical stylesheet
+ * Inlined into each generated HTML file by the beautify-review skill.
+ * Edit this file to change the look of all future reviews.
+ */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  line-height: 1.6;
+  color: #1f2937;
+  background: #f8f9fb;
+  margin: 0;
+  padding: 2rem 1rem;
+}
+main { max-width: 900px; margin: 0 auto; }
+h1 { font-size: 1.6rem; margin-bottom: 0.5rem; color: #111827; }
+h2 { font-size: 1.35rem; margin-top: 2.5rem; margin-bottom: 1rem; color: #111827; border-bottom: 2px solid #e5e7eb; padding-bottom: 0.4rem; }
+h3 { font-size: 1.1rem; margin-top: 1.5rem; margin-bottom: 0.8rem; }
+hr { border: none; border-top: 2px solid #e5e7eb; margin: 2rem 0; }
+a { color: #2563eb; text-decoration: none; }
+a:hover { text-decoration: underline; }
+code { font-family: "SF Mono", "Fira Code", "Fira Mono", Menlo, Consolas, monospace; font-size: 0.85em; background: #f3f4f6; padding: 0.15em 0.35em; border-radius: 4px; }
+
+/* Code blocks — override Prism defaults */
+pre { margin: 0 !important; border-radius: 0 0 8px 8px !important; }
+pre[class*="language-"] { font-size: 0.78rem; line-height: 1.3; }
+pre code { background: none; padding: 0; }
+
+/* Report metadata table */
+.meta-table { width: 100%; border-collapse: collapse; margin-bottom: 1.5rem; }
+.meta-table td { padding: 0.35rem 0.6rem; border: 1px solid #e5e7eb; vertical-align: top; }
+.meta-table td:first-child { font-weight: 600; width: 140px; background: #f9fafb; white-space: nowrap; }
+
+/* Cards — every section and finding lives in a card */
+.card { border-radius: 10px; padding: 1.2rem 1.4rem; margin-bottom: 1.2rem; }
+.card-neutral { background: #f1f3f5; border: 1px solid #d5d9e0; }
+.card-critical { background: #ffeef0; border: 1px solid #f5c6cb; }
+.card-important { background: #fff0e0; border: 1px solid #f5d9a8; }
+.card-suggestion { background: #f0f6ff; border: 1px solid #c7d9f5; }
+.card-design { background: #f0faf4; border: 1px solid #b7e4c7; }
+
+/* Severity section headings — colored to match their cards */
+.section-critical { color: #9b1c1c; }
+.section-important { color: #92400e; }
+.section-suggestion { color: #1e40af; }
+.section-design { color: #065f46; }
+
+/* Agent attribution pills */
+.pill { display: inline-block; font-size: 0.72rem; font-weight: 600; padding: 0.15em 0.55em; border-radius: 999px; margin-right: 0.3em; vertical-align: middle; letter-spacing: 0.01em; }
+.pill-claude { background: #e9d5ff; color: #6b21a8; }
+.pill-codex { background: #d1fae5; color: #065f46; }
+.pill-gemini { background: #ffe4e6; color: #9f1239; }
+.pill-qwen { background: #fed7aa; color: #9a3412; }
+.pill-gemma { background: #fef9c3; color: #854d0e; }
+.pill-glm { background: #cffafe; color: #155e75; }
+
+/* Finding titles */
+.finding-title { font-weight: 700; font-size: 1rem; margin-bottom: 0.6rem; line-height: 1.4; }
+.finding-num { font-weight: 800; }
+.pass-tag, .title-note { font-weight: 400; color: #6b7280; }
+
+/* Code file header — dark bar above each source code block.
+ * The filename is a GitHub permalink to the displayed line range.
+ * Text color is light gray (#adbac7) for the bar, green (#7ee787)
+ * for the hyperlink — matching GitHub's dark-mode file header. */
+.code-file-header { background: #2d333b; color: #adbac7; font-family: "SF Mono", "Fira Code", Menlo, Consolas, monospace; font-size: 0.75rem; padding: 0.4rem 0.9rem; border-radius: 8px 8px 0 0; margin-top: 0.8rem; }
+.code-file-header a { color: #7ee787; }
+.code-file-header a:hover { text-decoration: underline; }
+
+/* Line numbers (CSS counters) and line highlighting */
+.code-line { display: block; }
+.code-line::before {
+  content: counter(line);
+  counter-increment: line;
+  display: inline-block;
+  width: 3em;
+  margin-right: 0.8em;
+  padding-right: 0.5em;
+  text-align: right;
+  color: #636e7b;
+  border-right: 1px solid #3d4556;
+  user-select: none;
+}
+.line-hl { background: rgba(255, 199, 0, 0.18); }
+
+/* Pilcrow anchor links — hidden until parent is hovered */
+.pilcrow { color: #d1d5db; text-decoration: none; font-weight: 400; margin-left: 0.4em; opacity: 0; transition: opacity 0.15s; }
+h2:hover .pilcrow, h3:hover .pilcrow, .finding-title:hover .pilcrow { opacity: 1; }
+.pilcrow:hover { color: #6b7280; text-decoration: none; }
+
+/* Tables written directly in a section body. parseTable classes only the
+ * Retro and Summary tables, so every other one arrives unclassed. */
+table:not([class]) { width: 100%; border-collapse: collapse; margin: 0.8rem 0; font-size: 0.9rem; }
+table:not([class]) th, table:not([class]) td { padding: 0.45rem 0.7rem; border: 1px solid #e5e7eb; text-align: left; vertical-align: top; }
+table:not([class]) th { background: #f3f4f6; font-weight: 600; }
+table:not([class]) tr:nth-child(even) { background: #f9fafb; }
+/* A long path or job name offers no break of its own, so one cell can push
+ * the whole page into a horizontal scroll. Let those tokens wrap. */
+table:not([class]) code { overflow-wrap: anywhere; }
+
+/* Collapsible folds, for the bulk detail a report keeps out of the way */
+details { margin: 0.8rem 0; }
+summary { cursor: pointer; font-weight: 600; }
+
+/* Agent retro summary table */
+.retro-table { width: 100%; border-collapse: collapse; margin-top: 0.8rem; font-size: 0.9rem; table-layout: fixed; }
+.retro-table th, .retro-table td { padding: 0.45rem 0.7rem; border: 1px solid #e5e7eb; text-align: left; }
+.retro-table th { background: #f3f4f6; font-weight: 600; }
+.retro-table tr:nth-child(even) { background: #f9fafb; }
+
+/* Supply-chain Summary table — first column gets breathing room,
+ * numeric middle columns center, header keeps its label on one line. */
+.summary-table { width: 100%; border-collapse: collapse; margin: 0.4rem 0 0.8rem; font-size: 0.92rem; }
+.summary-table th, .summary-table td {
+  padding: 0.4rem 0.7rem;
+  border: 1px solid #d5d9e0;
+  vertical-align: top;
+  text-align: left;
+}
+.summary-table th { background: rgba(255, 255, 255, 0.65); font-weight: 600; white-space: nowrap; }
+.summary-table td:first-child { min-width: 11rem; white-space: nowrap; }
+.summary-table th:not(:first-child):not(:last-child),
+.summary-table td:not(:first-child):not(:last-child) { text-align: center; }
+
+/* Lists and paragraphs inside cards */
+.card ul, .card ol { margin: 0.4rem 0; padding-left: 1.5rem; }
+.card li { margin-bottom: 0.3rem; }
+.card p { margin: 0.5rem 0; }
+.card p:first-child { margin-top: 0; }
+
+/* Supply-chain issue rows — used by issueList for bullets that
+ * uniformly start with a `file:line` reference. The location renders
+ * in a dark bar above the description so the eye picks up the path
+ * separately from the prose. */
+.issue-list { margin: 0.6rem 0; }
+.issue-row {
+  margin-bottom: 0.7rem;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 6px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.55);
+}
+.issue-loc {
+  background: #2d333b;
+  color: #adbac7;
+  padding: 0.3rem 0.7rem;
+  font-family: "SF Mono", "Fira Code", Menlo, Consolas, monospace;
+  font-size: 0.78rem;
+}
+.issue-loc a { color: #7ee787; text-decoration: none; }
+.issue-loc a:hover { text-decoration: underline; }
+.issue-loc code { background: none; padding: 0; color: inherit; font-size: 1em; }
+.issue-desc { padding: 0.55rem 0.8rem; }
+.issue-desc code { font-size: 0.85em; }
+
+/* Verdict highlight in metadata table */
+.verdict { font-weight: 700; }
+
+/* GitHub reference tooltips — shown on hover for #N links */
+.gh-tooltip {
+  position: absolute;
+  background: #1f2328;
+  color: #e6edf3;
+  padding: 0.55em 0.75em;
+  border-radius: 6px;
+  font-size: 0.82rem;
+  line-height: 1.4;
+  max-width: 380px;
+  z-index: 100;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s;
+  box-shadow: 0 3px 12px rgba(0,0,0,0.28);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+.gh-tooltip-state {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 0.15em 0.5em;
+  border-radius: 999px;
+  margin-right: 0.4em;
+  vertical-align: baseline;
+  white-space: nowrap;
+}
+.gh-state-open { background: #238636; color: #fff; }
+.gh-state-closed { background: #848d97; color: #fff; }
+.gh-state-merged { background: #8957e5; color: #fff; }
+.gh-tooltip-title { vertical-align: baseline; }
+
+/* Mobile */
+@media (max-width: 640px) {
+  body { padding: 1rem 0.5rem; }
+  .card { padding: 0.9rem 1rem; }
+  pre code { font-size: 0.72rem; }
+}
+
+/* Reproducers and patches, collapsed so a long block keeps the next finding on screen */
+details.fold { margin: 0.8rem 0; border: 1px solid #d0d7de; border-radius: 8px; overflow: hidden; }
+details.fold > summary { cursor: pointer; padding: 0.45rem 0.9rem; font-size: 0.8rem; font-weight: 600; color: #57606a; background: #f6f8fa; user-select: none; }
+details.fold > summary:hover { background: #eef1f4; }
+details.fold[open] > summary { border-bottom: 1px solid #d0d7de; }
+details.fold pre { border-radius: 0 !important; }
+details.fold .code-file-header { margin-top: 0; border-radius: 0; }
+
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Deep Review: 20261207-180908-pr-1444</h1>
+
+    <table class="meta-table">
+      <tr><td>Date</td><td>2026-12-07 18:09</td></tr>
+      <tr><td>Repo</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2">rancher-sandbox/rancher-desktop-2</a></td></tr>
+      <tr><td>Round</td><td>2 (of target)</td></tr>
+      <tr><td>Author</td><td><a href="https://github.com/Nino-K">@Nino-K</a></td></tr>
+      <tr><td>PR</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/pull/1444" class="gh-ref" data-title="Supply containerd, runc, and CNI plugins from `nerdctl-full`" data-state="open" data-type="pr">#1444</a> — Supply containerd, runc, and CNI plugins from <code>nerdctl-full</code></td></tr>
+      <tr><td>Branch</td><td><code>nerdctl-full-883</code></td></tr>
+      <tr><td>Commits</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/647a4e044"><code>647a4e044</code></a> Supply containerd, runc, and CNI plugins from <code>nerdctl-full</code><br><a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/e893ed7dd"><code>e893ed7dd</code></a> Read containerd container ports from network-config.json</td></tr>
+      <tr><td>Review SHA</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/e893ed7ddde6360c5fe5edc8e1a12c5ab555fe7c"><code>e893ed7ddde6360c5fe5edc8e1a12c5ab555fe7c</code></a></td></tr>
+      <tr><td>Reviewers</td><td><span class="pill pill-claude">Claude Opus 5.5</span> (effort: high), <span class="pill pill-codex">Codex GPT 6 Astra</span> (effort: high), <span class="pill pill-gemini">Gemini 3.1 Pro</span> (effort: default), <span class="pill pill-gemini">Gemini 3.5 Flash</span> (effort: default)</td></tr>
+      <tr><td>Verdict</td><td><span class="verdict">Merge with fixes</span> &mdash; the port reader works on all three platforms, but it delays every new container&#39;s mirror on Windows, which fails two Windows tests, and three test gaps remain</td></tr>
+      <tr><td>Wall-clock time</td><td><code>25 min 5 s (excludes 1 h 41 min 28 s waiting on 1 question)</code></td></tr>
+    </table>
+
+    <hr>
+
+    <hr>
+    <h2 id="executive-summary">Executive Summary <a href="#executive-summary" class="pilcrow">&#182;</a></h2>
+
+    <div class="card card-neutral">
+    <p>The PR takes containerd, runc, tini and the CNI plugins from nerdctl-full 2.4.3, adds flannel, and now reads published ports from nerdctl&#39;s <code>network-config.json</code> over ssh. The amend applied round 1&#39;s runtime fixes and most of its documentation fixes, and the ports test passes on all three platforms. But the ssh read runs before each new container&#39;s mirror exists, which delays mirrors by 0.9 s on Windows and fails two Windows BATS tests. Three test gaps remain.</p>
+    </div>
+    <hr>
+    <h2 id="critical-issues" class="section-critical">Critical Issues <a href="#critical-issues" class="pilcrow">&#182;</a></h2>
+
+    <div class="card card-critical">
+    <p>None.</p>
+    </div>
+    <hr>
+    <h2 id="important-issues" class="section-important">Important Issues <a href="#important-issues" class="pilcrow">&#182;</a></h2>
+
+    <div class="card card-important" data-file="rdd/pkg/controllers/app/engine/controllers/sync_containers_containerd.go">
+      <div class="finding-title" id="I1">
+        <span class="finding-num">I1.</span> The ssh read runs before a new container&#39;s first mirror apply, so on Windows the mirror lags 0.9 s and two tests fail<a href="#I1" class="pilcrow">&#182;</a>
+      </div>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/e893ed7ddde6360c5fe5edc8e1a12c5ab555fe7c/rdd/pkg/controllers/app/engine/controllers/sync_containers_containerd.go#L168-L182">rdd/pkg/controllers/app/engine/controllers/sync_containers_containerd.go</a></div>
+      <pre data-start="168" data-line="173-177"><code class="language-go">	// containerd knows nothing about published ports; nerdctl records the
+	// mapping it asked CNI for. Containers created through CRI carry no such
+	// label, so pod ports stay empty. An unparsable label clears the mirror&#39;s
+	// ports rather than keeping the last good list: the mapping cannot be read
+	// any more, and a stale one would still be served as current.
+	ports, err := w.containerdPorts(nsCtx, mirrorName, info)
+	if err != nil {
+		logf.FromContext(nsCtx).WithName(&quot;containerd-watcher&quot;).
+			V(1).Info(&quot;Clearing ports&quot;, &quot;id&quot;, info.ID, &quot;error&quot;, err)
+	}
+	statusApply.WithPorts(ports...)
+
+	// Derive the run state from the task, if any.
+	status := containersv1alpha1.ContainerStatusCreated
+	task, err := ctr.Task(nsCtx, nil)</code></pre>
+    <p><code>applyContainer</code> computes the ports before it applies the mirror, and the watcher handles every event on one goroutine. Each container&#39;s first port read runs ssh, and on Windows <code>guestexec.Command</code> drops ssh&#39;s ControlPath, so each read opens a new connection. In CI, the time from &quot;Container created&quot; to the mirror&#39;s first APPLY grew from 26 ms to 901 ms on Windows and from 19 ms to 65 ms on Ubuntu. Tests 91 and 100 start a container, then run <code>rdd ctl wait --for=jsonpath</code>, which fails with NotFound while the mirror is missing. Both passed at <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/647a4e044"><code>647a4e044</code></a> and in the 26 earlier Windows runs on record. Users see each new container about a second late.</p>
+      <details class="fold">
+        <summary>Reproducer</summary>
+      <pre><code class="language-bash"># Save as probe-mirror-delay.sh; run: bash probe-mirror-delay.sh (needs gh and python3)
+# Compares the Windows bats-app job before (647a4e044) and after (e893ed7dd)
+# the ports commit: the stop-action test results, and the time from the
+# watcher&#39;s &quot;Container created&quot; log line to the mirror&#39;s first APPLY.
+set -o errexit -o nounset -o pipefail
+repo=rancher-sandbox/rancher-desktop-2
+tmp=$(mktemp -d)
+trap &#39;rm -rf &quot;${tmp:?}&quot;&#39; EXIT
+for pair in 647a4e044:47929256134:147013016357 e893ed7dd:47953963413:147099075104; do
+    IFS=: read -r sha run job &lt;&lt;&lt;&quot;${pair}&quot;
+    echo &quot;== ${sha} (run ${run})&quot;
+    gh api --allow-escape-sequences &quot;repos/${repo}/actions/jobs/${job}/logs&quot; |
+        grep -a -o -E &#39;(not )?ok (85|91|100) [a-z ]+&#39; || true
+    gh run download &quot;${run}&quot; --repo &quot;${repo}&quot; \
+        --name rdd-logs-windows-latest-bats-app --dir &quot;${tmp}/${sha}&quot;
+    python3 - &quot;${tmp}/${sha}&quot; &lt;&lt;&#39;PY&#39;
+import datetime, glob, re, sys
+created, first = {}, {}
+for f in sorted(glob.glob(sys.argv[1] + &#39;/**/rdd.stderr*.log&#39;, recursive=True)):
+    for line in open(f, errors=&#39;replace&#39;):
+        m = re.match(r&#39;I\d{4} (\d\d:\d\d:\d\d\.\d+)&#39;, line)
+        if not m:
+            continue
+        t = datetime.datetime.strptime(m.group(1), &#39;%H:%M:%S.%f&#39;)
+        c = re.search(r&#39;&quot;Container created&quot;.*id=&quot;([0-9a-f]{64})&quot;&#39;, line)
+        if c and c.group(1) not in created:
+            created[c.group(1)] = t
+        a = re.search(r&#39;verb=&quot;APPLY&quot; URI=&quot;[^&quot;]*/containers/([0-9a-f]{64})\?&#39;, line)
+        if a and a.group(1) in created and a.group(1) not in first:
+            first[a.group(1)] = t
+g = sorted((first[k] - created[k]).total_seconds() for k in first)
+print(&#39;create -&gt; first mirror APPLY: n=%d min=%.3fs median=%.3fs max=%.3fs&#39; % (len(g), g[0], g[len(g) // 2], g[-1]))
+PY
+done</code></pre>
+      <pre><code class="language-text">$ bash probe-mirror-delay.sh
+== 647a4e044 (run 47929256134)
+not ok 85 container mirror reports published ports in 
+ok 91 stop action stops a running container in 
+ok 100 stop action honors the container stop signal in 
+create -&gt; first mirror APPLY: n=33 min=0.023s median=0.026s max=0.049s
+== e893ed7dd (run 47953963413)
+ok 85 container mirror reports published ports in 
+not ok 91 stop action stops a running container in 
+not ok 100 stop action honors the container stop signal in 
+create -&gt; first mirror APPLY: n=35 min=0.872s median=0.901s max=0.983s</code></pre>
+      </details>
+    <p>Fix: apply the mirror before reading the file, or read it off the event goroutine and sync the container again when the read finishes. A <code>--for=create</code> wait in the two tests alone would hide the delay.</p>
+    <p>No patch: both remedies change how the watcher handles events, which is the author&#39;s design choice, and only the Windows <code>bats-app</code> job can show whether one clears the two failures.</p>
+    </div>
+    <div class="card card-important" data-file="rdd/bats/tests/32-app-controllers/engine-containerd.bats">
+      <div class="finding-title" id="I2">
+        <span class="finding-num">I2.</span> The new compose test counts members once, after a condition that turns true on the first member <span class="pill pill-claude">Claude Opus 5.5</span> <span class="pill pill-codex">Codex GPT 6 Astra</span><a href="#I2" class="pilcrow">&#182;</a>
+      </div>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/e893ed7ddde6360c5fe5edc8e1a12c5ab555fe7c/rdd/bats/tests/32-app-controllers/engine-containerd.bats#L903-L917">rdd/bats/tests/32-app-controllers/engine-containerd.bats</a></div>
+      <pre data-start="903" data-line="908-912"><code class="language-bash">    cd &quot;${HOST_TMPDIR}&quot;
+    nerdctl compose up --detach
+
+    rdd ctl wait --for=create --namespace=&quot;${RDD_NAMESPACE}&quot; \
+        ComposeProject/default.rdd-bats-two --timeout=60s
+    wait_for_resource_condition ComposeProject default.rdd-bats-two HasMembers reason Found
+    run -0 rdd ctl get ComposeProject/default.rdd-bats-two --namespace=&quot;${RDD_NAMESPACE}&quot; \
+        -o jsonpath=&#39;{.status.containers[*].name}&#39;
+    read -ra members &lt;&lt;&lt;&quot;${output}&quot;
+    assert_equal &quot;${#members[@]}&quot; 2
+    nerdctl compose down
+}
+
+@test &quot;nerdctl compose cp takes a backslash path as the host side&quot; {
+    skip_on_unix</code></pre>
+    <p><code>reconcileContainer</code> sets <code>HasMembers=True/Found</code> each time it adds a member (<a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/e893ed7ddde6360c5fe5edc8e1a12c5ab555fe7c/rdd/pkg/controllers/containers/compose/compose_reconciler.go#L483-L490"><code>compose_reconciler.go:483-490</code></a>). So line 908 can return while only the first service is a member, and line 909 reads the list once. The second container&#39;s mirror can still be on its way, and I1 adds 0.9 s to each mirror on Windows. The test passed in all three <code>bats-app</code> jobs at this head, so a failure would show up as a flake. The probe drives the reconciler with a fake client, one member at a time.</p>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/e893ed7ddde6360c5fe5edc8e1a12c5ab555fe7c/rdd/pkg/controllers/containers/compose/compose_reconciler.go#L478-L495">rdd/pkg/controllers/containers/compose/compose_reconciler.go</a></div>
+      <pre data-start="478" data-line="483-490"><code class="language-go">			project.Status.Containers = append(project.Status.Containers, v1alpha1.ComposeProjectContainer{
+				Name: containerID,
+				UID:  container.GetUID(),
+			})
+		}
+		if changed {
+			apimeta.SetStatusCondition(&amp;project.Status.Conditions, metav1.Condition{
+				Type:    v1alpha1.ComposeProjectConditionHasMembers,
+				Status:  metav1.ConditionTrue,
+				Reason:  v1alpha1.ComposeHasMembersReasonFound,
+				Message: fmt.Sprintf(&quot;last found member: %s %s&quot;, req.Kind, container.GetName()),
+			})
+			return r.Status().Update(ctx, project)
+		}
+		return nil
+	})
+	return ctrl.Result{}, err
+}</code></pre>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/e893ed7ddde6360c5fe5edc8e1a12c5ab555fe7c/rdd/bats/tests/32-app-controllers/engine-containerd.bats#L904-L914">rdd/bats/tests/32-app-controllers/engine-containerd.bats</a></div>
+      <pre data-start="904" data-line="909"><code class="language-bash">    nerdctl compose up --detach
+
+    rdd ctl wait --for=create --namespace=&quot;${RDD_NAMESPACE}&quot; \
+        ComposeProject/default.rdd-bats-two --timeout=60s
+    wait_for_resource_condition ComposeProject default.rdd-bats-two HasMembers reason Found
+    run -0 rdd ctl get ComposeProject/default.rdd-bats-two --namespace=&quot;${RDD_NAMESPACE}&quot; \
+        -o jsonpath=&#39;{.status.containers[*].name}&#39;
+    read -ra members &lt;&lt;&lt;&quot;${output}&quot;
+    assert_equal &quot;${#members[@]}&quot; 2
+    nerdctl compose down
+}</code></pre>
+      <details class="fold">
+        <summary>Reproducer</summary>
+      <pre><code class="language-go">// Save as rdd/pkg/controllers/containers/compose/probe_hasmembers_test.go;
+// run: cd rdd &amp;&amp; go test -count=1 -run TestProbeHasMembers -v ./pkg/controllers/containers/compose/
+package compose
+
+import (
+	&quot;fmt&quot;
+	&quot;testing&quot;
+
+	apimeta &quot;k8s.io/apimachinery/pkg/api/meta&quot;
+	&quot;k8s.io/apimachinery/pkg/types&quot;
+	&quot;sigs.k8s.io/controller-runtime/pkg/client&quot;
+
+	&quot;github.com/rancher-sandbox/rancher-desktop-daemon/pkg/apis/containers/v1alpha1&quot;
+	&quot;github.com/rancher-sandbox/rancher-desktop-daemon/pkg/util/api&quot;
+)
+
+// The bats test waits for HasMembers=Found and then reads the member list
+// once. Reconcile the two services of one project one at a time and report
+// what that read would see after each step.
+func TestProbeHasMembers(t *testing.T) {
+	labels := map[string]string{composeProjectLabel: &quot;rdd-bats-two&quot;, composeConfigHashLabel: &quot;h&quot;}
+	one := newContainer(k8sNamespace, &quot;one&quot;, dockerNamespace, labels)
+	two := newContainer(k8sNamespace, &quot;two&quot;, dockerNamespace, labels)
+	r, _ := newReconciler(t, one, two)
+	key := types.NamespacedName{
+		Name:      api.MirrorName[*v1alpha1.ComposeProject](fmt.Sprintf(&quot;%s.%s&quot;, dockerNamespace, &quot;rdd-bats-two&quot;)),
+		Namespace: k8sNamespace,
+	}
+	for _, c := range []*v1alpha1.Container{one, two} {
+		if _, err := reconcileKind(r, v1alpha1.ContainerKind, client.ObjectKeyFromObject(c), c.GetUID()); err != nil {
+			t.Fatal(err)
+		}
+		var p v1alpha1.ComposeProject
+		if err := r.Get(t.Context(), key, &amp;p); err != nil {
+			t.Fatal(err)
+		}
+		cond := apimeta.FindStatusCondition(p.Status.Conditions, v1alpha1.ComposeProjectConditionHasMembers)
+		t.Logf(&quot;after reconciling %q: HasMembers=%s/%s, members=%d&quot;, c.GetName(), cond.Status, cond.Reason, len(p.Status.Containers))
+	}
+}</code></pre>
+      <pre><code class="language-text">$ cd rdd &amp;&amp; go test -count=1 -run TestProbeHasMembers -v ./pkg/controllers/containers/compose/
+=== RUN   TestProbeHasMembers
+    probe_hasmembers_test.go:38: after reconciling &quot;one&quot;: HasMembers=True/Found, members=1
+    probe_hasmembers_test.go:38: after reconciling &quot;two&quot;: HasMembers=True/Found, members=2
+--- PASS: TestProbeHasMembers (0.04s)
+PASS
+ok  	github.com/rancher-sandbox/rancher-desktop-daemon/pkg/controllers/containers/compose	0.516s</code></pre>
+      </details>
+    <p>Fix: wait for the second member before counting. shfmt and shellcheck pass on the patched file, but the test did not run, because that needs a VM.</p>
+      <details class="fold">
+        <summary>Patch</summary>
+      <pre><code class="language-diff">diff --git a/rdd/bats/tests/32-app-controllers/engine-containerd.bats b/rdd/bats/tests/32-app-controllers/engine-containerd.bats
+index cf2ad05b3..8b80f9301 100644
+--- a/rdd/bats/tests/32-app-controllers/engine-containerd.bats
++++ b/rdd/bats/tests/32-app-controllers/engine-containerd.bats
+@@ -905,7 +905,9 @@ EOF
+ 
+     rdd ctl wait --for=create --namespace=&quot;${RDD_NAMESPACE}&quot; \
+         ComposeProject/default.rdd-bats-two --timeout=60s
+-    wait_for_resource_condition ComposeProject default.rdd-bats-two HasMembers reason Found
++    # HasMembers turns Found with the first member, so wait for the second.
++    rdd ctl wait --for=jsonpath=&#39;{.status.containers[1].name}&#39; \
++        --namespace=&quot;${RDD_NAMESPACE}&quot; ComposeProject/default.rdd-bats-two --timeout=60s
+     run -0 rdd ctl get ComposeProject/default.rdd-bats-two --namespace=&quot;${RDD_NAMESPACE}&quot; \
+         -o jsonpath=&#39;{.status.containers[*].name}&#39;
+     read -ra members &lt;&lt;&lt;&quot;${output}&quot;</code></pre>
+      </details>
+    </div>
+    <div class="card card-important" data-file="rdd/bats/tests/32-app-controllers/engine-containerd.bats">
+      <div class="finding-title" id="I3">
+        <span class="finding-num">I3.</span> The containerd tests never fetch a published port from the host <span class="pill pill-claude">Claude Opus 5.5</span> <span class="pill pill-codex">Codex GPT 6 Astra</span> <span class="pill pill-gemini">Gemini 3.1 Pro</span> <span class="pill pill-gemini">Gemini 3.5 Flash</span><a href="#I3" class="pilcrow">&#182;</a>
+      </div>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/e893ed7ddde6360c5fe5edc8e1a12c5ab555fe7c/rdd/bats/tests/32-app-controllers/engine-containerd.bats#L187-L205">rdd/bats/tests/32-app-controllers/engine-containerd.bats</a></div>
+      <pre data-start="187" data-line="192-200"><code class="language-bash">    run -0 rdd ctl get container &quot;${cid}&quot; --namespace=&quot;${RDD_NAMESPACE}&quot; \
+        -o jsonpath=&#39;{.status.path} {.status.args[0]}&#39;
+    assert_output &quot;sleep inf&quot;
+}
+
+@test &quot;container mirror reports published ports&quot; {
+    run_e -0 nerdctl inspect --format &#39;{{.Id}}&#39; mirror-detail
+    cid=${output}
+
+    # containerd knows of no published ports; the mapping is nerdctl&#39;s.
+    run -0 rdd ctl get container &quot;${cid}&quot; --namespace=&quot;${RDD_NAMESPACE}&quot; \
+        -o jsonpath=&#39;{.status.ports[0].name} {.status.ports[0].bindings[0].hostPort}&#39;
+    assert_output &quot;80/tcp 18080&quot;
+}
+
+@test &quot;container mirror reports a start time&quot; {
+    run_e -0 nerdctl inspect --format &#39;{{.Id}}&#39; mirror-detail
+    cid=${output}
+</code></pre>
+    <p><a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/882" class="gh-ref" data-title="Read containerd container ports from nerdctl&#39;s network-config.json" data-state="open" data-type="issue">#882</a> asks for a test that serves HTTP with <code>nerdctl run --publish</code> and fetches a page from the host. The commit adds the compose test from <a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/882" class="gh-ref" data-title="Read containerd container ports from nerdctl&#39;s network-config.json" data-state="open" data-type="issue">#882</a> but not this one. Test 85 checks the mirror&#39;s <code>status.ports</code>, and its busybox container doesn&#39;t listen on port 80, so it passes when the host can&#39;t connect. Yet reaching the port from the host is what the bump changes for users. nerdctl 2.4.3&#39;s OCI hook holds each published port with a listening socket (<code>pkg/ocihook/ocihook.go:431</code>), and 2.1.2 doesn&#39;t open one. <a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/e893ed7ddde6360c5fe5edc8e1a12c5ab555fe7c/rdd/bats/tests/32-app-controllers/engine-docker.bats#L289"><code>engine-docker.bats:289</code></a> covers the moby side.</p>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/e893ed7ddde6360c5fe5edc8e1a12c5ab555fe7c/rdd/bats/tests/32-app-controllers/engine-docker.bats#L284-L294">rdd/bats/tests/32-app-controllers/engine-docker.bats</a></div>
+      <pre data-start="284" data-line="289"><code class="language-bash">    docker rm --force test-exposed test-published
+}
+
+# --- Host connectivity ---
+
+@test &quot;published container port is reachable from the host&quot; {
+    # Run nginx with a published port and reach it from the host. The
+    # container listens on 0.0.0.0 inside the VM; the Lima template forwards
+    # each guest 0.0.0.0 port to the host, so localhost:&lt;port&gt; reaches the
+    # containerized application.
+    #</code></pre>
+      <details class="fold">
+        <summary>Reproducer</summary>
+      <pre><code class="language-bash"># Save as probe-host-port.sh; run from the repo root: bash probe-host-port.sh
+for f in rdd/bats/tests/32-app-controllers/engine-docker.bats rdd/bats/tests/32-app-controllers/engine-containerd.bats; do
+    echo &quot;== ${f}: fetches through a published port&quot;
+    grep -n &#39;assert_http_body&#39; &quot;${f}&quot; || echo &quot;(none)&quot;
+done</code></pre>
+      <pre><code class="language-text">$ bash probe-host-port.sh
+== rdd/bats/tests/32-app-controllers/engine-docker.bats: fetches through a published port
+308:        assert_http_body &quot;http://localhost:${host_port}&quot; --partial &quot;Welcome to nginx&quot;
+== rdd/bats/tests/32-app-controllers/engine-containerd.bats: fetches through a published port
+(none)</code></pre>
+      </details>
+    <p>Fix: add the test, modeled on the moby one. It uses port 18081 because <code>mirror-detail</code> holds 18080 until the test before it ends. It never waits for a mirror, so I1&#39;s delay can&#39;t affect it. shfmt and shellcheck pass, but the test did not run, because that needs a VM.</p>
+      <details class="fold">
+        <summary>Patch</summary>
+      <pre><code class="language-diff">diff --git a/rdd/bats/tests/32-app-controllers/engine-containerd.bats b/rdd/bats/tests/32-app-controllers/engine-containerd.bats
+index cf2ad05b3..bf3cecee0 100644
+--- a/rdd/bats/tests/32-app-controllers/engine-containerd.bats
++++ b/rdd/bats/tests/32-app-controllers/engine-containerd.bats
+@@ -228,6 +228,16 @@ assert_containerd_socket_open() {
+     nerdctl rm --force mirror-detail
+ }
+ 
++@test &quot;published container port is reachable from the host&quot; {
++    # &quot;container mirror reports published ports&quot; checks only the mirror;
++    # this test fetches a page through the published port from the host.
++    nerdctl pull --quiet nginx
++    nerdctl run --detach --name test-connect --publish 18081:80 nginx
++    try --max 30 --delay 2 -- \
++        assert_http_body &quot;http://localhost:18081&quot; --partial &quot;Welcome to nginx&quot;
++    nerdctl rm --force test-connect
++}
++
+ # --- Namespace lifecycle ---
+ 
+ @test &quot;creating a containerd namespace creates its mirror&quot; {</code></pre>
+      </details>
+    </div>
+    <div class="card card-important" data-file="rdd/pkg/controllers/app/engine/controllers/sync_containers_containerd.go">
+      <div class="finding-title" id="I4">
+        <span class="finding-num">I4.</span> The tests pin neither the guard that keeps CRI containers from triggering a guest read nor the decode-error branch <span class="pill pill-claude">Claude Opus 5.5</span> <span class="pill pill-codex">Codex GPT 6 Astra</span><a href="#I4" class="pilcrow">&#182;</a>
+      </div>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/e893ed7ddde6360c5fe5edc8e1a12c5ab555fe7c/rdd/pkg/controllers/app/engine/controllers/sync_containers_containerd.go#L354-L367">rdd/pkg/controllers/app/engine/controllers/sync_containers_containerd.go</a></div>
+      <pre data-start="354" data-line="359-362"><code class="language-go">// stay empty.
+func (w *containerdWatcher) containerdPorts(ctx context.Context, mirrorName string, info containers.Container) ([]*containersv1alpha1apply.ContainerPortApplyConfiguration, error) {
+	if info.Labels[&quot;nerdctl/ports&quot;] != &quot;&quot; {
+		return containerdPorts(info)
+	}
+	stateDir := info.Labels[&quot;nerdctl/state-dir&quot;]
+	if stateDir == &quot;&quot; {
+		return nil, nil
+	}
+
+	w.portsMu.Lock()
+	mappings, ok := w.portsCache[mirrorName]
+	w.portsMu.Unlock()
+	if !ok {</code></pre>
+    <p>Without the guard, every event for a CRI or buildkit container runs <code>sudo -n cat network-config.json</code> over ssh, fails, and logs at V(1), while the ports still come out empty. The probe deletes the guard, and the package&#39;s tests still pass. They also pass when the <code>json.Unmarshal</code> error at line 375 is ignored, and then a garbled file caches an empty list for the container&#39;s lifetime. Deleting the cache store does fail them, so the probe can tell a pinned branch from an unpinned one.</p>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/e893ed7ddde6360c5fe5edc8e1a12c5ab555fe7c/rdd/pkg/controllers/app/engine/controllers/sync_containers_containerd.go#L370-L380">rdd/pkg/controllers/app/engine/controllers/sync_containers_containerd.go</a></div>
+      <pre data-start="370" data-line="375"><code class="language-go">			return nil, fmt.Errorf(&quot;failed to read network-config.json: %w&quot;, err)
+		}
+		var config struct {
+			PortMappings []cniPortMapping `json:&quot;portMappings&quot;`
+		}
+		if err := json.Unmarshal(data, &amp;config); err != nil {
+			return nil, fmt.Errorf(&quot;failed to unmarshal network-config.json: %w&quot;, err)
+		}
+		mappings = config.PortMappings
+		w.portsMu.Lock()
+		w.portsCache[mirrorName] = mappings</code></pre>
+      <details class="fold">
+        <summary>Reproducer</summary>
+      <pre><code class="language-bash"># Save as probe-unpinned.sh; run from the repo root: bash probe-unpinned.sh
+# Deletes each branch in turn and runs the package&#39;s tests; &quot;ok&quot; means no test pins it.
+set -o errexit -o nounset
+f=rdd/pkg/controllers/app/engine/controllers/sync_containers_containerd.go
+cp &quot;$f&quot; &quot;$f.orig&quot;
+trap &#39;mv &quot;$f.orig&quot; &quot;$f&quot;&#39; EXIT
+mutate() {
+    cp &quot;$f.orig&quot; &quot;$f&quot;
+    perl -0pi -e &quot;$2&quot; &quot;$f&quot;
+    if cmp -s &quot;$f&quot; &quot;$f.orig&quot;; then echo &quot;$1: substitution matched nothing&quot;; exit 1; fi
+    echo &quot;== $1&quot;
+    (cd rdd &amp;&amp; go test -count=1 ./pkg/controllers/app/engine/controllers/ 2&gt;&amp;1 | tail -1)
+}
+mutate &quot;state-dir guard deleted&quot; &#39;s/\tif stateDir == &quot;&quot; \{\n\t\treturn nil, nil\n\t\}\n//&#39;
+mutate &quot;unmarshal error ignored&quot; &#39;s/\t\tif err := json\.Unmarshal\(data, &amp;config\); err != nil \{\n.*?\n\t\t\}\n/\t\t_ = json.Unmarshal(data, &amp;config)\n/s&#39;
+mutate &quot;cache store deleted&quot; &#39;s/\t\tw\.portsCache\[mirrorName\] = mappings\n//&#39;</code></pre>
+      <pre><code class="language-text">$ bash probe-unpinned.sh
+== state-dir guard deleted
+ok  	github.com/rancher-sandbox/rancher-desktop-daemon/pkg/controllers/app/engine/controllers	1.246s
+== unmarshal error ignored
+ok  	github.com/rancher-sandbox/rancher-desktop-daemon/pkg/controllers/app/engine/controllers	1.287s
+== cache store deleted
+FAIL</code></pre>
+      </details>
+    <p>Fix: add a subtest for each branch. Each new subtest fails with its branch deleted and passes on the reviewed code, and the package passes with the patch. The first subtest&#39;s fake reports through the subtest&#39;s own <code>t</code>, so S5&#39;s problem doesn&#39;t apply.</p>
+      <details class="fold">
+        <summary>Patch</summary>
+      <pre><code class="language-diff">diff --git a/rdd/pkg/controllers/app/engine/controllers/sync_containers_containerd_test.go b/rdd/pkg/controllers/app/engine/controllers/sync_containers_containerd_test.go
+index 9403c72ca..095833688 100644
+--- a/rdd/pkg/controllers/app/engine/controllers/sync_containers_containerd_test.go
++++ b/rdd/pkg/controllers/app/engine/controllers/sync_containers_containerd_test.go
+@@ -161,4 +161,30 @@ func TestContainerdPortsFromNetworkConfig(t *testing.T) {
+ 		assert.ErrorContains(t, err, &quot;boom&quot;)
+ 		assert.Equal(t, len(failing.portsCache), 0)
+ 	})
++
++	t.Run(&quot;a container without a state dir reads nothing&quot;, func(t *testing.T) {
++		// CRI and buildkit containers carry no nerdctl labels.
++		unlabeled := &amp;containerdWatcher{
++			portsCache: make(map[string][]cniPortMapping),
++			readGuestFile: func(_ context.Context, path string) ([]byte, error) {
++				t.Errorf(&quot;read %s for a container without nerdctl/state-dir&quot;, path)
++				return nil, errors.New(&quot;unexpected read&quot;)
++			},
++		}
++		got, err := unlabeled.containerdPorts(t.Context(), &quot;k8s.io-pod&quot;, containers.Container{ID: &quot;pod&quot;})
++		assert.NilError(t, err)
++		assert.Equal(t, len(got), 0)
++	})
++
++	t.Run(&quot;an unparsable file reports an error and is not cached&quot;, func(t *testing.T) {
++		garbled := &amp;containerdWatcher{
++			portsCache: make(map[string][]cniPortMapping),
++			readGuestFile: func(context.Context, string) ([]byte, error) {
++				return []byte(&quot;{&quot;), nil
++			},
++		}
++		_, err := garbled.containerdPorts(t.Context(), &quot;n&quot;, info)
++		assert.ErrorContains(t, err, &quot;failed to unmarshal network-config.json&quot;)
++		assert.Equal(t, len(garbled.portsCache), 0)
++	})
+ }</code></pre>
+      </details>
+    </div>
+    <hr>
+    <h2 id="suggestions" class="section-suggestion">Suggestions <a href="#suggestions" class="pilcrow">&#182;</a></h2>
+
+    <div class="card card-suggestion" data-file="rdd/pkg/controllers/app/engine/controllers/sync_containers_containerd.go">
+      <div class="finding-title" id="S1">
+        <span class="finding-num">S1.</span> A missing <code>network-config.json</code> is an uncached error, where nerdctl reads it as no ports <span class="pill pill-gemini">Gemini 3.1 Pro</span> <span class="pill pill-claude">Claude Opus 5.5</span><a href="#S1" class="pilcrow">&#182;</a>
+      </div>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/e893ed7ddde6360c5fe5edc8e1a12c5ab555fe7c/rdd/pkg/controllers/app/engine/controllers/sync_containers_containerd.go#L363-L376">rdd/pkg/controllers/app/engine/controllers/sync_containers_containerd.go</a></div>
+      <pre data-start="363" data-line="368-371"><code class="language-go">
+	w.portsMu.Lock()
+	mappings, ok := w.portsCache[mirrorName]
+	w.portsMu.Unlock()
+	if !ok {
+		data, err := w.readGuestFile(ctx, path.Join(stateDir, &quot;network-config.json&quot;))
+		if err != nil {
+			return nil, fmt.Errorf(&quot;failed to read network-config.json: %w&quot;, err)
+		}
+		var config struct {
+			PortMappings []cniPortMapping `json:&quot;portMappings&quot;`
+		}
+		if err := json.Unmarshal(data, &amp;config); err != nil {
+			return nil, fmt.Errorf(&quot;failed to unmarshal network-config.json: %w&quot;, err)</code></pre>
+    <p>nerdctl 2.1.2 writes the <code>nerdctl/ports</code> label only when a container publishes a port (<code>pkg/cmd/container/create.go:733-739</code> at v2.1.2), and it never writes the file. So a 2.1.2 container without ports has a state dir but neither a label nor a file, and every event for it costs another failed ssh read. nerdctl&#39;s own <code>networkstore.Load</code> returns an empty list when the file is absent. Only containers that nerdctl 2.1.2 created lack the file.</p>
+    <p>Fix: have the guest command print nothing for a missing file, and cache an empty result for empty output.</p>
+    </div>
+    <div class="card card-suggestion" data-file="rdd/pkg/controllers/app/engine/controllers/sync_containers_containerd.go">
+      <div class="finding-title" id="S2">
+        <span class="finding-num">S2.</span> A transient read failure clears the ports, and the comment above the call covers only the label <span class="pill pill-claude">Claude Opus 5.5</span><a href="#S2" class="pilcrow">&#182;</a>
+      </div>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/e893ed7ddde6360c5fe5edc8e1a12c5ab555fe7c/rdd/pkg/controllers/app/engine/controllers/sync_containers_containerd.go#L163-L178">rdd/pkg/controllers/app/engine/controllers/sync_containers_containerd.go</a></div>
+      <pre data-start="163" data-line="168-173"><code class="language-go">	// equivalent of Docker&#39;s State.Error.
+	if e := info.Labels[&quot;nerdctl/error&quot;]; e != &quot;&quot; {
+		statusApply.WithError(e)
+	}
+
+	// containerd knows nothing about published ports; nerdctl records the
+	// mapping it asked CNI for. Containers created through CRI carry no such
+	// label, so pod ports stay empty. An unparsable label clears the mirror&#39;s
+	// ports rather than keeping the last good list: the mapping cannot be read
+	// any more, and a stale one would still be served as current.
+	ports, err := w.containerdPorts(nsCtx, mirrorName, info)
+	if err != nil {
+		logf.FromContext(nsCtx).WithName(&quot;containerd-watcher&quot;).
+			V(1).Info(&quot;Clearing ports&quot;, &quot;id&quot;, info.ID, &quot;error&quot;, err)
+	}
+	statusApply.WithPorts(ports...)</code></pre>
+    <p>An ssh failure now takes the same path as an unparsable label, but &quot;the mapping cannot be read any more&quot; is false for a transient failure. After a watcher restart, the cache starts out empty, so a read that fails during <code>fullSync</code> leaves a running container without ports until its next event. The comment also says that only CRI containers lack the label, but nerdctl 2.4.3&#39;s containers lack it too.</p>
+    <p>Fix: cover the file in the comment, and decide whether a failed read should keep the mirror&#39;s current ports.</p>
+    </div>
+    <div class="card card-suggestion" data-file="rdd/pkg/controllers/app/engine/controllers/sync_containers_containerd.go">
+      <div class="finding-title" id="S3">
+        <span class="finding-num">S3.</span> <code>LIMA_HOME</code> is set on every read, and the Lima instance name is a second copy <span class="pill pill-codex">Codex GPT 6 Astra</span> <span class="pill pill-claude">Claude Opus 5.5</span> <span class="pill pill-gemini">Gemini 3.1 Pro</span> <span class="pill pill-gemini">Gemini 3.5 Flash</span><a href="#S3" class="pilcrow">&#182;</a>
+      </div>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/e893ed7ddde6360c5fe5edc8e1a12c5ab555fe7c/rdd/pkg/controllers/app/engine/controllers/sync_containers_containerd.go#L334-L351">rdd/pkg/controllers/app/engine/controllers/sync_containers_containerd.go</a></div>
+      <pre data-start="334" data-line="339-346"><code class="language-go">}
+
+// limaVMName is the Lima instance that runs containerd.
+const limaVMName = &quot;rd&quot;
+
+// readGuestFile reads a file from the guest as root, since nerdctl&#39;s state
+// directories are not readable by the Lima user. The Lima library needs
+// LIMA_HOME, which the app controller does not otherwise use.
+func readGuestFile(ctx context.Context, path string) ([]byte, error) {
+	if err := os.Setenv(&quot;LIMA_HOME&quot;, instance.LimaHome()); err != nil {
+		return nil, fmt.Errorf(&quot;failed to set LIMA_HOME: %w&quot;, err)
+	}
+	stdout, _, err := guestexec.Run(ctx, limaVMName, &quot;sudo&quot;, &quot;-n&quot;, &quot;cat&quot;, path)
+	return stdout, err
+}
+
+// containerdPorts returns the container&#39;s port mappings. nerdctl 2.1.2 and
+// earlier record them in the nerdctl/ports label. Later versions write</code></pre>
+    <p><a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/882" class="gh-ref" data-title="Read containerd container ports from nerdctl&#39;s network-config.json" data-state="open" data-type="issue">#882</a> asks to set <code>LIMA_HOME</code> only in the standalone <code>containers-controller</code> binary, and to give the watcher the instance name. The code sets the variable on every cache miss in every process. In the combined service, the lima controller has already set the same value (<a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/e893ed7ddde6360c5fe5edc8e1a12c5ab555fe7c/rdd/pkg/controllers/lima/limavm/controller.go#L183"><code>limavm/controller.go:183</code></a>). The code also copies <code>limaVMName</code> from <a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/e893ed7ddde6360c5fe5edc8e1a12c5ab555fe7c/rdd/pkg/controllers/app/app/controllers/app_controller.go#L52"><code>app_controller.go:52</code></a> instead of receiving the name. The <code>guestexec</code> package doc (<a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/e893ed7ddde6360c5fe5edc8e1a12c5ab555fe7c/rdd/pkg/guestexec/guestexec.go#L8-L9"><code>guestexec.go:8-9</code></a>) still names only the CLI and the lima controller as callers that set it.</p>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/e893ed7ddde6360c5fe5edc8e1a12c5ab555fe7c/rdd/pkg/controllers/lima/limavm/controller.go#L178-L188">rdd/pkg/controllers/lima/limavm/controller.go</a></div>
+      <pre data-start="178" data-line="183"><code class="language-go">
+// RegisterWithManager implements the complete controller registration for both embedded and external modes.
+func (c *controller) RegisterWithManager(_ context.Context, mgr ctrl.Manager) error {
+	// Set LIMA_HOME for the Lima library to use the correct instance directory.
+	// This must be set before any Lima operations are performed.
+	if err := os.Setenv(&quot;LIMA_HOME&quot;, instance.LimaHome()); err != nil {
+		return fmt.Errorf(&quot;failed to set LIMA_HOME: %w&quot;, err)
+	}
+	klog.Infof(&quot;Set LIMA_HOME to %s&quot;, instance.LimaHome())
+
+	// Register the CRD types with the scheme</code></pre>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/e893ed7ddde6360c5fe5edc8e1a12c5ab555fe7c/rdd/pkg/controllers/app/app/controllers/app_controller.go#L47-L57">rdd/pkg/controllers/app/app/controllers/app_controller.go</a></div>
+      <pre data-start="47" data-line="52"><code class="language-go">	GetEnabledControllers(ctx context.Context) ([]string, error)
+}
+
+const (
+	appName                        = &quot;app&quot;
+	limaVMName, inputConfigMapName = &quot;rd&quot;, &quot;rd&quot;
+
+	// requeueAfterDeletion is how long to wait between checks while the LimaVM
+	// controller is running its teardown (stopping the VM, removing disk files).
+	requeueAfterDeletion = 2 * time.Second
+)</code></pre>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/e893ed7ddde6360c5fe5edc8e1a12c5ab555fe7c/rdd/pkg/guestexec/guestexec.go#L3-L14">rdd/pkg/guestexec/guestexec.go</a></div>
+      <pre data-start="3" data-line="8-9"><code class="language-go">// SPDX-FileCopyrightText: The Rancher Desktop Authors
+// SPDX-FileCopyrightText: The Lima Authors
+
+// Package guestexec runs commands inside a Lima VM over ssh.
+//
+// The caller must have set LIMA_HOME: the CLI sets it itself, and the lima
+// controller sets it in-process at startup.
+package guestexec
+
+import (
+	&quot;bytes&quot;
+	&quot;context&quot;</code></pre>
+    <p>Fix: set <code>LIMA_HOME</code> once when <code>containers-controller</code> starts, pass the instance name to <code>newContainerdWatcher</code> or share one constant, and update the package doc.</p>
+    </div>
+    <div class="card card-suggestion" data-file="rdd/pkg/controllers/app/engine/controllers/sync_containers_containerd.go">
+      <div class="finding-title" id="S4">
+        <span class="finding-num">S4.</span> <code>forgetTaskStart</code> now also drops the cached ports <span class="pill pill-claude">Claude Opus 5.5</span><a href="#S4" class="pilcrow">&#182;</a>
+      </div>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/e893ed7ddde6360c5fe5edc8e1a12c5ab555fe7c/rdd/pkg/controllers/app/engine/controllers/sync_containers_containerd.go#L282-L301">rdd/pkg/controllers/app/engine/controllers/sync_containers_containerd.go</a></div>
+      <pre data-start="282" data-line="287-296"><code class="language-go">	w.startsMu.Lock()
+	defer w.startsMu.Unlock()
+	w.starts[mirrorName] = metav1.NewTime(at)
+}
+
+// forgetTaskStart drops a remembered start time, so the map does not grow with
+// every container that has ever run.
+func (w *containerdWatcher) forgetTaskStart(mirrorName string) {
+	w.startsMu.Lock()
+	defer w.startsMu.Unlock()
+	delete(w.starts, mirrorName)
+
+	w.portsMu.Lock()
+	defer w.portsMu.Unlock()
+	delete(w.portsCache, mirrorName)
+}
+
+// startedAt returns the start time to report for a running task. A start this
+// watcher saw wins. Otherwise the value already on the mirror is reused, but
+// only while the PID matches: a different PID is a task recreated out of</code></pre>
+    <p>The name and the doc comment describe only start times. The <code>cniPortMapping</code> doc (line 325) also names only the label, though the type now decodes <code>network-config.json</code> too.</p>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/e893ed7ddde6360c5fe5edc8e1a12c5ab555fe7c/rdd/pkg/controllers/app/engine/controllers/sync_containers_containerd.go#L320-L330">rdd/pkg/controllers/app/engine/controllers/sync_containers_containerd.go</a></div>
+      <pre data-start="320" data-line="325"><code class="language-go">		return nil
+	}
+	return &amp;existing.Status.StartedAt
+}
+
+// cniPortMapping is the shape nerdctl marshals into the nerdctl/ports label,
+// matching github.com/containerd/go-cni&#39;s PortMapping. It is declared here
+// rather than imported so the mirror does not take a dependency on go-cni for
+// four fields; the names are part of nerdctl&#39;s on-disk format.
+type cniPortMapping struct {
+	HostPort      int32</code></pre>
+    <p>Fix: rename the function to <code>forgetContainer</code>, document both maps, and mention the file at line 325.</p>
+    </div>
+    <div class="card card-suggestion" data-file="rdd/pkg/controllers/app/engine/controllers/sync_containers_containerd_test.go">
+      <div class="finding-title" id="S5">
+        <span class="finding-num">S5.</span> The unit test&#39;s fake asserts through the parent <code>t</code> <span class="pill pill-claude">Claude Opus 5.5</span><a href="#S5" class="pilcrow">&#182;</a>
+      </div>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/e893ed7ddde6360c5fe5edc8e1a12c5ab555fe7c/rdd/pkg/controllers/app/engine/controllers/sync_containers_containerd_test.go#L112-L125">rdd/pkg/controllers/app/engine/controllers/sync_containers_containerd_test.go</a></div>
+      <pre data-start="112" data-line="117-120"><code class="language-go">func TestContainerdPortsFromNetworkConfig(t *testing.T) {
+	const config = `{&quot;portMappings&quot;:[{&quot;HostPort&quot;:8080,&quot;ContainerPort&quot;:80,&quot;Protocol&quot;:&quot;tcp&quot;,&quot;HostIP&quot;:&quot;0.0.0.0&quot;}]}`
+	reads := 0
+	w := &amp;containerdWatcher{
+		portsCache: make(map[string][]cniPortMapping),
+		readGuestFile: func(_ context.Context, path string) ([]byte, error) {
+			reads++
+			assert.Equal(t, path, &quot;/var/lib/nerdctl/x/containers/default/test/network-config.json&quot;)
+			return []byte(config), nil
+		},
+	}
+	info := containers.Container{ID: &quot;test&quot;, Labels: map[string]string{
+		&quot;nerdctl/state-dir&quot;: &quot;/var/lib/nerdctl/x/containers/default/test&quot;,
+	}}</code></pre>
+    <p>Subtests call this fake, but it asserts through the outer <code>t</code>. With the label-first branch deleted, the failure reads &quot;subtest may have called FailNow on a parent test&quot; and doesn&#39;t name the wrong path.</p>
+    <p>Fix: record the path in a variable and assert on it inside each subtest.</p>
+    </div>
+    <div class="card card-suggestion" data-file="rdd/pkg/nerdctlstub/generate/go.mod">
+      <div class="finding-title" id="S6">
+        <span class="finding-num">S6.</span> The tigron pin&#39;s comment is gone, and the bump procedure still points to it <span class="pill pill-codex">Codex GPT 6 Astra</span><a href="#S6" class="pilcrow">&#182;</a>
+      </div>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/e893ed7ddde6360c5fe5edc8e1a12c5ab555fe7c/rdd/pkg/nerdctlstub/generate/go.mod#L140-L145">rdd/pkg/nerdctlstub/generate/go.mod</a></div>
+      <pre data-start="140" data-line="145"><code class="language-go">	sigs.k8s.io/knftables v0.0.18 // indirect
+	tags.cncf.io/container-device-interface v1.1.1 // indirect
+	tags.cncf.io/container-device-interface/specs-go v1.1.1 // indirect
+)
+
+replace github.com/containerd/nerdctl/mod/tigron v0.0.0 =&gt; github.com/containerd/nerdctl/mod/tigron v0.0.0-20261204050212-8ba1a2016ddf</code></pre>
+    <p>The bump dropped the three-line comment above this <code>replace</code>, which said why the pin exists and that it moves with every nerdctl bump. <a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/e893ed7ddde6360c5fe5edc8e1a12c5ab555fe7c/rdd/docs/design/nerdctl.md#L146"><code>rdd/docs/design/nerdctl.md:146</code></a> still sends the reader to &quot;the <code>tigron</code> pin that its comment describes&quot;. The pin itself matches nerdctl v2.4.3&#39;s commit <code>8ba1a2016ddf</code>.</p>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/e893ed7ddde6360c5fe5edc8e1a12c5ab555fe7c/rdd/docs/design/nerdctl.md#L141-L146">rdd/docs/design/nerdctl.md</a></div>
+      <pre data-start="141" data-line="146"><code class="language-markdown">  leaves alone; a new suspect fails generation with a message naming it.
+
+A nerdctl bump therefore takes four steps. Let rddepman move the
+nerdctl entry in `dependencies.yaml`; nothing caps the version.
+Move `generate/go.mod` to the same version, along with the `tigron` pin that
+its comment describes. Rerun the generator, and classify whatever it names.</code></pre>
+    <p>Fix: restore the comment from the merge-base.</p>
+    </div>
+    <div class="card card-suggestion" data-file="scripts/dependencies/flannel-cni.ts">
+      <div class="finding-title" id="S7">
+        <span class="finding-num">S7.</span> The flannel class comment still states the naming rule that round 1 disproved <span class="pill pill-gemini">Gemini 3.5 Flash</span> <span class="pill pill-codex">Codex GPT 6 Astra</span><a href="#S7" class="pilcrow">&#182;</a>
+      </div>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/e893ed7ddde6360c5fe5edc8e1a12c5ab555fe7c/scripts/dependencies/flannel-cni.ts#L10-L24">scripts/dependencies/flannel-cni.ts</a></div>
+      <pre data-start="10" data-line="15-19"><code class="language-ts">} from &#39;@/scripts/lib/dependencies&#39;;
+import { getResource } from &#39;@/scripts/lib/download&#39;;
+
+const ARCHES: readonly GoArch[] = [&#39;amd64&#39;, &#39;arm64&#39;];
+
+/**
+ * The flannel CNI plugin, which nerdctl-full does not include.  The distro
+ * overlay installs it next to the other plugins.  Releases are tagged like
+ * `v1.10.0-flannel1`, while the tarball names carry only major.minor.
+ */
+export class FlannelCNI extends GlobalDependency(GitHubDependency) {
+  readonly name = &#39;flannel-cni&#39;;
+  readonly githubOwner = &#39;flannel-io&#39;;
+  readonly githubRepo = &#39;cni-plugin&#39;;
+  readonly manifestPath = GUEST_DEP_VERSIONS_PATH;</code></pre>
+    <p>The lookup no longer depends on the tarball name, but the comment still says the names contain only major.minor. Only v1.10.0&#39;s do. The v1.9.x and v1.8.0-flannel2 tarball names include the full version, and those of v1.8.0-flannel1 and v1.7.1-flannel2 include the whole tag.</p>
+    <p>Fix: say that the tarball names vary between releases.</p>
+    </div>
+    <div class="card card-suggestion" data-file="rdd/pkg/nerdctlstub/overlay.go">
+      <div class="finding-title" id="S8">
+        <span class="finding-num">S8.</span> The new root <code>--log-file</code> is classified as a guest path <span class="pill pill-claude">Claude Opus 5.5</span><a href="#S8" class="pilcrow">&#182;</a>
+      </div>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/e893ed7ddde6360c5fe5edc8e1a12c5ab555fe7c/rdd/pkg/nerdctlstub/overlay.go#L143-L160">rdd/pkg/nerdctlstub/overlay.go</a></div>
+      <pre data-start="143" data-line="148-155"><code class="language-go">
+// notPathFlags records flags that the stub leaves alone on purpose. Some,
+// such as `--recipient` with a key file, can hold a host path that reaches
+// the guest unchanged.
+var notPathFlags = map[string][]string{
+	&quot;&quot;: {
+		&quot;--cdi-spec-dirs&quot;,   // guest-side
+		&quot;--cni-netconfpath&quot;, // guest-side
+		&quot;--cni-path&quot;,        // guest-side
+		&quot;--data-root&quot;,       // guest-side
+		&quot;--hosts-dir&quot;,       // guest-side
+		&quot;--log-file&quot;,        // guest-side
+	},
+	&quot;builder debug&quot;: {
+		&quot;--image&quot;, // image name
+	},
+	&quot;compose&quot;: {
+		&quot;--ipfs-address&quot;, // multiaddr</code></pre>
+    <p>nerdctl 2.4.3&#39;s <code>--log-file</code> appends nerdctl&#39;s own log to a file (<code>cmd/nerdctl/main.go:173</code>). The other guest-side root flags configure the guest, but this one names a file for the user to read afterwards. So on Windows, <code>nerdctl --log-file C:\tmp\n.log</code> reaches the guest untranslated.</p>
+    <p>Fix: classify it as an output path, or say in its comment why it stays guest-side.</p>
+    </div>
+    <div class="card card-suggestion" data-file="rdd/pkg/guestexec/guestexec.go">
+      <div class="finding-title" id="S9">
+        <span class="finding-num">S9.</span> <code>guestexec.Run</code> indexes <code>argv[0]</code> without checking for an empty call <span class="pill pill-gemini">Gemini 3.5 Flash</span><a href="#S9" class="pilcrow">&#182;</a>
+      </div>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/e893ed7ddde6360c5fe5edc8e1a12c5ab555fe7c/rdd/pkg/guestexec/guestexec.go#L130-L139">rdd/pkg/guestexec/guestexec.go</a></div>
+      <pre data-start="130" data-line="135-137"><code class="language-go">	if err != nil {
+		return nil, nil, err
+	}
+	var outBuf, errBuf bytes.Buffer
+	cmd.Stdout, cmd.Stderr = &amp;outBuf, &amp;errBuf
+	if err := cmd.Run(); err != nil {
+		return outBuf.Bytes(), errBuf.Bytes(), fmt.Errorf(&quot;%s failed: %w: %s&quot;, argv[0], err, bytes.TrimSpace(errBuf.Bytes()))
+	}
+	return outBuf.Bytes(), errBuf.Bytes(), nil
+}</code></pre>
+    <p><code>Run</code> is exported, and a call with no arguments panics here when the ssh command fails. The only caller passes <code>sudo -n cat</code>, so the panic needs a new caller.</p>
+    <p>Fix: return an error for an empty <code>argv</code> at the top of <code>Run</code>.</p>
+    </div>
+    <div class="card card-suggestion" data-file="rdd/bats/tests/32-app-controllers/engine-containerd.bats">
+      <div class="finding-title" id="S10">
+        <span class="finding-num">S10.</span> The load test can pass on the mirror that <code>nerdctl tag</code> created <span class="pill pill-claude">Claude Opus 5.5</span> <span class="pill pill-codex">Codex GPT 6 Astra</span> <span class="pill pill-gemini">Gemini 3.1 Pro</span> <span class="pill pill-gemini">Gemini 3.5 Flash</span> <span class="title-note">(round 1 S1 unaddressed)</span><a href="#S10" class="pilcrow">&#182;</a>
+      </div>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/e893ed7ddde6360c5fe5edc8e1a12c5ab555fe7c/rdd/bats/tests/32-app-controllers/engine-containerd.bats#L530-L546">rdd/bats/tests/32-app-controllers/engine-containerd.bats</a></div>
+      <pre data-start="530" data-line="535-541"><code class="language-bash">
+@test &quot;nerdctl load imports an image and the Image mirror appears&quot; {
+    create_host_tmpdir
+    nerdctl tag busybox:latest busybox:load-source
+    nerdctl save busybox:load-source &gt;&quot;${HOST_TMPDIR}/image.tar&quot;
+    nerdctl rmi busybox:load-source
+    nerdctl load &lt;&quot;${HOST_TMPDIR}/image.tar&quot;
+    # nerdctl 2.3 and later load through containerd&#39;s Transfer service; the
+    # mirror proves the watcher still sees the image.
+    rdd ctl wait --for=create --namespace=&quot;${RDD_NAMESPACE}&quot; image \
+        --field-selector &quot;status.repoTag=docker.io/library/busybox:load-source&quot; \
+        --timeout=30s
+    nerdctl rmi busybox:load-source
+}
+
+# --- Host paths ---
+</code></pre>
+    <p>The <code>tag</code> at line 533 creates a mirror, and the test doesn&#39;t wait for the <code>rmi</code> to remove it. So <code>wait --for=create</code> can match that mirror and pass even if the Transfer-service load never reaches the watcher.</p>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/e893ed7ddde6360c5fe5edc8e1a12c5ab555fe7c/rdd/bats/tests/32-app-controllers/engine-containerd.bats#L528-L538">rdd/bats/tests/32-app-controllers/engine-containerd.bats</a></div>
+      <pre data-start="528" data-line="533"><code class="language-bash">    nerdctl rmi --force rdd-bats-build:latest
+}
+
+@test &quot;nerdctl load imports an image and the Image mirror appears&quot; {
+    create_host_tmpdir
+    nerdctl tag busybox:latest busybox:load-source
+    nerdctl save busybox:load-source &gt;&quot;${HOST_TMPDIR}/image.tar&quot;
+    nerdctl rmi busybox:load-source
+    nerdctl load &lt;&quot;${HOST_TMPDIR}/image.tar&quot;
+    # nerdctl 2.3 and later load through containerd&#39;s Transfer service; the
+    # mirror proves the watcher still sees the image.</code></pre>
+    <p>Fix: after <code>nerdctl rmi</code>, wait <code>--for=delete</code> on the same field selector.</p>
+    </div>
+    <div class="card card-suggestion" data-file="rdd/bats/tests/32-app-controllers/engine-containerd.bats">
+      <div class="finding-title" id="S11">
+        <span class="finding-num">S11.</span> The overlay test&#39;s title names runc, but the test never checks it <span class="pill pill-claude">Claude Opus 5.5</span> <span class="pill pill-codex">Codex GPT 6 Astra</span> <span class="pill pill-gemini">Gemini 3.1 Pro</span> <span class="pill pill-gemini">Gemini 3.5 Flash</span> <span class="title-note">(round 1 S2 unaddressed)</span><a href="#S11" class="pilcrow">&#182;</a>
+      </div>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/e893ed7ddde6360c5fe5edc8e1a12c5ab555fe7c/rdd/bats/tests/32-app-controllers/engine-containerd.bats#L507-L523">rdd/bats/tests/32-app-controllers/engine-containerd.bats</a></div>
+      <pre data-start="507" data-line="512-518"><code class="language-bash">    run_e -1 nerdctl image inspect busybox:delete-me
+}
+
+# --- Runtime from nerdctl-full ---
+
+@test &quot;the guest runs containerd and runc from the overlay&quot; {
+    run -0 rdd limavm shell &quot;${VM_NAME}&quot; systemctl show containerd.service --property=ExecStart
+    assert_output --partial &quot;/usr/local/bin/containerd&quot;
+    run -0 rdd limavm shell &quot;${VM_NAME}&quot; /usr/local/bin/containerd --version
+    assert_output --partial &quot;containerd&quot;
+    run -0 rdd limavm shell &quot;${VM_NAME}&quot; test -x /usr/local/libexec/cni/flannel
+}
+
+@test &quot;nerdctl builds an image&quot; {
+    create_host_tmpdir
+    create_file &quot;${HOST_TMPDIR}/Dockerfile&quot; &lt;&lt;&lt;&#39;FROM busybox
+RUN echo built &gt; /marker&#39;</code></pre>
+    <p>The <code>ExecStart</code> check shows that the unit starts the overlay&#39;s containerd, and the <code>--version</code> call by absolute path shows that the binary runs. But the test never checks runc, and the suite doesn&#39;t cover moby mode, where dockerd starts containerd from <code>PATH</code>.</p>
+    <p>Fix: check <code>/usr/local/bin/runc --version</code> against the bundled version, or drop &quot;and runc&quot; from the title.</p>
+    </div>
+    <div class="card card-suggestion" data-file="rdd/bats/tests/32-app-controllers/engine-containerd.bats">
+      <div class="finding-title" id="S12">
+        <span class="finding-num">S12.</span> &quot;nerdctl builds an image&quot; repeats the existing build tests except for its <code>RUN</code> step <span class="pill pill-claude">Claude Opus 5.5</span> <span class="title-note">(round 1 S3 unaddressed)</span><a href="#S12" class="pilcrow">&#182;</a>
+      </div>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/e893ed7ddde6360c5fe5edc8e1a12c5ab555fe7c/rdd/bats/tests/32-app-controllers/engine-containerd.bats#L515-L529">rdd/bats/tests/32-app-controllers/engine-containerd.bats</a></div>
+      <pre data-start="515" data-line="520-524"><code class="language-bash">    run -0 rdd limavm shell &quot;${VM_NAME}&quot; /usr/local/bin/containerd --version
+    assert_output --partial &quot;containerd&quot;
+    run -0 rdd limavm shell &quot;${VM_NAME}&quot; test -x /usr/local/libexec/cni/flannel
+}
+
+@test &quot;nerdctl builds an image&quot; {
+    create_host_tmpdir
+    create_file &quot;${HOST_TMPDIR}/Dockerfile&quot; &lt;&lt;&lt;&#39;FROM busybox
+RUN echo built &gt; /marker&#39;
+    run -0 host_path &quot;${HOST_TMPDIR}&quot;
+    nerdctl build --tag rdd-bats-build:latest &quot;${output}&quot;
+    run_e -0 nerdctl run --rm rdd-bats-build:latest cat /marker
+    assert_output built
+    nerdctl rmi --force rdd-bats-build:latest
+}</code></pre>
+    <p>&quot;nerdctl builds a context directory on the host&quot; (line 685) and the tests after it already build host contexts. The new coverage is the <code>RUN</code> step, which runs runc through BuildKit.</p>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/e893ed7ddde6360c5fe5edc8e1a12c5ab555fe7c/rdd/bats/tests/32-app-controllers/engine-containerd.bats#L680-L690">rdd/bats/tests/32-app-controllers/engine-containerd.bats</a></div>
+      <pre data-start="680" data-line="685"><code class="language-bash">    run_e -0 nerdctl compose --file &quot;${HOST_FIXTURE_SRC}/compose.yaml&quot; run --rm --interactive=false hello
+    assert_line --regexp &#39;shared$&#39;
+    nerdctl compose --file &quot;${HOST_FIXTURE_SRC}/compose.yaml&quot; down
+}
+
+@test &quot;nerdctl builds a context directory on the host&quot; {
+    create_host_fixture
+    create_file &quot;${HOST_TMPDIR}/Dockerfile&quot; &lt;&lt;&#39;EOF&#39;
+FROM busybox
+COPY file /file
+EOF</code></pre>
+    <p>Fix: add a <code>RUN</code> line to the line-685 test and drop this one, or say in a comment that it covers <code>RUN</code>.</p>
+    </div>
+    <div class="card card-suggestion" data-file="scripts/dependencies/flannel-cni.ts">
+      <div class="finding-title" id="S13">
+        <span class="finding-num">S13.</span> rddepman never offers a <code>-flannelN</code> respin <span class="pill pill-claude">Claude Opus 5.5</span> <span class="pill pill-codex">Codex GPT 6 Astra</span> <span class="pill pill-gemini">Gemini 3.5 Flash</span> <span class="title-note">(round 1 S4 unaddressed)</span><a href="#S13" class="pilcrow">&#182;</a>
+      </div>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/e893ed7ddde6360c5fe5edc8e1a12c5ab555fe7c/scripts/dependencies/flannel-cni.ts#L15-L25">scripts/dependencies/flannel-cni.ts</a></div>
+      <pre data-start="15" data-line="20"><code class="language-ts">/**
+ * The flannel CNI plugin, which nerdctl-full does not include.  The distro
+ * overlay installs it next to the other plugins.  Releases are tagged like
+ * `v1.10.0-flannel1`, while the tarball names carry only major.minor.
+ */
+export class FlannelCNI extends GlobalDependency(GitHubDependency) {
+  readonly name = &#39;flannel-cni&#39;;
+  readonly githubOwner = &#39;flannel-io&#39;;
+  readonly githubRepo = &#39;cni-plugin&#39;;
+  readonly manifestPath = GUEST_DEP_VERSIONS_PATH;
+</code></pre>
+    <p>The default <code>rcompareVersions</code> (<code>scripts/lib/dependencies.ts</code>) coerces both versions to <code>x.y.z</code> and breaks ties only on an <code>.rdN</code> suffix, so <code>1.10.0-flannel2</code> compares equal to <code>1.10.0-flannel1</code>.</p>
+    <p>Fix: override <code>rcompareVersions</code> to compare the <code>-flannelN</code> number numerically when the <code>x.y.z</code> parts match.</p>
+    </div>
+    <div class="card card-suggestion" data-file="rdd/Makefile">
+      <div class="finding-title" id="S14">
+        <span class="finding-num">S14.</span> The flannel rule adds a second host <code>tar</code> extraction <span class="pill pill-claude">Claude Opus 5.5</span> <span class="pill pill-codex">Codex GPT 6 Astra</span> <span class="pill pill-gemini">Gemini 3.5 Flash</span> <span class="title-note">(round 1 S5 unaddressed)</span><a href="#S14" class="pilcrow">&#182;</a>
+      </div>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/e893ed7ddde6360c5fe5edc8e1a12c5ab555fe7c/rdd/Makefile#L201-L215">rdd/Makefile</a></div>
+      <pre data-start="201" data-line="206-210"><code class="language-make">
+$(filter-out $(NERDCTL_DIR)/bin/nerdctl,$(NERDCTL_BINARIES)): $(NERDCTL_DIR)/bin/nerdctl ;
+
+# The flannel tarball holds one file, named for the architecture. Renaming it
+# on extraction keeps the manifest free of the architecture.
+$(FLANNEL_BINARY): $(FLANNEL_TARBALL)
+	mkdir -p $(dir $@)
+	tar --extract --gzip --file=$&lt; --directory=$(dir $@) flannel-$(TARGET_ARCH)
+	mv $(dir $@)flannel-$(TARGET_ARCH) $@
+	touch $@
+
+# The guest binaries run inside the distro, so they cross-compile for its
+# architecture. CGO is off, so the static build needs no cross toolchain. go -C
+# builds each module in place; -o takes an absolute path because -C has changed
+# the working directory.</code></pre>
+    <p><a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/883" class="gh-ref" data-title="Supply containerd, runc and the CNI plugins from nerdctl-full" data-state="open" data-type="issue">#883</a> allows extending the existing nerdctl <code>tar</code> call until its open question about a Go extractor is settled. This rule is a new host-tool extraction, so that open question now covers two <code>tar</code> calls.</p>
+    <p>Fix: point a comment at <a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/883" class="gh-ref" data-title="Supply containerd, runc and the CNI plugins from nerdctl-full" data-state="open" data-type="issue">#883</a>&#39;s open question, or settle it here.</p>
+    </div>
+    <hr>
+    <h2 id="design-observations" class="section-design">Design Observations <a href="#design-observations" class="pilcrow">&#182;</a></h2>
+
+    <div class="card card-design">
+    <h3 id="concerns">Concerns <a href="#concerns" class="pilcrow">&#182;</a></h3>
+    <ul>
+      <li>(in-scope) <strong>Ports of a stopped container.</strong> <a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/882" class="gh-ref" data-title="Read containerd container ports from nerdctl&#39;s network-config.json" data-state="open" data-type="issue">#882</a> leaves open whether a stopped container should report ports, and no maintainer has ruled. The file holds the configured ports, so this code reports them whether or not the task runs, while moby clears them when a container stops. The decision also settles whether the cache needs to know about task state. <span class="pill pill-claude">Claude Opus 5.5</span> <span class="pill pill-codex">Codex GPT 6 Astra</span> <span class="pill pill-gemini">Gemini 3.5 Flash</span></li>
+      <li>(future) <em></em>One ssh call per container in <code>fullSync</code>.<em></em> A watcher restart reads each nerdctl container&#39;s file in turn, inside <code>newContainerdWatcher</code>. One guest command that prints every container&#39;s <code>network-config.json</code> would fill the cache in a single call. <span class="pill pill-claude">Claude Opus 5.5</span> <span class="pill pill-gemini">Gemini 3.5 Flash</span></li>
+      <li>(future) <strong>Draft PR <a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/1308" class="gh-ref" data-title="RDD: Run docker on top of containerd" data-state="open" data-type="pr">#1308</a> writes the same unit.</strong> Its <code>containerd.service</code> runs <code>/usr/sbin/containerd</code> without <code>Conflicts=docker.service</code>; whichever merges second has to reconcile the two units. <a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/1308" class="gh-ref" data-title="RDD: Run docker on top of containerd" data-state="open" data-type="pr">#1308</a> hasn&#39;t changed since 2026-11-20. <span class="pill pill-claude">Claude Opus 5.5</span> <span class="pill pill-gemini">Gemini 3.5 Flash</span></li>
+    </ul>
+    <h3 id="strengths">Strengths <a href="#strengths" class="pilcrow">&#182;</a></h3>
+    <ul>
+      <li>The reader follows nerdctl&#39;s on-disk contract. nerdctl 2.4.3 writes <code>network-config.json</code> before <code>client.NewContainer</code> (<code>pkg/cmd/container/create.go:473-485</code>) and nowhere else, so the file exists for the first <code>ContainerCreate</code> event and the cache never goes stale. <span class="pill pill-claude">Claude Opus 5.5</span> <span class="pill pill-codex">Codex GPT 6 Astra</span></li>
+      <li>The amend applied round 1&#39;s I2 through I6 as proposed. The <code>image import</code> handler translates both <code>image import</code> and the root <code>import</code> alias, with and without <code>--platform</code>. [Codex GPT 6 Astra, Consolidator]</li>
+      <li><code>path.Join</code> builds the guest path, so a Windows host still sends a forward-slash path. <span class="pill pill-claude">Claude Opus 5.5</span></li>
+    </ul>
+    </div>
+    <hr>
+    <h2 id="testing-assessment">Testing Assessment <a href="#testing-assessment" class="pilcrow">&#182;</a></h2>
+
+    <div class="card card-neutral">
+    <p>CI at <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/e893ed7dd"><code>e893ed7dd</code></a>: everything passes except <code>BATS (windows-latest, bats-app)</code>, which fails tests 91 and 100 (I1). Test 85 now passes in all three <code>bats-app</code> jobs, so the file path runs on Linux, macOS and Windows.</p>
+    <p>Runs during consolidation:</p>
+    <ul>
+      <li><code>go test</code> for <code>pkg/controllers/app/engine/controllers</code>, <code>pkg/guestexec</code> and <code>pkg/nerdctlstub</code> passes at the head, offline against the staged module cache.</li>
+      <li>The I1, I2, I3 and I4 probes ran as pasted. I4&#39;s patch ran against each mutation it targets.</li>
+      <li>A race-detector run of concurrent <code>os.Setenv</code>, <code>os.Getenv</code> and <code>exec.Command</code> stays clean, beside a control that the detector flags (see Acknowledged Limitations).</li>
+      <li>The three patches apply in sequence on a clean tree. shfmt and shellcheck pass on the patched BATS file.</li>
+    </ul>
+    <p>Required: I2&#39;s and I3&#39;s BATS changes and I4&#39;s subtests. Optional: S5&#39;s fake, S10&#39;s wait and S11&#39;s runc check.</p>
+    </div>
+    <hr>
+    <h2 id="documentation-assessment">Documentation Assessment <a href="#documentation-assessment" class="pilcrow">&#182;</a></h2>
+
+    <div class="card card-neutral">
+    <ul>
+      <li><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/e893ed7ddde6360c5fe5edc8e1a12c5ab555fe7c/.github/dependabot.yml#L165"><code>.github/dependabot.yml:165</code></a> still says CNI plugins 1.10 &quot;also&quot; pulls in runtime-spec 1.3, but the rule that the &quot;also&quot; referred to is gone.</li>
+      <li><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/e893ed7ddde6360c5fe5edc8e1a12c5ab555fe7c/rdd/docs/design/nerdctl.md#L143-L146"><code>rdd/docs/design/nerdctl.md:143-146</code></a> lists the bump steps correctly, but it doesn&#39;t say that a nerdctl bump now also moves the guest&#39;s containerd, runc and CNI plugins. So an rddepman nerdctl PR changes the container runtime.</li>
+      <li><code>rdd/cmd/download-guest-deps/README.md</code> still has the short line &quot;and mkcert. The distro is the&quot; (line 5), and line 111 runs to 96 columns. Round 1&#39;s I7 patch rewrapped both.</li>
+      <li>S3, S4, S6 and S7 cover the stale comments in the code.</li>
+    </ul>
+    </div>
+    <hr>
+    <h2 id="commit-structure">Commit Structure <a href="#commit-structure" class="pilcrow">&#182;</a></h2>
+
+    <div class="card card-neutral">
+    <p>The message of <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/647a4e044"><code>647a4e044</code></a> still lists the original five items. The amend also regenerated the nerdctl stub table for v2.4.3, and the message doesn&#39;t say so. The new table translates paths for new commands and root flags, which changes behavior on Windows. The PR body describes only <a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/883" class="gh-ref" data-title="Supply containerd, runc and the CNI plugins from nerdctl-full" data-state="open" data-type="issue">#883</a>&#39;s work and doesn&#39;t mention <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/e893ed7dd"><code>e893ed7dd</code></a> or <a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/882" class="gh-ref" data-title="Read containerd container ports from nerdctl&#39;s network-config.json" data-state="open" data-type="issue">#882</a>.</p>
+    </div>
+    <hr>
+    <h2 id="acknowledged-limitations">Acknowledged Limitations <a href="#acknowledged-limitations" class="pilcrow">&#182;</a></h2>
+
+    <div class="card card-neutral">
+    <ul>
+      <li>Concurrent <code>os.Setenv</code> is not a data race in Go. The runtime serializes the environment, and a race-detector run of <code>Setenv</code>, <code>Getenv</code> and <code>exec.Command</code> in parallel stays clean while a control race is flagged. Do not re-suggest the <code>LIMA_HOME</code> write as a race or a crash; S3 covers where it belongs.</li>
+      <li>Round 1&#39;s limitations still hold, each confirmed this round from the source: dockerd&#39;s <code>--add-runtime oci=/usr/sbin/runc</code> only adds a runtime named <code>oci</code>; the checksum regex in <code>flannel-cni.ts</code> cannot throw; k3s doesn&#39;t need the <code>bandwidth</code> plugin; <code>config.toml</code> can keep <code>version = 2</code>; and extending the nerdctl <code>tar</code> call follows <a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/883" class="gh-ref" data-title="Supply containerd, runc and the CNI plugins from nerdctl-full" data-state="open" data-type="issue">#883</a>.</li>
+    </ul>
+    </div>
+    <hr>
+    <h2 id="unresolved-feedback">Unresolved Feedback <a href="#unresolved-feedback" class="pilcrow">&#182;</a></h2>
+
+    <div class="card card-neutral">
+    <ul>
+      <li>The maintainer asked whether the <a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/882" class="gh-ref" data-title="Read containerd container ports from nerdctl&#39;s network-config.json" data-state="open" data-type="issue">#882</a> fix could go onto this branch as a separate commit. The author answered with <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/e893ed7dd"><code>e893ed7dd</code></a>.</li>
+      <li>Round 1&#39;s S1 through S5 and its commit-message point are still open (S10 through S14, Commit Structure).</li>
+    </ul>
+    </div>
+    <hr>
+    <h2 id="agent-performance-retro">Agent Performance Retro <a href="#agent-performance-retro" class="pilcrow">&#182;</a></h2>
+
+    <div class="card card-neutral">
+    <h3 id="claude-opus-5-5"><span class="pill pill-claude">Claude Opus 5.5</span> <a href="#claude-opus-5-5" class="pilcrow">&#182;</a></h3>
+    <p>The most complete review and the only one to prove a test gap by mutation. It deleted each branch of the reader through <code>go test -overlay</code>, found the state-dir guard unpinned (I4) and wrote the probe test that became I4&#39;s first subtest. It alone found the stale comment above the call (S2), the misnamed <code>forgetTaskStart</code> (S4), the parent-<code>t</code> fake (S5) and <code>--log-file</code> (S8). It came closest to I1: it named the ssh round trip on each first read, with a fresh handshake on Windows, as the cause of the compose race (I2) and as a future cost for <code>fullSync</code>, but it didn&#39;t connect it to the Windows test failures. It said the flannel comments match the code, missing S7, and marked <code>generate/go.mod</code> trivial, missing S6.</p>
+    <h3 id="codex-gpt-6-astra"><span class="pill pill-codex">Codex GPT 6 Astra</span> <a href="#codex-gpt-6-astra" class="pilcrow">&#182;</a></h3>
+    <p>The only agent to notice the lost tigron comment (S6), and it checked the import handler with Windows paths, URLs and stdin in a scratch probe. It ran its own compose probe and found the same <code>HasMembers</code> race, but rated it a Suggestion. It said the <code>LIMA_HOME</code> write is not an environment-map race, and the race-detector run confirms that. It again rated the load-test race Important and called the commit structure fine, missing the stale message. It marked <code>guestexec.go</code> and <code>overlay.go</code> clean.</p>
+    <h3 id="gemini-3-1-pro"><span class="pill pill-gemini">Gemini 3.1 Pro</span> <a href="#gemini-3-1-pro" class="pilcrow">&#182;</a></h3>
+    <p>A short review. Its Critical claims that <code>os.Setenv</code> races <code>os.Getenv</code> and <code>exec.Command</code> and crashes the daemon, but Go serializes the environment and the race detector stays clean, so only its point about where <code>LIMA_HOME</code> belongs remains, as part of S3. Its uncached-error finding is correct, but &quot;every reconciliation pass&quot; and &quot;severe CPU and I/O load&quot; overstate the cost. Only containers that nerdctl 2.1.2 created without ports pay it, once per event for that container (S1). It marked the flannel, Makefile, <code>guestexec</code>, <code>overlay.go</code> and unit test files clean.</p>
+    <h3 id="gemini-3-5-flash"><span class="pill pill-gemini">Gemini 3.5 Flash</span> <a href="#gemini-3-5-flash" class="pilcrow">&#182;</a></h3>
+    <p>Raised the <code>LIMA_HOME</code> race as Important with a reproducer whose <code>repro-output</code> it never produced. Its session doesn&#39;t contain a run of that test, and the quoted race report has placeholder addresses. It alone caught the empty-<code>argv</code> index (S9) and the stale flannel class comment (S7, rated Important for a comment). It rated the state-dir guard&#39;s test optional because &quot;all nerdctl containers have <code>nerdctl/state-dir</code>&quot;, which misses that the guard exists for CRI containers. Both Gemini models made the same false race claim, and they count as one opinion there.</p>
+    <h3 id="summary">Summary <a href="#summary" class="pilcrow">&#182;</a></h3>
+    <table class="retro-table">
+      <thead><tr><th></th><th><span class="pill pill-claude">Claude Opus 5.5</span></th><th><span class="pill pill-codex">Codex GPT 6 Astra</span></th><th><span class="pill pill-gemini">Gemini 3.1 Pro</span></th><th><span class="pill pill-gemini">Gemini 3.5 Flash</span></th></tr></thead>
+      <tbody>
+        <tr><td>Duration</td><td>10m 36s</td><td>13m 24s</td><td>6m 45s</td><td>15m 32s</td></tr>
+        <tr><td>Findings</td><td>3I 11S</td><td>3I 7S</td><td>1I 4S</td><td>1I 7S</td></tr>
+        <tr><td>Tool calls</td><td>70 (Bash 64, Read 6)</td><td>29 (shell 27, stdin 2)</td><td>26 (run<em>shell</em>command 25, read_file 1)</td><td>89 (run<em>shell</em>command 33, read<em>file 29, grep</em>search 25)</td></tr>
+        <tr><td>Design observations</td><td>5</td><td>4</td><td>0</td><td>6</td></tr>
+        <tr><td>False positives</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+        <tr><td>Unique insights</td><td>5</td><td>1</td><td>0</td><td>1</td></tr>
+        <tr><td>Files reviewed</td><td>27</td><td>27</td><td>27</td><td>27</td></tr>
+        <tr><td>Coverage misses</td><td>1</td><td>2</td><td>6</td><td>3</td></tr>
+        <tr><td><strong>Totals</strong></td><td><strong>3I 11S</strong></td><td><strong>3I 7S</strong></td><td><strong>1I 4S</strong></td><td><strong>1I 7S</strong></td></tr>
+        <tr><td>Downgraded</td><td>0</td><td>1</td><td>3</td><td>2</td></tr>
+        <tr><td>Dropped</td><td>0</td><td>0</td><td>1</td><td>1</td></tr>
+      </tbody>
+    </table>
+    <p>No agent could see I1, because the Windows <code>bats-app</code> job finished after the agents launched. Claude gave the most value, with five unique findings and the mutation evidence behind I4. Codex came second, with the tigron comment and well-labeled execution records. Both Gemini models added little beyond the shared findings, and Flash&#39;s invented reproducer output makes its other execution claims unverified.</p>
+    <p>Reconciliation: Codex I2 (load race) important → S10, S1 (compose race) suggestion → I2. Gemini 3.1 Pro C1 (<code>LIMA_HOME</code> race) critical → S3, I1 (uncached error) important → S1, I3 (load race) important → S10, S1 (commit message) moved to Commit Structure. Gemini 3.5 Flash I1 (<code>LIMA_HOME</code> race) important → S3, I3 (flannel comment) important → S7, S6 (commit message) moved to Commit Structure.</p>
+    </div>
+    <hr>
+    <h2 id="review-process-notes">Review Process Notes <a href="#review-process-notes" class="pilcrow">&#182;</a></h2>
+
+    <div class="card card-neutral">
+    <h3 id="skill-improvements">Skill improvements <a href="#skill-improvements" class="pilcrow">&#182;</a></h3>
+    <ul>
+      <li>When a test fails on the reviewed head and passed on the previous one, measure in both runs&#39; logs how long the awaited operation takes, for example the time from an event to its first write. A call added to a synchronous path shows in the diff as one line, and only the before-and-after timing shows what it costs on each platform.</li>
+    </ul>
+    <h3 id="repo-context-updates">Repo context updates <a href="#repo-context-updates" class="pilcrow">&#182;</a></h3>
+    <ul>
+      <li>[repo] Each engine watcher handles its events on one goroutine, and <code>applyContainer</code> reads everything the mirror&#39;s status needs, ports included, before it applies the mirror. A blocking call added to that path, such as an ssh exec into the guest, delays every new mirror and every later event. On Windows <code>guestexec</code> drops ssh&#39;s ControlPath, so each call opens a new connection. Flag guest calls in the watcher&#39;s apply path. BATS tests that run <code>rdd ctl wait --for=jsonpath</code> right after <code>nerdctl run</code> fail with NotFound when the mirror is late.</li>
+      <li>[repo] A ComposeProject&#39;s <code>HasMembers</code> condition turns <code>True/Found</code> when its first member is reconciled. A test or client that needs all members must wait for the member list itself.</li>
+    </ul>
+    </div>
+  </main>
+  <script>window.Prism = window.Prism || {}; Prism.manual = true;</script>
+  <script>
+/**
+ * Minified by jsDelivr using Terser v5.39.0.
+ * Original file: /npm/prismjs@1.29.0/prism.js
+ *
+ * Do NOT use SRI with dynamically generated files! More information: https://www.jsdelivr.com/using-sri-with-dynamic-files
+ */
+var _self="undefined"!=typeof window?window:"undefined"!=typeof WorkerGlobalScope&&self instanceof WorkerGlobalScope?self:{},Prism=function(e){var t=/(?:^|\s)lang(?:uage)?-([\w-]+)(?=\s|$)/i,n=0,a={},r={manual:e.Prism&&e.Prism.manual,disableWorkerMessageHandler:e.Prism&&e.Prism.disableWorkerMessageHandler,util:{encode:function e(t){return t instanceof s?new s(t.type,e(t.content),t.alias):Array.isArray(t)?t.map(e):t.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/\u00a0/g," ")},type:function(e){return Object.prototype.toString.call(e).slice(8,-1)},objId:function(e){return e.__id||Object.defineProperty(e,"__id",{value:++n}),e.__id},clone:function e(t,n){var a,s;switch(n=n||{},r.util.type(t)){case"Object":if(s=r.util.objId(t),n[s])return n[s];for(var i in a={},n[s]=a,t)t.hasOwnProperty(i)&&(a[i]=e(t[i],n));return a;case"Array":return s=r.util.objId(t),n[s]?n[s]:(a=[],n[s]=a,t.forEach((function(t,r){a[r]=e(t,n)})),a);default:return t}},getLanguage:function(e){for(;e;){var n=t.exec(e.className);if(n)return n[1].toLowerCase();e=e.parentElement}return"none"},setLanguage:function(e,n){e.className=e.className.replace(RegExp(t,"gi"),""),e.classList.add("language-"+n)},currentScript:function(){if("undefined"==typeof document)return null;if("currentScript"in document)return document.currentScript;try{throw new Error}catch(a){var e=(/at [^(\r\n]*\((.*):[^:]+:[^:]+\)$/i.exec(a.stack)||[])[1];if(e){var t=document.getElementsByTagName("script");for(var n in t)if(t[n].src==e)return t[n]}return null}},isActive:function(e,t,n){for(var a="no-"+t;e;){var r=e.classList;if(r.contains(t))return!0;if(r.contains(a))return!1;e=e.parentElement}return!!n}},languages:{plain:a,plaintext:a,text:a,txt:a,extend:function(e,t){var n=r.util.clone(r.languages[e]);for(var a in t)n[a]=t[a];return n},insertBefore:function(e,t,n,a){var s=(a=a||r.languages)[e],i={};for(var o in s)if(s.hasOwnProperty(o)){if(o==t)for(var l in n)n.hasOwnProperty(l)&&(i[l]=n[l]);n.hasOwnProperty(o)||(i[o]=s[o])}var u=a[e];return a[e]=i,r.languages.DFS(r.languages,(function(t,n){n===u&&t!=e&&(this[t]=i)})),i},DFS:function e(t,n,a,s){s=s||{};var i=r.util.objId;for(var o in t)if(t.hasOwnProperty(o)){n.call(t,o,t[o],a||o);var l=t[o],u=r.util.type(l);"Object"!==u||s[i(l)]?"Array"!==u||s[i(l)]||(s[i(l)]=!0,e(l,n,o,s)):(s[i(l)]=!0,e(l,n,null,s))}}},plugins:{},highlightAll:function(e,t){r.highlightAllUnder(document,e,t)},highlightAllUnder:function(e,t,n){var a={callback:n,container:e,selector:'code[class*="language-"], [class*="language-"] code, code[class*="lang-"], [class*="lang-"] code'};r.hooks.run("before-highlightall",a),a.elements=Array.prototype.slice.apply(a.container.querySelectorAll(a.selector)),r.hooks.run("before-all-elements-highlight",a);for(var s,i=0;s=a.elements[i++];)r.highlightElement(s,!0===t,a.callback)},highlightElement:function(t,n,a){var s=r.util.getLanguage(t),i=r.languages[s];r.util.setLanguage(t,s);var o=t.parentElement;o&&"pre"===o.nodeName.toLowerCase()&&r.util.setLanguage(o,s);var l={element:t,language:s,grammar:i,code:t.textContent};function u(e){l.highlightedCode=e,r.hooks.run("before-insert",l),l.element.innerHTML=l.highlightedCode,r.hooks.run("after-highlight",l),r.hooks.run("complete",l),a&&a.call(l.element)}if(r.hooks.run("before-sanity-check",l),(o=l.element.parentElement)&&"pre"===o.nodeName.toLowerCase()&&!o.hasAttribute("tabindex")&&o.setAttribute("tabindex","0"),!l.code)return r.hooks.run("complete",l),void(a&&a.call(l.element));if(r.hooks.run("before-highlight",l),l.grammar)if(n&&e.Worker){var g=new Worker(r.filename);g.onmessage=function(e){u(e.data)},g.postMessage(JSON.stringify({language:l.language,code:l.code,immediateClose:!0}))}else u(r.highlight(l.code,l.grammar,l.language));else u(r.util.encode(l.code))},highlight:function(e,t,n){var a={code:e,grammar:t,language:n};if(r.hooks.run("before-tokenize",a),!a.grammar)throw new Error('The language "'+a.language+'" has no grammar.');return a.tokens=r.tokenize(a.code,a.grammar),r.hooks.run("after-tokenize",a),s.stringify(r.util.encode(a.tokens),a.language)},tokenize:function(e,t){var n=t.rest;if(n){for(var a in n)t[a]=n[a];delete t.rest}var r=new l;return u(r,r.head,e),o(e,r,t,r.head,0),function(e){var t=[],n=e.head.next;for(;n!==e.tail;)t.push(n.value),n=n.next;return t}(r)},hooks:{all:{},add:function(e,t){var n=r.hooks.all;n[e]=n[e]||[],n[e].push(t)},run:function(e,t){var n=r.hooks.all[e];if(n&&n.length)for(var a,s=0;a=n[s++];)a(t)}},Token:s};function s(e,t,n,a){this.type=e,this.content=t,this.alias=n,this.length=0|(a||"").length}function i(e,t,n,a){e.lastIndex=t;var r=e.exec(n);if(r&&a&&r[1]){var s=r[1].length;r.index+=s,r[0]=r[0].slice(s)}return r}function o(e,t,n,a,l,c){for(var d in n)if(n.hasOwnProperty(d)&&n[d]){var p=n[d];p=Array.isArray(p)?p:[p];for(var m=0;m<p.length;++m){if(c&&c.cause==d+","+m)return;var h=p[m],f=h.inside,v=!!h.lookbehind,b=!!h.greedy,y=h.alias;if(b&&!h.pattern.global){var F=h.pattern.toString().match(/[imsuy]*$/)[0];h.pattern=RegExp(h.pattern.source,F+"g")}for(var x=h.pattern||h,k=a.next,w=l;k!==t.tail&&!(c&&w>=c.reach);w+=k.value.length,k=k.next){var A=k.value;if(t.length>e.length)return;if(!(A instanceof s)){var P,$=1;if(b){if(!(P=i(x,w,e,v))||P.index>=e.length)break;var S=P.index,E=P.index+P[0].length,_=w;for(_+=k.value.length;S>=_;)_+=(k=k.next).value.length;if(w=_-=k.value.length,k.value instanceof s)continue;for(var j=k;j!==t.tail&&(_<E||"string"==typeof j.value);j=j.next)$++,_+=j.value.length;$--,A=e.slice(w,_),P.index-=w}else if(!(P=i(x,0,A,v)))continue;S=P.index;var C=P[0],L=A.slice(0,S),z=A.slice(S+C.length),O=w+A.length;c&&O>c.reach&&(c.reach=O);var T=k.prev;if(L&&(T=u(t,T,L),w+=L.length),g(t,T,$),k=u(t,T,new s(d,f?r.tokenize(C,f):C,y,C)),z&&u(t,k,z),$>1){var M={cause:d+","+m,reach:O};o(e,t,n,k.prev,w,M),c&&M.reach>c.reach&&(c.reach=M.reach)}}}}}}function l(){var e={value:null,prev:null,next:null},t={value:null,prev:e,next:null};e.next=t,this.head=e,this.tail=t,this.length=0}function u(e,t,n){var a=t.next,r={value:n,prev:t,next:a};return t.next=r,a.prev=r,e.length++,r}function g(e,t,n){for(var a=t.next,r=0;r<n&&a!==e.tail;r++)a=a.next;t.next=a,a.prev=t,e.length-=r}if(e.Prism=r,s.stringify=function e(t,n){if("string"==typeof t)return t;if(Array.isArray(t)){var a="";return t.forEach((function(t){a+=e(t,n)})),a}var s={type:t.type,content:e(t.content,n),tag:"span",classes:["token",t.type],attributes:{},language:n},i=t.alias;i&&(Array.isArray(i)?Array.prototype.push.apply(s.classes,i):s.classes.push(i)),r.hooks.run("wrap",s);var o="";for(var l in s.attributes)o+=" "+l+'="'+(s.attributes[l]||"").replace(/"/g,"&quot;")+'"';return"<"+s.tag+' class="'+s.classes.join(" ")+'"'+o+">"+s.content+"</"+s.tag+">"},!e.document)return e.addEventListener?(r.disableWorkerMessageHandler||e.addEventListener("message",(function(t){var n=JSON.parse(t.data),a=n.language,s=n.code,i=n.immediateClose;e.postMessage(r.highlight(s,r.languages[a],a)),i&&e.close()}),!1),r):r;var c=r.util.currentScript();function d(){r.manual||r.highlightAll()}if(c&&(r.filename=c.src,c.hasAttribute("data-manual")&&(r.manual=!0)),!r.manual){var p=document.readyState;"loading"===p||"interactive"===p&&c&&c.defer?document.addEventListener("DOMContentLoaded",d):window.requestAnimationFrame?window.requestAnimationFrame(d):window.setTimeout(d,16)}return r}(_self);
+/**
+ * Prism: Lightweight, robust, elegant syntax highlighting
+ *
+ * @license MIT <https://opensource.org/licenses/MIT>
+ * @author Lea Verou <https://lea.verou.me>
+ * @namespace
+ * @public
+ */"undefined"!=typeof module&&module.exports&&(module.exports=Prism),"undefined"!=typeof global&&(global.Prism=Prism),Prism.languages.markup={comment:{pattern:/<!--(?:(?!<!--)[\s\S])*?-->/,greedy:!0},prolog:{pattern:/<\?[\s\S]+?\?>/,greedy:!0},doctype:{pattern:/<!DOCTYPE(?:[^>"'[\]]|"[^"]*"|'[^']*')+(?:\[(?:[^<"'\]]|"[^"]*"|'[^']*'|<(?!!--)|<!--(?:[^-]|-(?!->))*-->)*\]\s*)?>/i,greedy:!0,inside:{"internal-subset":{pattern:/(^[^\[]*\[)[\s\S]+(?=\]>$)/,lookbehind:!0,greedy:!0,inside:null},string:{pattern:/"[^"]*"|'[^']*'/,greedy:!0},punctuation:/^<!|>$|[[\]]/,"doctype-tag":/^DOCTYPE/i,name:/[^\s<>'"]+/}},cdata:{pattern:/<!\[CDATA\[[\s\S]*?\]\]>/i,greedy:!0},tag:{pattern:/<\/?(?!\d)[^\s>\/=$<%]+(?:\s(?:\s*[^\s>\/=]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s'">=]+(?=[\s>]))|(?=[\s/>])))+)?\s*\/?>/,greedy:!0,inside:{tag:{pattern:/^<\/?[^\s>\/]+/,inside:{punctuation:/^<\/?/,namespace:/^[^\s>\/:]+:/}},"special-attr":[],"attr-value":{pattern:/=\s*(?:"[^"]*"|'[^']*'|[^\s'">=]+)/,inside:{punctuation:[{pattern:/^=/,alias:"attr-equals"},{pattern:/^(\s*)["']|["']$/,lookbehind:!0}]}},punctuation:/\/?>/,"attr-name":{pattern:/[^\s>\/]+/,inside:{namespace:/^[^\s>\/:]+:/}}}},entity:[{pattern:/&[\da-z]{1,8};/i,alias:"named-entity"},/&#x?[\da-f]{1,8};/i]},Prism.languages.markup.tag.inside["attr-value"].inside.entity=Prism.languages.markup.entity,Prism.languages.markup.doctype.inside["internal-subset"].inside=Prism.languages.markup,Prism.hooks.add("wrap",(function(e){"entity"===e.type&&(e.attributes.title=e.content.replace(/&amp;/,"&"))})),Object.defineProperty(Prism.languages.markup.tag,"addInlined",{value:function(e,t){var n={};n["language-"+t]={pattern:/(^<!\[CDATA\[)[\s\S]+?(?=\]\]>$)/i,lookbehind:!0,inside:Prism.languages[t]},n.cdata=/^<!\[CDATA\[|\]\]>$/i;var a={"included-cdata":{pattern:/<!\[CDATA\[[\s\S]*?\]\]>/i,inside:n}};a["language-"+t]={pattern:/[\s\S]+/,inside:Prism.languages[t]};var r={};r[e]={pattern:RegExp(/(<__[^>]*>)(?:<!\[CDATA\[(?:[^\]]|\](?!\]>))*\]\]>|(?!<!\[CDATA\[)[\s\S])*?(?=<\/__>)/.source.replace(/__/g,(function(){return e})),"i"),lookbehind:!0,greedy:!0,inside:a},Prism.languages.insertBefore("markup","cdata",r)}}),Object.defineProperty(Prism.languages.markup.tag,"addAttribute",{value:function(e,t){Prism.languages.markup.tag.inside["special-attr"].push({pattern:RegExp(/(^|["'\s])/.source+"(?:"+e+")"+/\s*=\s*(?:"[^"]*"|'[^']*'|[^\s'">=]+(?=[\s>]))/.source,"i"),lookbehind:!0,inside:{"attr-name":/^[^\s=]+/,"attr-value":{pattern:/=[\s\S]+/,inside:{value:{pattern:/(^=\s*(["']|(?!["'])))\S[\s\S]*(?=\2$)/,lookbehind:!0,alias:[t,"language-"+t],inside:Prism.languages[t]},punctuation:[{pattern:/^=/,alias:"attr-equals"},/"|'/]}}}})}}),Prism.languages.html=Prism.languages.markup,Prism.languages.mathml=Prism.languages.markup,Prism.languages.svg=Prism.languages.markup,Prism.languages.xml=Prism.languages.extend("markup",{}),Prism.languages.ssml=Prism.languages.xml,Prism.languages.atom=Prism.languages.xml,Prism.languages.rss=Prism.languages.xml,function(e){var t=/(?:"(?:\\(?:\r\n|[\s\S])|[^"\\\r\n])*"|'(?:\\(?:\r\n|[\s\S])|[^'\\\r\n])*')/;e.languages.css={comment:/\/\*[\s\S]*?\*\//,atrule:{pattern:RegExp("@[\\w-](?:"+/[^;{\s"']|\s+(?!\s)/.source+"|"+t.source+")*?"+/(?:;|(?=\s*\{))/.source),inside:{rule:/^@[\w-]+/,"selector-function-argument":{pattern:/(\bselector\s*\(\s*(?![\s)]))(?:[^()\s]|\s+(?![\s)])|\((?:[^()]|\([^()]*\))*\))+(?=\s*\))/,lookbehind:!0,alias:"selector"},keyword:{pattern:/(^|[^\w-])(?:and|not|only|or)(?![\w-])/,lookbehind:!0}}},url:{pattern:RegExp("\\burl\\((?:"+t.source+"|"+/(?:[^\\\r\n()"']|\\[\s\S])*/.source+")\\)","i"),greedy:!0,inside:{function:/^url/i,punctuation:/^\(|\)$/,string:{pattern:RegExp("^"+t.source+"$"),alias:"url"}}},selector:{pattern:RegExp("(^|[{}\\s])[^{}\\s](?:[^{};\"'\\s]|\\s+(?![\\s{])|"+t.source+")*(?=\\s*\\{)"),lookbehind:!0},string:{pattern:t,greedy:!0},property:{pattern:/(^|[^-\w\xA0-\uFFFF])(?!\s)[-_a-z\xA0-\uFFFF](?:(?!\s)[-\w\xA0-\uFFFF])*(?=\s*:)/i,lookbehind:!0},important:/!important\b/i,function:{pattern:/(^|[^-a-z0-9])[-a-z0-9]+(?=\()/i,lookbehind:!0},punctuation:/[(){};:,]/},e.languages.css.atrule.inside.rest=e.languages.css;var n=e.languages.markup;n&&(n.tag.addInlined("style","css"),n.tag.addAttribute("style","css"))}(Prism),Prism.languages.clike={comment:[{pattern:/(^|[^\\])\/\*[\s\S]*?(?:\*\/|$)/,lookbehind:!0,greedy:!0},{pattern:/(^|[^\\:])\/\/.*/,lookbehind:!0,greedy:!0}],string:{pattern:/(["'])(?:\\(?:\r\n|[\s\S])|(?!\1)[^\\\r\n])*\1/,greedy:!0},"class-name":{pattern:/(\b(?:class|extends|implements|instanceof|interface|new|trait)\s+|\bcatch\s+\()[\w.\\]+/i,lookbehind:!0,inside:{punctuation:/[.\\]/}},keyword:/\b(?:break|catch|continue|do|else|finally|for|function|if|in|instanceof|new|null|return|throw|try|while)\b/,boolean:/\b(?:false|true)\b/,function:/\b\w+(?=\()/,number:/\b0x[\da-f]+\b|(?:\b\d+(?:\.\d*)?|\B\.\d+)(?:e[+-]?\d+)?/i,operator:/[<>]=?|[!=]=?=?|--?|\+\+?|&&?|\|\|?|[?*/~^%]/,punctuation:/[{}[\];(),.:]/},Prism.languages.javascript=Prism.languages.extend("clike",{"class-name":[Prism.languages.clike["class-name"],{pattern:/(^|[^$\w\xA0-\uFFFF])(?!\s)[_$A-Z\xA0-\uFFFF](?:(?!\s)[$\w\xA0-\uFFFF])*(?=\.(?:constructor|prototype))/,lookbehind:!0}],keyword:[{pattern:/((?:^|\})\s*)catch\b/,lookbehind:!0},{pattern:/(^|[^.]|\.\.\.\s*)\b(?:as|assert(?=\s*\{)|async(?=\s*(?:function\b|\(|[$\w\xA0-\uFFFF]|$))|await|break|case|class|const|continue|debugger|default|delete|do|else|enum|export|extends|finally(?=\s*(?:\{|$))|for|from(?=\s*(?:['"]|$))|function|(?:get|set)(?=\s*(?:[#\[$\w\xA0-\uFFFF]|$))|if|implements|import|in|instanceof|interface|let|new|null|of|package|private|protected|public|return|static|super|switch|this|throw|try|typeof|undefined|var|void|while|with|yield)\b/,lookbehind:!0}],function:/#?(?!\s)[_$a-zA-Z\xA0-\uFFFF](?:(?!\s)[$\w\xA0-\uFFFF])*(?=\s*(?:\.\s*(?:apply|bind|call)\s*)?\()/,number:{pattern:RegExp(/(^|[^\w$])/.source+"(?:"+/NaN|Infinity/.source+"|"+/0[bB][01]+(?:_[01]+)*n?/.source+"|"+/0[oO][0-7]+(?:_[0-7]+)*n?/.source+"|"+/0[xX][\dA-Fa-f]+(?:_[\dA-Fa-f]+)*n?/.source+"|"+/\d+(?:_\d+)*n/.source+"|"+/(?:\d+(?:_\d+)*(?:\.(?:\d+(?:_\d+)*)?)?|\.\d+(?:_\d+)*)(?:[Ee][+-]?\d+(?:_\d+)*)?/.source+")"+/(?![\w$])/.source),lookbehind:!0},operator:/--|\+\+|\*\*=?|=>|&&=?|\|\|=?|[!=]==|<<=?|>>>?=?|[-+*/%&|^!=<>]=?|\.{3}|\?\?=?|\?\.?|[~:]/}),Prism.languages.javascript["class-name"][0].pattern=/(\b(?:class|extends|implements|instanceof|interface|new)\s+)[\w.\\]+/,Prism.languages.insertBefore("javascript","keyword",{regex:{pattern:RegExp(/((?:^|[^$\w\xA0-\uFFFF."'\])\s]|\b(?:return|yield))\s*)/.source+/\//.source+"(?:"+/(?:\[(?:[^\]\\\r\n]|\\.)*\]|\\.|[^/\\\[\r\n])+\/[dgimyus]{0,7}/.source+"|"+/(?:\[(?:[^[\]\\\r\n]|\\.|\[(?:[^[\]\\\r\n]|\\.|\[(?:[^[\]\\\r\n]|\\.)*\])*\])*\]|\\.|[^/\\\[\r\n])+\/[dgimyus]{0,7}v[dgimyus]{0,7}/.source+")"+/(?=(?:\s|\/\*(?:[^*]|\*(?!\/))*\*\/)*(?:$|[\r\n,.;:})\]]|\/\/))/.source),lookbehind:!0,greedy:!0,inside:{"regex-source":{pattern:/^(\/)[\s\S]+(?=\/[a-z]*$)/,lookbehind:!0,alias:"language-regex",inside:Prism.languages.regex},"regex-delimiter":/^\/|\/$/,"regex-flags":/^[a-z]+$/}},"function-variable":{pattern:/#?(?!\s)[_$a-zA-Z\xA0-\uFFFF](?:(?!\s)[$\w\xA0-\uFFFF])*(?=\s*[=:]\s*(?:async\s*)?(?:\bfunction\b|(?:\((?:[^()]|\([^()]*\))*\)|(?!\s)[_$a-zA-Z\xA0-\uFFFF](?:(?!\s)[$\w\xA0-\uFFFF])*)\s*=>))/,alias:"function"},parameter:[{pattern:/(function(?:\s+(?!\s)[_$a-zA-Z\xA0-\uFFFF](?:(?!\s)[$\w\xA0-\uFFFF])*)?\s*\(\s*)(?!\s)(?:[^()\s]|\s+(?![\s)])|\([^()]*\))+(?=\s*\))/,lookbehind:!0,inside:Prism.languages.javascript},{pattern:/(^|[^$\w\xA0-\uFFFF])(?!\s)[_$a-z\xA0-\uFFFF](?:(?!\s)[$\w\xA0-\uFFFF])*(?=\s*=>)/i,lookbehind:!0,inside:Prism.languages.javascript},{pattern:/(\(\s*)(?!\s)(?:[^()\s]|\s+(?![\s)])|\([^()]*\))+(?=\s*\)\s*=>)/,lookbehind:!0,inside:Prism.languages.javascript},{pattern:/((?:\b|\s|^)(?!(?:as|async|await|break|case|catch|class|const|continue|debugger|default|delete|do|else|enum|export|extends|finally|for|from|function|get|if|implements|import|in|instanceof|interface|let|new|null|of|package|private|protected|public|return|set|static|super|switch|this|throw|try|typeof|undefined|var|void|while|with|yield)(?![$\w\xA0-\uFFFF]))(?:(?!\s)[_$a-zA-Z\xA0-\uFFFF](?:(?!\s)[$\w\xA0-\uFFFF])*\s*)\(\s*|\]\s*\(\s*)(?!\s)(?:[^()\s]|\s+(?![\s)])|\([^()]*\))+(?=\s*\)\s*\{)/,lookbehind:!0,inside:Prism.languages.javascript}],constant:/\b[A-Z](?:[A-Z_]|\dx?)*\b/}),Prism.languages.insertBefore("javascript","string",{hashbang:{pattern:/^#!.*/,greedy:!0,alias:"comment"},"template-string":{pattern:/`(?:\\[\s\S]|\$\{(?:[^{}]|\{(?:[^{}]|\{[^}]*\})*\})+\}|(?!\$\{)[^\\`])*`/,greedy:!0,inside:{"template-punctuation":{pattern:/^`|`$/,alias:"string"},interpolation:{pattern:/((?:^|[^\\])(?:\\{2})*)\$\{(?:[^{}]|\{(?:[^{}]|\{[^}]*\})*\})+\}/,lookbehind:!0,inside:{"interpolation-punctuation":{pattern:/^\$\{|\}$/,alias:"punctuation"},rest:Prism.languages.javascript}},string:/[\s\S]+/}},"string-property":{pattern:/((?:^|[,{])[ \t]*)(["'])(?:\\(?:\r\n|[\s\S])|(?!\2)[^\\\r\n])*\2(?=\s*:)/m,lookbehind:!0,greedy:!0,alias:"property"}}),Prism.languages.insertBefore("javascript","operator",{"literal-property":{pattern:/((?:^|[,{])[ \t]*)(?!\s)[_$a-zA-Z\xA0-\uFFFF](?:(?!\s)[$\w\xA0-\uFFFF])*(?=\s*:)/m,lookbehind:!0,alias:"property"}}),Prism.languages.markup&&(Prism.languages.markup.tag.addInlined("script","javascript"),Prism.languages.markup.tag.addAttribute(/on(?:abort|blur|change|click|composition(?:end|start|update)|dblclick|error|focus(?:in|out)?|key(?:down|up)|load|mouse(?:down|enter|leave|move|out|over|up)|reset|resize|scroll|select|slotchange|submit|unload|wheel)/.source,"javascript")),Prism.languages.js=Prism.languages.javascript,function(){if(void 0!==Prism&&"undefined"!=typeof document){Element.prototype.matches||(Element.prototype.matches=Element.prototype.msMatchesSelector||Element.prototype.webkitMatchesSelector);var e={js:"javascript",py:"python",rb:"ruby",ps1:"powershell",psm1:"powershell",sh:"bash",bat:"batch",h:"c",tex:"latex"},t="data-src-status",n="loading",a="loaded",r="pre[data-src]:not(["+t+'="'+a+'"]):not(['+t+'="'+n+'"])';Prism.hooks.add("before-highlightall",(function(e){e.selector+=", "+r})),Prism.hooks.add("before-sanity-check",(function(s){var i=s.element;if(i.matches(r)){s.code="",i.setAttribute(t,n);var o=i.appendChild(document.createElement("CODE"));o.textContent="Loading…";var l=i.getAttribute("data-src"),u=s.language;if("none"===u){var g=(/\.(\w+)$/.exec(l)||[,"none"])[1];u=e[g]||g}Prism.util.setLanguage(o,u),Prism.util.setLanguage(i,u);var c=Prism.plugins.autoloader;c&&c.loadLanguages(u),function(e,t,n){var a=new XMLHttpRequest;a.open("GET",e,!0),a.onreadystatechange=function(){4==a.readyState&&(a.status<400&&a.responseText?t(a.responseText):a.status>=400?n("✖ Error "+a.status+" while fetching file: "+a.statusText):n("✖ Error: File does not exist or is empty"))},a.send(null)}(l,(function(e){i.setAttribute(t,a);var n=function(e){var t=/^\s*(\d+)\s*(?:(,)\s*(?:(\d+)\s*)?)?$/.exec(e||"");if(t){var n=Number(t[1]),a=t[2],r=t[3];return a?r?[n,Number(r)]:[n,void 0]:[n,n]}}(i.getAttribute("data-range"));if(n){var r=e.split(/\r\n?|\n/g),s=n[0],l=null==n[1]?r.length:n[1];s<0&&(s+=r.length),s=Math.max(0,Math.min(s-1,r.length)),l<0&&(l+=r.length),l=Math.max(0,Math.min(l,r.length)),e=r.slice(s,l).join("\n"),i.hasAttribute("data-start")||i.setAttribute("data-start",String(s+1))}o.textContent=e,Prism.highlightElement(o)}),(function(e){i.setAttribute(t,"failed"),o.textContent=e}))}})),Prism.plugins.fileHighlight={highlight:function(e){for(var t,n=(e||document).querySelectorAll(r),a=0;t=n[a++];)Prism.highlightElement(t)}};var s=!1;Prism.fileHighlight=function(){s||(console.warn("Prism.fileHighlight is deprecated. Use `Prism.plugins.fileHighlight.highlight` instead."),s=!0),Prism.plugins.fileHighlight.highlight.apply(this,arguments)}}}();
+//# sourceMappingURL=/sm/1f55244a569fc0911044b5e4725a97872b6d85b0662a3429a809bb62f713c381.map
+Prism.languages.go=Prism.languages.extend("clike",{string:{pattern:/(^|[^\\])"(?:\\.|[^"\\\r\n])*"|`[^`]*`/,lookbehind:!0,greedy:!0},keyword:/\b(?:break|case|chan|const|continue|default|defer|else|fallthrough|for|func|go(?:to)?|if|import|interface|map|package|range|return|select|struct|switch|type|var)\b/,boolean:/\b(?:_|false|iota|nil|true)\b/,number:[/\b0(?:b[01_]+|o[0-7_]+)i?\b/i,/\b0x(?:[a-f\d_]+(?:\.[a-f\d_]*)?|\.[a-f\d_]+)(?:p[+-]?\d+(?:_\d+)*)?i?(?!\w)/i,/(?:\b\d[\d_]*(?:\.[\d_]*)?|\B\.\d[\d_]*)(?:e[+-]?[\d_]+)?i?(?!\w)/i],operator:/[*\/%^!=]=?|\+[=+]?|-[=-]?|\|[=|]?|&(?:=|&|\^=?)?|>(?:>=?|=)?|<(?:<=?|=|-)?|:=|\.\.\./,builtin:/\b(?:append|bool|byte|cap|close|complex|complex(?:64|128)|copy|delete|error|float(?:32|64)|u?int(?:8|16|32|64)?|imag|len|make|new|panic|print(?:ln)?|real|recover|rune|string|uintptr)\b/}),Prism.languages.insertBefore("go","string",{char:{pattern:/'(?:\\.|[^'\\\r\n]){0,10}'/,greedy:!0}}),delete Prism.languages.go["class-name"];
+!function(e){var t="\\b(?:BASH|BASHOPTS|BASH_ALIASES|BASH_ARGC|BASH_ARGV|BASH_CMDS|BASH_COMPLETION_COMPAT_DIR|BASH_LINENO|BASH_REMATCH|BASH_SOURCE|BASH_VERSINFO|BASH_VERSION|COLORTERM|COLUMNS|COMP_WORDBREAKS|DBUS_SESSION_BUS_ADDRESS|DEFAULTS_PATH|DESKTOP_SESSION|DIRSTACK|DISPLAY|EUID|GDMSESSION|GDM_LANG|GNOME_KEYRING_CONTROL|GNOME_KEYRING_PID|GPG_AGENT_INFO|GROUPS|HISTCONTROL|HISTFILE|HISTFILESIZE|HISTSIZE|HOME|HOSTNAME|HOSTTYPE|IFS|INSTANCE|JOB|LANG|LANGUAGE|LC_ADDRESS|LC_ALL|LC_IDENTIFICATION|LC_MEASUREMENT|LC_MONETARY|LC_NAME|LC_NUMERIC|LC_PAPER|LC_TELEPHONE|LC_TIME|LESSCLOSE|LESSOPEN|LINES|LOGNAME|LS_COLORS|MACHTYPE|MAILCHECK|MANDATORY_PATH|NO_AT_BRIDGE|OLDPWD|OPTERR|OPTIND|ORBIT_SOCKETDIR|OSTYPE|PAPERSIZE|PATH|PIPESTATUS|PPID|PS1|PS2|PS3|PS4|PWD|RANDOM|REPLY|SECONDS|SELINUX_INIT|SESSION|SESSIONTYPE|SESSION_MANAGER|SHELL|SHELLOPTS|SHLVL|SSH_AUTH_SOCK|TERM|UID|UPSTART_EVENTS|UPSTART_INSTANCE|UPSTART_JOB|UPSTART_SESSION|USER|WINDOWID|XAUTHORITY|XDG_CONFIG_DIRS|XDG_CURRENT_DESKTOP|XDG_DATA_DIRS|XDG_GREETER_DATA_DIR|XDG_MENU_PREFIX|XDG_RUNTIME_DIR|XDG_SEAT|XDG_SEAT_PATH|XDG_SESSION_DESKTOP|XDG_SESSION_ID|XDG_SESSION_PATH|XDG_SESSION_TYPE|XDG_VTNR|XMODIFIERS)\\b",a={pattern:/(^(["']?)\w+\2)[ \t]+\S.*/,lookbehind:!0,alias:"punctuation",inside:null},n={bash:a,environment:{pattern:RegExp("\\$"+t),alias:"constant"},variable:[{pattern:/\$?\(\([\s\S]+?\)\)/,greedy:!0,inside:{variable:[{pattern:/(^\$\(\([\s\S]+)\)\)/,lookbehind:!0},/^\$\(\(/],number:/\b0x[\dA-Fa-f]+\b|(?:\b\d+(?:\.\d*)?|\B\.\d+)(?:[Ee]-?\d+)?/,operator:/--|\+\+|\*\*=?|<<=?|>>=?|&&|\|\||[=!+\-*/%<>^&|]=?|[?~:]/,punctuation:/\(\(?|\)\)?|,|;/}},{pattern:/\$\((?:\([^)]+\)|[^()])+\)|`[^`]+`/,greedy:!0,inside:{variable:/^\$\(|^`|\)$|`$/}},{pattern:/\$\{[^}]+\}/,greedy:!0,inside:{operator:/:[-=?+]?|[!\/]|##?|%%?|\^\^?|,,?/,punctuation:/[\[\]]/,environment:{pattern:RegExp("(\\{)"+t),lookbehind:!0,alias:"constant"}}},/\$(?:\w+|[#?*!@$])/],entity:/\\(?:[abceEfnrtv\\"]|O?[0-7]{1,3}|U[0-9a-fA-F]{8}|u[0-9a-fA-F]{4}|x[0-9a-fA-F]{1,2})/};e.languages.bash={shebang:{pattern:/^#!\s*\/.*/,alias:"important"},comment:{pattern:/(^|[^"{\\$])#.*/,lookbehind:!0},"function-name":[{pattern:/(\bfunction\s+)[\w-]+(?=(?:\s*\(?:\s*\))?\s*\{)/,lookbehind:!0,alias:"function"},{pattern:/\b[\w-]+(?=\s*\(\s*\)\s*\{)/,alias:"function"}],"for-or-select":{pattern:/(\b(?:for|select)\s+)\w+(?=\s+in\s)/,alias:"variable",lookbehind:!0},"assign-left":{pattern:/(^|[\s;|&]|[<>]\()\w+(?:\.\w+)*(?=\+?=)/,inside:{environment:{pattern:RegExp("(^|[\\s;|&]|[<>]\\()"+t),lookbehind:!0,alias:"constant"}},alias:"variable",lookbehind:!0},parameter:{pattern:/(^|\s)-{1,2}(?:\w+:[+-]?)?\w+(?:\.\w+)*(?=[=\s]|$)/,alias:"variable",lookbehind:!0},string:[{pattern:/((?:^|[^<])<<-?\s*)(\w+)\s[\s\S]*?(?:\r?\n|\r)\2/,lookbehind:!0,greedy:!0,inside:n},{pattern:/((?:^|[^<])<<-?\s*)(["'])(\w+)\2\s[\s\S]*?(?:\r?\n|\r)\3/,lookbehind:!0,greedy:!0,inside:{bash:a}},{pattern:/(^|[^\\](?:\\\\)*)"(?:\\[\s\S]|\$\([^)]+\)|\$(?!\()|`[^`]+`|[^"\\`$])*"/,lookbehind:!0,greedy:!0,inside:n},{pattern:/(^|[^$\\])'[^']*'/,lookbehind:!0,greedy:!0},{pattern:/\$'(?:[^'\\]|\\[\s\S])*'/,greedy:!0,inside:{entity:n.entity}}],environment:{pattern:RegExp("\\$?"+t),alias:"constant"},variable:n.variable,function:{pattern:/(^|[\s;|&]|[<>]\()(?:add|apropos|apt|apt-cache|apt-get|aptitude|aspell|automysqlbackup|awk|basename|bash|bc|bconsole|bg|bzip2|cal|cargo|cat|cfdisk|chgrp|chkconfig|chmod|chown|chroot|cksum|clear|cmp|column|comm|composer|cp|cron|crontab|csplit|curl|cut|date|dc|dd|ddrescue|debootstrap|df|diff|diff3|dig|dir|dircolors|dirname|dirs|dmesg|docker|docker-compose|du|egrep|eject|env|ethtool|expand|expect|expr|fdformat|fdisk|fg|fgrep|file|find|fmt|fold|format|free|fsck|ftp|fuser|gawk|git|gparted|grep|groupadd|groupdel|groupmod|groups|grub-mkconfig|gzip|halt|head|hg|history|host|hostname|htop|iconv|id|ifconfig|ifdown|ifup|import|install|ip|java|jobs|join|kill|killall|less|link|ln|locate|logname|logrotate|look|lpc|lpr|lprint|lprintd|lprintq|lprm|ls|lsof|lynx|make|man|mc|mdadm|mkconfig|mkdir|mke2fs|mkfifo|mkfs|mkisofs|mknod|mkswap|mmv|more|most|mount|mtools|mtr|mutt|mv|nano|nc|netstat|nice|nl|node|nohup|notify-send|npm|nslookup|op|open|parted|passwd|paste|pathchk|ping|pkill|pnpm|podman|podman-compose|popd|pr|printcap|printenv|ps|pushd|pv|quota|quotacheck|quotactl|ram|rar|rcp|reboot|remsync|rename|renice|rev|rm|rmdir|rpm|rsync|scp|screen|sdiff|sed|sendmail|seq|service|sftp|sh|shellcheck|shuf|shutdown|sleep|slocate|sort|split|ssh|stat|strace|su|sudo|sum|suspend|swapon|sync|sysctl|tac|tail|tar|tee|time|timeout|top|touch|tr|traceroute|tsort|tty|umount|uname|unexpand|uniq|units|unrar|unshar|unzip|update-grub|uptime|useradd|userdel|usermod|users|uudecode|uuencode|v|vcpkg|vdir|vi|vim|virsh|vmstat|wait|watch|wc|wget|whereis|which|who|whoami|write|xargs|xdg-open|yarn|yes|zenity|zip|zsh|zypper)(?=$|[)\s;|&])/,lookbehind:!0},keyword:{pattern:/(^|[\s;|&]|[<>]\()(?:case|do|done|elif|else|esac|fi|for|function|if|in|select|then|until|while)(?=$|[)\s;|&])/,lookbehind:!0},builtin:{pattern:/(^|[\s;|&]|[<>]\()(?:\.|:|alias|bind|break|builtin|caller|cd|command|continue|declare|echo|enable|eval|exec|exit|export|getopts|hash|help|let|local|logout|mapfile|printf|pwd|read|readarray|readonly|return|set|shift|shopt|source|test|times|trap|type|typeset|ulimit|umask|unalias|unset)(?=$|[)\s;|&])/,lookbehind:!0,alias:"class-name"},boolean:{pattern:/(^|[\s;|&]|[<>]\()(?:false|true)(?=$|[)\s;|&])/,lookbehind:!0},"file-descriptor":{pattern:/\B&\d\b/,alias:"important"},operator:{pattern:/\d?<>|>\||\+=|=[=~]?|!=?|<<[<-]?|[&\d]?>>|\d[<>]&?|[<>][&=]?|&[>&]?|\|[&|]?/,inside:{"file-descriptor":{pattern:/^\d/,alias:"important"}}},punctuation:/\$?\(\(?|\)\)?|\.\.|[{}[\];\\]/,number:{pattern:/(^|\s)(?:[1-9]\d*|0)(?:[.,]\d+)?\b/,lookbehind:!0}},a.inside=e.languages.bash;for(var s=["comment","function-name","for-or-select","assign-left","parameter","string","environment","function","keyword","builtin","boolean","file-descriptor","operator","punctuation","number"],o=n.variable[1].inside,i=0;i<s.length;i++)o[s[i]]=e.languages.bash[s[i]];e.languages.sh=e.languages.bash,e.languages.shell=e.languages.bash}(Prism);
+!function(e){e.languages.diff={coord:[/^(?:\*{3}|-{3}|\+{3}).*$/m,/^@@.*@@$/m,/^\d.*$/m]};var n={"deleted-sign":"-","deleted-arrow":"<","inserted-sign":"+","inserted-arrow":">",unchanged:" ",diff:"!"};Object.keys(n).forEach((function(a){var i=n[a],r=[];/^\w+$/.test(a)||r.push(/\w+/.exec(a)[0]),"diff"===a&&r.push("bold"),e.languages.diff[a]={pattern:RegExp("^(?:["+i+"].*(?:\r\n?|\n|(?![\\s\\S])))+","m"),alias:r,inside:{line:{pattern:/(.)(?=[\s\S]).*(?:\r\n?|\n)?/,lookbehind:!0},prefix:{pattern:/[\s\S]/,alias:/\w+/.exec(a)[0]}}}})),Object.defineProperty(e.languages.diff,"PREFIXES",{value:n})}(Prism);
+!function(n){function e(n){return n=n.replace(/<inner>/g,(function(){return"(?:\\\\.|[^\\\\\n\r]|(?:\n|\r\n?)(?![\r\n]))"})),RegExp("((?:^|[^\\\\])(?:\\\\{2})*)(?:"+n+")")}var t="(?:\\\\.|``(?:[^`\r\n]|`(?!`))+``|`[^`\r\n]+`|[^\\\\|\r\n`])+",a="\\|?__(?:\\|__)+\\|?(?:(?:\n|\r\n?)|(?![^]))".replace(/__/g,(function(){return t})),i="\\|?[ \t]*:?-{3,}:?[ \t]*(?:\\|[ \t]*:?-{3,}:?[ \t]*)+\\|?(?:\n|\r\n?)";n.languages.markdown=n.languages.extend("markup",{}),n.languages.insertBefore("markdown","prolog",{"front-matter-block":{pattern:/(^(?:\s*[\r\n])?)---(?!.)[\s\S]*?[\r\n]---(?!.)/,lookbehind:!0,greedy:!0,inside:{punctuation:/^---|---$/,"front-matter":{pattern:/\S+(?:\s+\S+)*/,alias:["yaml","language-yaml"],inside:n.languages.yaml}}},blockquote:{pattern:/^>(?:[\t ]*>)*/m,alias:"punctuation"},table:{pattern:RegExp("^"+a+i+"(?:"+a+")*","m"),inside:{"table-data-rows":{pattern:RegExp("^("+a+i+")(?:"+a+")*$"),lookbehind:!0,inside:{"table-data":{pattern:RegExp(t),inside:n.languages.markdown},punctuation:/\|/}},"table-line":{pattern:RegExp("^("+a+")"+i+"$"),lookbehind:!0,inside:{punctuation:/\||:?-{3,}:?/}},"table-header-row":{pattern:RegExp("^"+a+"$"),inside:{"table-header":{pattern:RegExp(t),alias:"important",inside:n.languages.markdown},punctuation:/\|/}}}},code:[{pattern:/((?:^|\n)[ \t]*\n|(?:^|\r\n?)[ \t]*\r\n?)(?: {4}|\t).+(?:(?:\n|\r\n?)(?: {4}|\t).+)*/,lookbehind:!0,alias:"keyword"},{pattern:/^```[\s\S]*?^```$/m,greedy:!0,inside:{"code-block":{pattern:/^(```.*(?:\n|\r\n?))[\s\S]+?(?=(?:\n|\r\n?)^```$)/m,lookbehind:!0},"code-language":{pattern:/^(```).+/,lookbehind:!0},punctuation:/```/}}],title:[{pattern:/\S.*(?:\n|\r\n?)(?:==+|--+)(?=[ \t]*$)/m,alias:"important",inside:{punctuation:/==+$|--+$/}},{pattern:/(^\s*)#.+/m,lookbehind:!0,alias:"important",inside:{punctuation:/^#+|#+$/}}],hr:{pattern:/(^\s*)([*-])(?:[\t ]*\2){2,}(?=\s*$)/m,lookbehind:!0,alias:"punctuation"},list:{pattern:/(^\s*)(?:[*+-]|\d+\.)(?=[\t ].)/m,lookbehind:!0,alias:"punctuation"},"url-reference":{pattern:/!?\[[^\]]+\]:[\t ]+(?:\S+|<(?:\\.|[^>\\])+>)(?:[\t ]+(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\((?:\\.|[^)\\])*\)))?/,inside:{variable:{pattern:/^(!?\[)[^\]]+/,lookbehind:!0},string:/(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\((?:\\.|[^)\\])*\))$/,punctuation:/^[\[\]!:]|[<>]/},alias:"url"},bold:{pattern:e("\\b__(?:(?!_)<inner>|_(?:(?!_)<inner>)+_)+__\\b|\\*\\*(?:(?!\\*)<inner>|\\*(?:(?!\\*)<inner>)+\\*)+\\*\\*"),lookbehind:!0,greedy:!0,inside:{content:{pattern:/(^..)[\s\S]+(?=..$)/,lookbehind:!0,inside:{}},punctuation:/\*\*|__/}},italic:{pattern:e("\\b_(?:(?!_)<inner>|__(?:(?!_)<inner>)+__)+_\\b|\\*(?:(?!\\*)<inner>|\\*\\*(?:(?!\\*)<inner>)+\\*\\*)+\\*"),lookbehind:!0,greedy:!0,inside:{content:{pattern:/(^.)[\s\S]+(?=.$)/,lookbehind:!0,inside:{}},punctuation:/[*_]/}},strike:{pattern:e("(~~?)(?:(?!~)<inner>)+\\2"),lookbehind:!0,greedy:!0,inside:{content:{pattern:/(^~~?)[\s\S]+(?=\1$)/,lookbehind:!0,inside:{}},punctuation:/~~?/}},"code-snippet":{pattern:/(^|[^\\`])(?:``[^`\r\n]+(?:`[^`\r\n]+)*``(?!`)|`[^`\r\n]+`(?!`))/,lookbehind:!0,greedy:!0,alias:["code","keyword"]},url:{pattern:e('!?\\[(?:(?!\\])<inner>)+\\](?:\\([^\\s)]+(?:[\t ]+"(?:\\\\.|[^"\\\\])*")?\\)|[ \t]?\\[(?:(?!\\])<inner>)+\\])'),lookbehind:!0,greedy:!0,inside:{operator:/^!/,content:{pattern:/(^\[)[^\]]+(?=\])/,lookbehind:!0,inside:{}},variable:{pattern:/(^\][ \t]?\[)[^\]]+(?=\]$)/,lookbehind:!0},url:{pattern:/(^\]\()[^\s)]+/,lookbehind:!0},string:{pattern:/(^[ \t]+)"(?:\\.|[^"\\])*"(?=\)$)/,lookbehind:!0}}}}),["url","bold","italic","strike"].forEach((function(e){["url","bold","italic","strike","code-snippet"].forEach((function(t){e!==t&&(n.languages.markdown[e].inside.content.inside[t]=n.languages.markdown[t])}))})),n.hooks.add("after-tokenize",(function(n){"markdown"!==n.language&&"md"!==n.language||function n(e){if(e&&"string"!=typeof e)for(var t=0,a=e.length;t<a;t++){var i=e[t];if("code"===i.type){var r=i.content[1],o=i.content[3];if(r&&o&&"code-language"===r.type&&"code-block"===o.type&&"string"==typeof r.content){var l=r.content.replace(/\b#/g,"sharp").replace(/\b\+\+/g,"pp"),s="language-"+(l=(/[a-z][\w-]*/i.exec(l)||[""])[0].toLowerCase());o.alias?"string"==typeof o.alias?o.alias=[o.alias,s]:o.alias.push(s):o.alias=[s]}}else n(i.content)}}(n.tokens)})),n.hooks.add("wrap",(function(e){if("code-block"===e.type){for(var t="",a=0,i=e.classes.length;a<i;a++){var s=e.classes[a],d=/language-(.+)/.exec(s);if(d){t=d[1];break}}var p=n.languages[t];if(p)e.content=n.highlight(e.content.replace(r,"").replace(/&(\w{1,8}|#x?[\da-f]{1,8});/gi,(function(n,e){var t;return"#"===(e=e.toLowerCase())[0]?(t="x"===e[1]?parseInt(e.slice(2),16):Number(e.slice(1)),l(t)):o[e]||n})),p,t);else if(t&&"none"!==t&&n.plugins.autoloader){var u="md-"+(new Date).valueOf()+"-"+Math.floor(1e16*Math.random());e.attributes.id=u,n.plugins.autoloader.loadLanguages(t,(function(){var e=document.getElementById(u);e&&(e.innerHTML=n.highlight(e.textContent,n.languages[t],t))}))}}}));var r=RegExp(n.languages.markup.tag.pattern.source,"gi"),o={amp:"&",lt:"<",gt:">",quot:'"'},l=String.fromCodePoint||String.fromCharCode;n.languages.md=n.languages.markdown}(Prism);
+  </script>
+  <script>
+/* Deep Review — Prism initialization and line-number wrapping.
+ * Inlined into each generated HTML file by the beautify-review skill.
+ * Runs synchronously at the end of <body> — no event listeners.
+ *
+ * Prerequisite: a preceding <script> must set Prism.manual = true
+ * before the Prism core <script> loads.
+ */
+
+Prism.highlightAll();
+
+document.querySelectorAll('pre[data-start]').forEach(function(pre) {
+  var startLine = parseInt(pre.getAttribute('data-start'), 10) || 1;
+  var hlAttr = pre.getAttribute('data-line') || '';
+
+  /* Parse data-line into a Set of line numbers to highlight.
+   * Accepts comma-separated values: "75,76,77" or ranges: "75-84". */
+  var hlLines = new Set();
+  hlAttr.split(',').forEach(function(part) {
+    part = part.trim();
+    if (!part) return;
+    var m = part.match(/^(\d+)-(\d+)$/);
+    if (m) {
+      for (var i = parseInt(m[1], 10); i <= parseInt(m[2], 10); i++) hlLines.add(i);
+    } else {
+      hlLines.add(parseInt(part, 10));
+    }
+  });
+
+  var code = pre.querySelector('code');
+  if (!code) return;
+
+  var html = code.innerHTML;
+  var lines = html.split('\n');
+  /* Strip a trailing empty line that Prism sometimes leaves. */
+  if (lines.length > 0 && lines[lines.length - 1].trim() === '') lines.pop();
+
+  var wrapped = lines.map(function(line, idx) {
+    var lineNum = startLine + idx;
+    var cls = 'code-line' + (hlLines.has(lineNum) ? ' line-hl' : '');
+    return '<span class="' + cls + '">' + line + '</span>';
+  });
+
+  /* Join with '' (empty string) — NOT '\n'.
+   * Inside <pre>, newlines are literal whitespace. Since .code-line uses
+   * display: block, joining with '\n' produces double line spacing. */
+  code.innerHTML = wrapped.join('');
+  pre.style.counterReset = 'line ' + (startLine - 1);
+});
+
+/* GitHub reference tooltips — show title and state on hover for #N links.
+ * Links must have class="gh-ref" and data-title set by the generator. */
+document.querySelectorAll('a.gh-ref[data-title]').forEach(function(link) {
+  var tip = null;
+
+  link.addEventListener('mouseenter', function() {
+    if (tip) return;
+    tip = document.createElement('div');
+    tip.className = 'gh-tooltip';
+
+    var state = link.getAttribute('data-state') || '';
+    var type = link.getAttribute('data-type') || 'issue';
+    var label = state.charAt(0).toUpperCase() + state.slice(1).toLowerCase();
+
+    var pill = document.createElement('span');
+    pill.className = 'gh-tooltip-state gh-state-' + state;
+    pill.textContent = label + (type === 'pr' ? ' PR' : '');
+
+    var title = document.createElement('span');
+    title.className = 'gh-tooltip-title';
+    title.textContent = link.getAttribute('data-title');
+
+    tip.appendChild(pill);
+    tip.appendChild(title);
+    document.body.appendChild(tip);
+
+    var rect = link.getBoundingClientRect();
+    var tw = tip.offsetWidth;
+    var th = tip.offsetHeight;
+    var left = rect.left + window.scrollX;
+    var top = rect.top + window.scrollY - th - 8;
+
+    if (left + tw > window.innerWidth - 12) left = window.innerWidth - tw - 12;
+    if (left < 4) left = 4;
+    if (top < window.scrollY + 4) top = rect.bottom + window.scrollY + 8;
+
+    tip.style.left = left + 'px';
+    tip.style.top = top + 'px';
+    tip.style.opacity = '1';
+  });
+
+  link.addEventListener('mouseleave', function() {
+    if (tip) { tip.remove(); tip = null; }
+  });
+});
+
+  </script>
+</body>
+</html>
