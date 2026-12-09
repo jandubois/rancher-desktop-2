@@ -243,6 +243,12 @@ details.fold .code-file-header { margin-top: 0; border-radius: 0; }
     <p>PR <a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/1398" class="gh-ref" data-title="Build the dashboard from Rancher 2.16" data-state="open" data-type="pr">#1398</a> builds the dashboard from Rancher v2.16.0&#39;s shell plus 22 fix commits, turns on table views, names Rancher Desktop as the vendor, and fills in the overview&#39;s version and architecture for a registered cluster and for one that runs Rancher. The code and commit messages match the tree, and all nine translation files match the new pin&#39;s keys and ICU arguments. This round converged, and its only findings are five optional Suggestions (four translation fixes and a test gap).</p>
     </div>
     <hr>
+    <h2 id="changes-since-this-review">Changes Since This Review <a href="#changes-since-this-review" class="pilcrow">&#182;</a></h2>
+
+    <div class="card card-neutral">
+    <p>The branch changed after this review ran. <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/bdc12f5cf"><code>bdc12f5cf</code></a> moved the shell pin to the <code>desktop-2.16</code> branch (<code>a33c00156b</code>), which drops ten shell commits and the 25 en-us keys they added. Addressing this review then amended four commits, and the branch head is now <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/762a7f05b"><code>762a7f05b</code></a>. The line numbers below point into the review SHA.</p>
+    </div>
+    <hr>
     <h2 id="critical-issues" class="section-critical">Critical Issues <a href="#critical-issues" class="pilcrow">&#182;</a></h2>
 
     <div class="card card-critical">
@@ -326,6 +332,7 @@ details.fold .code-file-header { margin-top: 0; border-radius: 0; }
     allServices: 所有服务
     selectedServices: 所选服务</code></pre>
     <p>Fix: <code>此卷未绑定到持久卷申领。</code>, <code>找不到挂载此持久卷申领的 Pod。</code>, <code>找不到此工作负载挂载的任何持久卷申领。</code>, and <code>more: + 其他 {count} 个</code>.</p>
+    <p><strong>Outcome:</strong> fixed in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/cac87a01d"><code>cac87a01d</code></a> with the proposed wording.</p>
     </div>
     <div class="card card-suggestion" data-file="pkg/rancher-desktop/window/__tests__/dashboard.spec.ts">
       <div class="finding-title" id="S2">
@@ -373,6 +380,7 @@ details.fold .code-file-header { margin-top: 0; border-radius: 0; }
     await opened;
     expect(FakeWindow.windows[0].options).toMatchObject({ width: 800, height: 768 });
   });</code></pre>
+    <p><strong>Outcome:</strong> test written in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/5f1d3ba53"><code>5f1d3ba53</code></a>: the 800x1080 case above. It fails under each of the two edits to <code>dashboard.ts</code> and passes on the branch.</p>
     </div>
     <div class="card card-suggestion" data-file="dashboard/pkg/rancher-deskboard/translations/de.yaml">
       <div class="finding-title" id="S3">
@@ -455,6 +463,7 @@ promptRemoveOperation:
   deleteAssociatedNamespaces: &#39;이 프로젝트의 네임스페이스도 삭제:&#39;
   willDeleteAssociatedNamespaces: &#39;프로젝트의 모든 네임스페이스도 함께 삭제됩니다: &#39;</code></pre>
     <p>Fix: de <code>&#39;Sie versuchen, Folgendes zu löschen: {kind}&#39;</code>, with the articles dropped from the four <code>kind</code> values. Only this dialog uses those values. ja <code>&#39;次の{kind}操作を削除しようとしています：&#39;</code>. ko <code>&#39;다음 {kind} 작업을 삭제하려고 합니다:&#39;</code>.</p>
+    <p><strong>Outcome:</strong> fixed in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/cac87a01d"><code>cac87a01d</code></a> with the proposed wording. The German <code>kind</code> values no longer start with an article.</p>
     </div>
     <div class="card card-suggestion" data-file="dashboard/pkg/rancher-deskboard/translations/vi.yaml">
       <div class="finding-title" id="S4">
@@ -486,6 +495,7 @@ promptRotateEncryptionKey:
       {days, plural,
         other {Ảnh chụp nhanh mới nhất đã được tạo # ngày trước.}</code></pre>
     <p>Fix: write ‘Updating’ in both messages, as the other eight files do.</p>
+    <p><strong>Outcome:</strong> fixed in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/cac87a01d"><code>cac87a01d</code></a>.</p>
     </div>
     <div class="card card-suggestion" data-file="dashboard/pkg/rancher-deskboard/translations/es.yaml">
       <div class="finding-title" id="S5">
@@ -517,6 +527,7 @@ promptRotateEncryptionKey:
     filterLabel: Giao thức
     filterAll: Tất cả</code></pre>
     <p>Fix: es <code>Rancher solo admite un proveedor externo, …</code>; vi <code>Rancher chỉ hỗ trợ một nhà cung cấp bên ngoài, …</code>.</p>
+    <p><strong>Outcome:</strong> fixed in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/cac87a01d"><code>cac87a01d</code></a> for es and vi, and also for de, fr and pt-br, whose subtitles had the same ambiguity (&quot;einen&quot;, &quot;un&quot;, &quot;um&quot;). All nine files now state the limit.</p>
     </div>
     <hr>
     <h2 id="design-observations" class="section-design">Design Observations <a href="#design-observations" class="pilcrow">&#182;</a></h2>
@@ -526,6 +537,7 @@ promptRotateEncryptionKey:
     <ul>
       <li>(in-scope) <strong>The vendor name reaches messages that mean Rancher.</strong> The shell passes <code>vendor</code> into every message (<a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/cdf4fbf077cbecc65a4bc2c3b3b246efee8428d5/pkg/rancher-desktop/store/i18n.ts#L206"><code>store/i18n.ts:206</code></a>), so the 40 en-us messages that use <code>{vendor}</code> now say &quot;Rancher Desktop&quot;. Most of them belong to Rancher&#39;s login, setup, authentication, Fleet, monitoring, Istio and feature-flag pages. But when Rancher Manager runs in Rancher Desktop&#39;s cluster, the Apps product appears, because it needs only the <code>catalog.cattle.io</code> group. Apps then labels the <code>rancher-charts</code> repository &quot;Rancher Desktop&quot;, through the <code>catalog.repo.name.rancher-charts</code> message. The vendor ruling stands; this note records the consequence for that setup. Found during consolidation.</li>
     </ul>
+    <p>  <strong>Outcome:</strong> commented in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/7e2b7cb8f"><code>7e2b7cb8f</code></a>, beside <code>setVendor</code> in <code>index.ts</code>. The comment names both setups that bring the repository into the cluster, Rancher Manager in the cluster and registration with a Rancher server, and the install page&#39;s &quot;used by {vendor} to manage the App&quot;.</p>
     <h3 id="strengths">Strengths <a href="#strengths" class="pilcrow">&#182;</a></h3>
     <ul>
       <li>(in-scope) <code>statusInfo</code> checks <code>cluster/typeRegistered</code> before it calls <code>cluster/all</code>, which avoids that getter&#39;s warn-and-register side effect (<code>plugins/dashboard-store/getters.js:114-118</code>). <span class="pill pill-claude">Claude Opus 5.5</span> <span class="pill pill-gemini">Gemini 3.5 Flash</span></li>
@@ -553,6 +565,7 @@ promptRotateEncryptionKey:
       <li>Neither, with nodes registered: <code>kubeletVersion</code> and <code>architecture</code> from the first node.</li>
       <li>Neither, with nodes not registered: <code>cluster/all</code> isn&#39;t called, and both fields stay undefined.</li>
     </ol>
+    <p><strong>Outcome:</strong> declined for this PR. The pending-work entry for plugin tests now lists all four cases.</p>
     <p>The test suite never renders the dashboard against 2.16, since <code>e2e/dashboard.e2e.spec.ts</code> is <code>describe.fixme</code>. So only the author&#39;s manual runs show the table views and the window title.</p>
     </div>
     <hr>
@@ -562,6 +575,9 @@ promptRotateEncryptionKey:
     <ul>
       <li>The Makefile comments match the new pin. The shortened steve sentence holds, because <code>rdd/go.mod</code> and rancher/rancher v2.16.0&#39;s <code>go.mod</code> both pin steve v0.10.11. <span class="pill pill-claude">Claude Opus 5.5</span></li>
       <li>Optional: the Makefile asks to keep &quot;Add a tableViews option for standalone products&quot; on each new tag. &quot;Keep the vendor name in Rancher Desktop&quot; (<code>998cdb4f9b</code>) belongs beside it. On a registered cluster, Rancher&#39;s cluster agent creates a <code>ui-pl</code> setting. Without that commit, the setting replaces the vendor, and the window title goes back to Rancher&#39;s. <span class="pill pill-claude">Claude Opus 5.5</span></li>
+    </ul>
+    <p>  <strong>Outcome:</strong> documented in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/20abd8264"><code>20abd8264</code></a>. The Makefile&#39;s bump notes name both shell commits that settings in <code>index.ts</code> depend on.</p>
+    <ul>
       <li>The commit messages and the PR body match the reviewed tree. The 2026-12-07 force-push changed only the window spec.</li>
     </ul>
     </div>
