@@ -230,7 +230,7 @@ details.fold .code-file-header { margin-top: 0; border-radius: 0; }
       <tr><td>Commits</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/7e88e095d"><code>7e88e095d</code></a> RDA: Volume browser: Use RDD API<br><a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/acd771d78"><code>acd771d78</code></a> RDD: Docs: Add API design for volume browsing<br><a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/e225c96ac"><code>e225c96ac</code></a> RDD: Implement volume lister<br><a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/42dd88f7e"><code>42dd88f7e</code></a> BATS: Add test for volume file listings<br><a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/b9d778b34"><code>b9d778b34</code></a> RDA: Volume listing: Update<br><a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/5b0225da2"><code>5b0225da2</code></a> RDD: mock: Implement volume files mock controller<br><a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/0f759fa5b"><code>0f759fa5b</code></a> RDA: E2E: Fix volumes tests</td></tr>
       <tr><td>Review SHA</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/0f759fa5b06c0f11d6c50f82d4fa761c9bd215b4"><code>0f759fa5b06c0f11d6c50f82d4fa761c9bd215b4</code></a></td></tr>
       <tr><td>Reviewers</td><td><span class="pill pill-claude">Claude Opus 5.5</span> (effort: high), <span class="pill pill-codex">Codex GPT 6 Astra</span> (effort: high), <span class="pill pill-gemini">Gemini 3.1 Pro</span> (effort: default), <span class="pill pill-gemini">Gemini 3.5 Flash</span> (effort: default)</td></tr>
-      <tr><td>Verdict</td><td><span class="verdict">Merge with fixes</span> &mdash; the approach is sound, but the helper&#39;s wait returns before <code>ls</code> runs, and five smaller defects need fixes first</td></tr>
+      <tr><td>Verdict</td><td><span class="verdict">Merge with fixes</span> &mdash; the approach is sound, but the helper&#39;s wait returns before <code>ls</code> runs, and five smaller defects need fixes first (round 2 withdrew one of them, I2)</td></tr>
       <tr><td>Wall-clock time</td><td><code>28 min 7 s (excludes 16 min 38 s waiting on 1 question)</code></td></tr>
     </table>
 
@@ -240,7 +240,7 @@ details.fold .code-file-header { margin-top: 0; border-radius: 0; }
     <h2 id="executive-summary">Executive Summary <a href="#executive-summary" class="pilcrow">&#182;</a></h2>
 
     <div class="card card-neutral">
-    <p>The PR moves the volume file browser onto a new rdd passthrough endpoint that runs <code>ls</code> in a busybox helper container. The approach is sound, but the helper&#39;s wait returns before <code>ls</code> runs, so a listing can come back empty or partial, and a missing directory looks empty. Non-ASCII names come back as <code>?</code>, empty files show &quot;NaN undefined&quot;, a stale response can replace the current directory, and the new BATS tests&#39; <code>EXIT</code> trap hides their failures.</p>
+    <p>The PR moves the volume file browser onto a new rdd passthrough endpoint that runs <code>ls</code> in a busybox helper container. The approach is sound, but the helper&#39;s wait returns before <code>ls</code> runs, so a listing can come back empty or partial, and a missing directory looks empty. Non-ASCII names come back as <code>?</code> (withdrawn), empty files show &quot;NaN undefined&quot;, a stale response can replace the current directory, and the new BATS tests&#39; <code>EXIT</code> trap hides their failures.</p>
     </div>
     <hr>
     <h2 id="critical-issues" class="section-critical">Critical Issues <a href="#critical-issues" class="pilcrow">&#182;</a></h2>
@@ -488,7 +488,7 @@ index f6eec5c9e..97efc4849 100644
     </div>
     <div class="card card-important" data-file="rdd/pkg/controllers/app/engine/controllers/docker_volume_files.go">
       <div class="finding-title" id="I2">
-        <span class="finding-num">I2.</span> Non-ASCII file names come back as <code>?</code> <span class="pill pill-claude">Claude Opus 5.5</span><a href="#I2" class="pilcrow">&#182;</a>
+        <span class="finding-num">I2.</span> Non-ASCII file names come back as <code>?</code> (withdrawn in round 2, see Acknowledged Limitations) <span class="pill pill-claude">Claude Opus 5.5</span><a href="#I2" class="pilcrow">&#182;</a>
       </div>
       <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/0f759fa5b06c0f11d6c50f82d4fa761c9bd215b4/rdd/pkg/controllers/app/engine/controllers/docker_volume_files.go#L135-L148">rdd/pkg/controllers/app/engine/controllers/docker_volume_files.go</a></div>
       <pre data-start="135" data-line="140-143"><code class="language-go">
@@ -1505,7 +1505,7 @@ async function listFiles() {
     <div class="card card-neutral">
     <ul>
       <li><strong>I1 (required):</strong> the patch&#39;s BATS test for a missing directory should fail on every run against the reviewed wait. It was not run here, because BATS needs a VM. The partial-listing half depends on timing and lacks a deterministic test against a real daemon; the fake-daemon probe is the evidence for it.</li>
-      <li><strong>I2 (required):</strong> a BATS case with a non-ASCII name, which also checks the locale fix.</li>
+      <li><strong>I2 (required):</strong> a BATS case with a non-ASCII name, which also checks the locale fix. Round 2 withdrew I2, so this test is optional.</li>
       <li><strong>I3 (required):</strong> the patch&#39;s 0-byte case in <code>TestParseLsOutput</code>.</li>
       <li><strong>I4 (required):</strong> the patch&#39;s out-of-order test in <code>_name.spec.ts</code>.</li>
       <li><strong>I5:</strong> the fix is to the tests themselves.</li>
@@ -1538,6 +1538,7 @@ async function listFiles() {
 
     <div class="card card-neutral">
     <ul>
+      <li>I2 is withdrawn (correction, 2026-12-09). busybox <code>ls</code> calls <code>printable_string2</code> only under <code>-q</code>, which it turns on only when stdout is a terminal (<code>coreutils/ls.c:500-510</code> and <code>1292-1293</code> in 1.38.0). The helper has no TTY, so <code>ls</code> writes names raw, and the pinned image ignores <code>LANG</code> anyway. Round 2&#39;s S1 (<code>20261209-162903-pr-1457</code>) has the evidence.</li>
       <li>The PR defers viewing file contents, an in-guest agent in place of the busybox helper, and containerd support. <code>containerd_watcher.go</code> returns <code>errVolumeFilesNotSupported</code>, and the handler maps that to 501.</li>
       <li>Do not re-suggest closing the <code>ImagePull</code> stream. <code>JSONMessages</code> closes the reader when the iteration ends or the context is cancelled (moby client <code>internal/jsonmessages.go</code>).</li>
       <li>Do not re-suggest swapping <code>strings.Index</code> for <code>strings.LastIndex</code> in the symlink split. <code>ls -l</code> output can&#39;t tell a symlink named <code>a -&gt; b</code> from a target containing <code>-&gt;</code>, and <code>LastIndex</code> moves the misparse to targets.</li>
@@ -1550,7 +1551,7 @@ async function listFiles() {
 
     <div class="card card-neutral">
     <h3 id="claude-opus-5-5"><span class="pill pill-claude">Claude Opus 5.5</span> <a href="#claude-opus-5-5" class="pilcrow">&#182;</a></h3>
-    <p>It found the most. Its findings became I3, I5 and I6, and six of the Suggestions. It ran real probes for them, including a bats-core clone at the pinned commit for I5 and a registry check of the helper&#39;s digest. It noted non-ASCII names and stale responses only as unverified design concerns; consolidation proved both and promoted them to I2 and I4. It credited the wait-before-start order as a strength and missed I1, the defect in that wait&#39;s condition. Its I4 on opaque errors became S2, because the handler follows <code>HandleLogs</code>&#39;s convention.</p>
+    <p>It found the most. Its findings became I3, I5 and I6, and six of the Suggestions. It ran real probes for them, including a bats-core clone at the pinned commit for I5 and a registry check of the helper&#39;s digest. It noted non-ASCII names and stale responses only as unverified design concerns; consolidation promoted them to I2 and I4. Round 2 withdrew I2, whose premise was wrong. It credited the wait-before-start order as a strength and missed I1, the defect in that wait&#39;s condition. Its I4 on opaque errors became S2, because the handler follows <code>HandleLogs</code>&#39;s convention.</p>
     <h3 id="codex-gpt-6-astra"><span class="pill pill-codex">Codex GPT 6 Astra</span> <a href="#codex-gpt-6-astra" class="pilcrow">&#182;</a></h3>
     <p>The only agent to find I1, with a fake-transport probe that models dockerd&#39;s wait. It also found I3 and I4, each with a probe against the real component that includes a passing control. Its probes ran as quoted. It missed the BATS trap (I5) and the doc&#39;s symlink contradiction (I6), and its store-getter Suggestion was dropped as a style preference.</p>
     <h3 id="gemini-3-1-pro"><span class="pill pill-gemini">Gemini 3.1 Pro</span> <a href="#gemini-3-1-pro" class="pilcrow">&#182;</a></h3>
@@ -1562,20 +1563,20 @@ async function listFiles() {
       <thead><tr><th></th><th><span class="pill pill-claude">Claude Opus 5.5</span></th><th><span class="pill pill-codex">Codex GPT 6 Astra</span></th><th><span class="pill pill-gemini">Gemini 3.1 Pro</span></th><th><span class="pill pill-gemini">Gemini 3.5 Flash</span></th></tr></thead>
       <tbody>
         <tr><td>Duration</td><td>8m 16s</td><td>10m 55s</td><td>7m 22s</td><td>14m 16s</td></tr>
-        <tr><td>Findings</td><td>5I 7S</td><td>3I 1S</td><td>3S</td><td>5S</td></tr>
+        <tr><td>Findings</td><td>4I 7S</td><td>3I 1S</td><td>3S</td><td>5S</td></tr>
         <tr><td>Tool calls</td><td>57 (Bash 51, Read 6)</td><td>23 (shell 16, apply_patch 5, stdin 2)</td><td>31 (run<em>shell</em>command 31)</td><td>80 (read<em>file 30, grep</em>search 29, run<em>shell</em>command 16)</td></tr>
         <tr><td>Design observations</td><td>6</td><td>2</td><td>0</td><td>4</td></tr>
         <tr><td>False positives</td><td>0</td><td>0</td><td>1</td><td>3</td></tr>
         <tr><td>Unique insights</td><td>6</td><td>1</td><td>0</td><td>1</td></tr>
         <tr><td>Files reviewed</td><td>27</td><td>27</td><td>27</td><td>27</td></tr>
         <tr><td>Coverage misses</td><td>0</td><td>0</td><td>3</td><td>1</td></tr>
-        <tr><td><strong>Totals</strong></td><td><strong>5I 7S</strong></td><td><strong>3I 1S</strong></td><td><strong>3S</strong></td><td><strong>5S</strong></td></tr>
+        <tr><td><strong>Totals</strong></td><td><strong>4I 7S</strong></td><td><strong>3I 1S</strong></td><td><strong>3S</strong></td><td><strong>5S</strong></td></tr>
         <tr><td>Downgraded</td><td>1</td><td>0</td><td>3</td><td>4</td></tr>
-        <tr><td>Dropped</td><td>0</td><td>1</td><td>2</td><td>3</td></tr>
+        <tr><td>Dropped</td><td>1</td><td>1</td><td>2</td><td>3</td></tr>
       </tbody>
     </table>
-    <p>Codex gave the most valuable single finding (I1), and Claude the broadest set, including the evidence that led to I2 and I4. Both Gemini models raised the cold-store flash, and Gemini 3.1 Pro the device nodes. Flash&#39;s invented quotes make its other claims unverified.</p>
-    <p>Reconciliation: Claude I4 (opaque errors) important → S2. Gemini 3.1 Pro I1 (cold-store flash) important → S3, I3 (device nodes) important → S5, I4 (mock path) important → S4. Gemini 3.5 Flash I1 and I5 (route parameter) important → S9, I2 (cold-store flash) important → S3, I3 (mock path) important → S4. Claude&#39;s design concerns on non-ASCII names and stale responses → I2 and I4.</p>
+    <p>Codex gave the most valuable single finding (I1), and Claude the broadest set, including the evidence that led to I4, and to I2, which round 2 withdrew. Both Gemini models raised the cold-store flash, and Gemini 3.1 Pro the device nodes. Flash&#39;s invented quotes make its other claims unverified.</p>
+    <p>Reconciliation: Claude I4 (opaque errors) important → S2. Gemini 3.1 Pro I1 (cold-store flash) important → S3, I3 (device nodes) important → S5, I4 (mock path) important → S4. Gemini 3.5 Flash I1 and I5 (route parameter) important → S9, I2 (cold-store flash) important → S3, I3 (mock path) important → S4. Claude&#39;s design concerns on non-ASCII names and stale responses → I2 and I4. Round 2 (2026-12-09) withdrew I2, so Claude&#39;s Findings and Dropped cells count it as dropped.</p>
     </div>
     <hr>
     <h2 id="review-process-notes">Review Process Notes <a href="#review-process-notes" class="pilcrow">&#182;</a></h2>
@@ -1590,7 +1591,7 @@ async function listFiles() {
     <ul>
       <li>UPDATE: the entry on pages that wait on IPC replies lists <code>pages/volumes/files/_name.vue</code> as waiting on <code>settings-read</code>. The page now lists files through the engine controller&#39;s <code>volumes</code> passthrough and reads volumes from the Vuex store, so drop it from that entry.</li>
       <li>[repo] An rdd helper container that runs through the moby client must register its wait with <code>next-exit</code> before <code>ContainerStart</code>, or with <code>not-running</code> after it. dockerd answers a <code>not-running</code> wait at once for a created container, with exit code 0. Flag a <code>not-running</code> wait registered before the start.</li>
-      <li>[repo] busybox tools in a helper container print each byte from 0x7f up as <code>?</code> unless <code>LC_ALL</code>, <code>LC_CTYPE</code> or <code>LANG</code> names a UTF-8 locale. Flag rdd code that parses busybox output without setting one.</li>
+      <li>[repo] busybox tools in a helper container print each byte from 0x7f up as <code>?</code> unless <code>LC_ALL</code>, <code>LC_CTYPE</code> or <code>LANG</code> names a UTF-8 locale. Flag rdd code that parses busybox output without setting one. That was wrong: busybox converts names only when stdout is a terminal, so helper output read through container logs keeps them intact. Round 2 (<code>20261209-162903-pr-1457</code>) proposes the corrected rule.</li>
       <li>[repo] BATS: never set <code>trap ... EXIT</code> inside an <code>@test</code> body. bats-core runs the body under its own <code>EXIT</code> trap, so the body&#39;s trap never runs when the test passes, and when it fails, bats doesn&#39;t print a <code>not ok</code> line for it. Use a separate cleanup test, as the suites do, or <code>local_teardown</code>.</li>
     </ul>
     </div>
