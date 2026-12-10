@@ -1,0 +1,1114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Deep Review: 20261210-012211-pr-1484</title>
+  <style>
+code[class*=language-],pre[class*=language-]{color:#ccc;background:0 0;font-family:Consolas,Monaco,'Andale Mono','Ubuntu Mono',monospace;font-size:1em;text-align:left;white-space:pre;word-spacing:normal;word-break:normal;word-wrap:normal;line-height:1.5;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-hyphens:none;-moz-hyphens:none;-ms-hyphens:none;hyphens:none}pre[class*=language-]{padding:1em;margin:.5em 0;overflow:auto}:not(pre)>code[class*=language-],pre[class*=language-]{background:#2d2d2d}:not(pre)>code[class*=language-]{padding:.1em;border-radius:.3em;white-space:normal}.token.block-comment,.token.cdata,.token.comment,.token.doctype,.token.prolog{color:#999}.token.punctuation{color:#ccc}.token.attr-name,.token.deleted,.token.namespace,.token.tag{color:#e2777a}.token.function-name{color:#6196cc}.token.boolean,.token.function,.token.number{color:#f08d49}.token.class-name,.token.constant,.token.property,.token.symbol{color:#f8c555}.token.atrule,.token.builtin,.token.important,.token.keyword,.token.selector{color:#cc99cd}.token.attr-value,.token.char,.token.regex,.token.string,.token.variable{color:#7ec699}.token.entity,.token.operator,.token.url{color:#67cdcc}.token.bold,.token.important{font-weight:700}.token.italic{font-style:italic}.token.entity{cursor:help}.token.inserted{color:green}
+  </style>
+  <style>
+/* Deep Review — canonical stylesheet
+ * Inlined into each generated HTML file by the beautify-review skill.
+ * Edit this file to change the look of all future reviews.
+ */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  line-height: 1.6;
+  color: #1f2937;
+  background: #f8f9fb;
+  margin: 0;
+  padding: 2rem 1rem;
+}
+main { max-width: 900px; margin: 0 auto; }
+h1 { font-size: 1.6rem; margin-bottom: 0.5rem; color: #111827; }
+h2 { font-size: 1.35rem; margin-top: 2.5rem; margin-bottom: 1rem; color: #111827; border-bottom: 2px solid #e5e7eb; padding-bottom: 0.4rem; }
+h3 { font-size: 1.1rem; margin-top: 1.5rem; margin-bottom: 0.8rem; }
+hr { border: none; border-top: 2px solid #e5e7eb; margin: 2rem 0; }
+a { color: #2563eb; text-decoration: none; }
+a:hover { text-decoration: underline; }
+code { font-family: "SF Mono", "Fira Code", "Fira Mono", Menlo, Consolas, monospace; font-size: 0.85em; background: #f3f4f6; padding: 0.15em 0.35em; border-radius: 4px; }
+
+/* Code blocks — override Prism defaults */
+pre { margin: 0 !important; border-radius: 0 0 8px 8px !important; }
+pre[class*="language-"] { font-size: 0.78rem; line-height: 1.3; }
+pre code { background: none; padding: 0; }
+
+/* Report metadata table */
+.meta-table { width: 100%; border-collapse: collapse; margin-bottom: 1.5rem; }
+.meta-table td { padding: 0.35rem 0.6rem; border: 1px solid #e5e7eb; vertical-align: top; }
+.meta-table td:first-child { font-weight: 600; width: 140px; background: #f9fafb; white-space: nowrap; }
+
+/* Cards — every section and finding lives in a card */
+.card { border-radius: 10px; padding: 1.2rem 1.4rem; margin-bottom: 1.2rem; }
+.card-neutral { background: #f1f3f5; border: 1px solid #d5d9e0; }
+.card-critical { background: #ffeef0; border: 1px solid #f5c6cb; }
+.card-important { background: #fff0e0; border: 1px solid #f5d9a8; }
+.card-suggestion { background: #f0f6ff; border: 1px solid #c7d9f5; }
+.card-design { background: #f0faf4; border: 1px solid #b7e4c7; }
+
+/* Severity section headings — colored to match their cards */
+.section-critical { color: #9b1c1c; }
+.section-important { color: #92400e; }
+.section-suggestion { color: #1e40af; }
+.section-design { color: #065f46; }
+
+/* Agent attribution pills */
+.pill { display: inline-block; font-size: 0.72rem; font-weight: 600; padding: 0.15em 0.55em; border-radius: 999px; margin-right: 0.3em; vertical-align: middle; letter-spacing: 0.01em; }
+.pill-claude { background: #e9d5ff; color: #6b21a8; }
+.pill-codex { background: #d1fae5; color: #065f46; }
+.pill-gemini { background: #ffe4e6; color: #9f1239; }
+.pill-qwen { background: #fed7aa; color: #9a3412; }
+.pill-gemma { background: #fef9c3; color: #854d0e; }
+.pill-glm { background: #cffafe; color: #155e75; }
+
+/* Finding titles */
+.finding-title { font-weight: 700; font-size: 1rem; margin-bottom: 0.6rem; line-height: 1.4; }
+.finding-num { font-weight: 800; }
+.pass-tag, .title-note { font-weight: 400; color: #6b7280; }
+
+/* Code file header — dark bar above each source code block.
+ * The filename is a GitHub permalink to the displayed line range.
+ * Text color is light gray (#adbac7) for the bar, green (#7ee787)
+ * for the hyperlink — matching GitHub's dark-mode file header. */
+.code-file-header { background: #2d333b; color: #adbac7; font-family: "SF Mono", "Fira Code", Menlo, Consolas, monospace; font-size: 0.75rem; padding: 0.4rem 0.9rem; border-radius: 8px 8px 0 0; margin-top: 0.8rem; }
+.code-file-header a { color: #7ee787; }
+.code-file-header a:hover { text-decoration: underline; }
+
+/* Line numbers (CSS counters) and line highlighting */
+.code-line { display: block; }
+.code-line::before {
+  content: counter(line);
+  counter-increment: line;
+  display: inline-block;
+  width: 3em;
+  margin-right: 0.8em;
+  padding-right: 0.5em;
+  text-align: right;
+  color: #636e7b;
+  border-right: 1px solid #3d4556;
+  user-select: none;
+}
+.line-hl { background: rgba(255, 199, 0, 0.18); }
+
+/* Pilcrow anchor links — hidden until parent is hovered */
+.pilcrow { color: #d1d5db; text-decoration: none; font-weight: 400; margin-left: 0.4em; opacity: 0; transition: opacity 0.15s; }
+h2:hover .pilcrow, h3:hover .pilcrow, .finding-title:hover .pilcrow { opacity: 1; }
+.pilcrow:hover { color: #6b7280; text-decoration: none; }
+
+/* Tables written directly in a section body. parseTable classes only the
+ * Retro and Summary tables, so every other one arrives unclassed. */
+table:not([class]) { width: 100%; border-collapse: collapse; margin: 0.8rem 0; font-size: 0.9rem; }
+table:not([class]) th, table:not([class]) td { padding: 0.45rem 0.7rem; border: 1px solid #e5e7eb; text-align: left; vertical-align: top; }
+table:not([class]) th { background: #f3f4f6; font-weight: 600; }
+table:not([class]) tr:nth-child(even) { background: #f9fafb; }
+/* A long path or job name offers no break of its own, so one cell can push
+ * the whole page into a horizontal scroll. Let those tokens wrap. */
+table:not([class]) code { overflow-wrap: anywhere; }
+
+/* Collapsible folds, for the bulk detail a report keeps out of the way */
+details { margin: 0.8rem 0; }
+summary { cursor: pointer; font-weight: 600; }
+
+/* Agent retro summary table */
+.retro-table { width: 100%; border-collapse: collapse; margin-top: 0.8rem; font-size: 0.9rem; table-layout: fixed; }
+.retro-table th, .retro-table td { padding: 0.45rem 0.7rem; border: 1px solid #e5e7eb; text-align: left; }
+.retro-table th { background: #f3f4f6; font-weight: 600; }
+.retro-table tr:nth-child(even) { background: #f9fafb; }
+
+/* Supply-chain Summary table — first column gets breathing room,
+ * numeric middle columns center, header keeps its label on one line. */
+.summary-table { width: 100%; border-collapse: collapse; margin: 0.4rem 0 0.8rem; font-size: 0.92rem; }
+.summary-table th, .summary-table td {
+  padding: 0.4rem 0.7rem;
+  border: 1px solid #d5d9e0;
+  vertical-align: top;
+  text-align: left;
+}
+.summary-table th { background: rgba(255, 255, 255, 0.65); font-weight: 600; white-space: nowrap; }
+.summary-table td:first-child { min-width: 11rem; white-space: nowrap; }
+.summary-table th:not(:first-child):not(:last-child),
+.summary-table td:not(:first-child):not(:last-child) { text-align: center; }
+
+/* Lists and paragraphs inside cards */
+.card ul, .card ol { margin: 0.4rem 0; padding-left: 1.5rem; }
+.card li { margin-bottom: 0.3rem; }
+.card p { margin: 0.5rem 0; }
+.card p:first-child { margin-top: 0; }
+
+/* Supply-chain issue rows — used by issueList for bullets that
+ * uniformly start with a `file:line` reference. The location renders
+ * in a dark bar above the description so the eye picks up the path
+ * separately from the prose. */
+.issue-list { margin: 0.6rem 0; }
+.issue-row {
+  margin-bottom: 0.7rem;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 6px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.55);
+}
+.issue-loc {
+  background: #2d333b;
+  color: #adbac7;
+  padding: 0.3rem 0.7rem;
+  font-family: "SF Mono", "Fira Code", Menlo, Consolas, monospace;
+  font-size: 0.78rem;
+}
+.issue-loc a { color: #7ee787; text-decoration: none; }
+.issue-loc a:hover { text-decoration: underline; }
+.issue-loc code { background: none; padding: 0; color: inherit; font-size: 1em; }
+.issue-desc { padding: 0.55rem 0.8rem; }
+.issue-desc code { font-size: 0.85em; }
+
+/* Verdict highlight in metadata table */
+.verdict { font-weight: 700; }
+
+/* GitHub reference tooltips — shown on hover for #N links */
+.gh-tooltip {
+  position: absolute;
+  background: #1f2328;
+  color: #e6edf3;
+  padding: 0.55em 0.75em;
+  border-radius: 6px;
+  font-size: 0.82rem;
+  line-height: 1.4;
+  max-width: 380px;
+  z-index: 100;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s;
+  box-shadow: 0 3px 12px rgba(0,0,0,0.28);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+.gh-tooltip-state {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 0.15em 0.5em;
+  border-radius: 999px;
+  margin-right: 0.4em;
+  vertical-align: baseline;
+  white-space: nowrap;
+}
+.gh-state-open { background: #238636; color: #fff; }
+.gh-state-closed { background: #848d97; color: #fff; }
+.gh-state-merged { background: #8957e5; color: #fff; }
+.gh-tooltip-title { vertical-align: baseline; }
+
+/* Mobile */
+@media (max-width: 640px) {
+  body { padding: 1rem 0.5rem; }
+  .card { padding: 0.9rem 1rem; }
+  pre code { font-size: 0.72rem; }
+}
+
+/* Reproducers and patches, collapsed so a long block keeps the next finding on screen */
+details.fold { margin: 0.8rem 0; border: 1px solid #d0d7de; border-radius: 8px; overflow: hidden; }
+details.fold > summary { cursor: pointer; padding: 0.45rem 0.9rem; font-size: 0.8rem; font-weight: 600; color: #57606a; background: #f6f8fa; user-select: none; }
+details.fold > summary:hover { background: #eef1f4; }
+details.fold[open] > summary { border-bottom: 1px solid #d0d7de; }
+details.fold pre { border-radius: 0 !important; }
+details.fold .code-file-header { margin-top: 0; border-radius: 0; }
+
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Deep Review: 20261210-012211-pr-1484</h1>
+
+    <table class="meta-table">
+      <tr><td>Date</td><td>2026-12-10 01:22</td></tr>
+      <tr><td>Repo</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2">rancher-sandbox/rancher-desktop-2</a></td></tr>
+      <tr><td>Round</td><td>1</td></tr>
+      <tr><td>Author</td><td>@jandubois</td></tr>
+      <tr><td>PR</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/pull/1484" class="gh-ref" data-title="Check a LimaVM template&#39;s vmType against the host" data-state="open" data-type="pr">#1484</a> — Check a LimaVM template&#39;s vmType against the host (stack review: <a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/1447" class="gh-ref" data-title="Add VM type and mount type settings to the App spec" data-state="open" data-type="pr">#1447</a>, <a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/1448" class="gh-ref" data-title="Take the App VM&#39;s types from RDD_VM_TYPE and RDD_MOUNT_TYPE" data-state="open" data-type="pr">#1448</a>, <a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/1450" class="gh-ref" data-title="Report the App VM&#39;s VM type and mount type in status" data-state="open" data-type="pr">#1450</a>, <a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/1459" class="gh-ref" data-title="Reject a VM type that the host cannot run" data-state="open" data-type="pr">#1459</a>, <a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/1484" class="gh-ref" data-title="Check a LimaVM template&#39;s vmType against the host" data-state="open" data-type="pr">#1484</a>)</td></tr>
+      <tr><td>Branch</td><td><code>limavm-template-host-check</code></td></tr>
+      <tr><td>Commits</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/bda83986c"><code>bda83986c</code></a> Add VM type and mount type settings to the App spec (<a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/1447" class="gh-ref" data-title="Add VM type and mount type settings to the App spec" data-state="open" data-type="pr">#1447</a>)<br><a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/9411119bc"><code>9411119bc</code></a> Reject a mount type that the App&#39;s VM type doesn&#39;t accept (<a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/1447" class="gh-ref" data-title="Add VM type and mount type settings to the App spec" data-state="open" data-type="pr">#1447</a>)<br><a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/62b13ce7b"><code>62b13ce7b</code></a> Regenerate the App CRD and TypeScript client (<a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/1447" class="gh-ref" data-title="Add VM type and mount type settings to the App spec" data-state="open" data-type="pr">#1447</a>)<br><a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/84578d09d"><code>84578d09d</code></a> Take the App VM&#39;s types from RDD<em>VM</em>TYPE and RDD<em>MOUNT</em>TYPE (<a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/1448" class="gh-ref" data-title="Take the App VM&#39;s types from RDD_VM_TYPE and RDD_MOUNT_TYPE" data-state="open" data-type="pr">#1448</a>)<br><a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/ac4d8143b"><code>ac4d8143b</code></a> Report the App VM&#39;s VM type and mount type in status (<a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/1450" class="gh-ref" data-title="Report the App VM&#39;s VM type and mount type in status" data-state="open" data-type="pr">#1450</a>)<br><a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/db006306b"><code>db006306b</code></a> Regenerate the CRDs, deepcopy, and TypeScript client (<a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/1450" class="gh-ref" data-title="Report the App VM&#39;s VM type and mount type in status" data-state="open" data-type="pr">#1450</a>)<br><a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/ae2f005da"><code>ae2f005da</code></a> Skip the local export tests on mounts that refuse lchown (<a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/1450" class="gh-ref" data-title="Report the App VM&#39;s VM type and mount type in status" data-state="open" data-type="pr">#1450</a>)<br><a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/efb0a3128"><code>efb0a3128</code></a> Reject a VM type that the host cannot run (<a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/1459" class="gh-ref" data-title="Reject a VM type that the host cannot run" data-state="open" data-type="pr">#1459</a>)<br><a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/30c4e97fd"><code>30c4e97fd</code></a> Regenerate the App CRD and TypeScript client (<a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/1459" class="gh-ref" data-title="Reject a VM type that the host cannot run" data-state="open" data-type="pr">#1459</a>)<br><a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/3f4c3043a"><code>3f4c3043a</code></a> Move the App webhook&#39;s VM type and mount type checks into hostinfo (<a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/1484" class="gh-ref" data-title="Check a LimaVM template&#39;s vmType against the host" data-state="open" data-type="pr">#1484</a>)<br><a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/f709dbee4"><code>f709dbee4</code></a> Resolve a LimaVM template&#39;s default vmType before validating it (<a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/1484" class="gh-ref" data-title="Check a LimaVM template&#39;s vmType against the host" data-state="open" data-type="pr">#1484</a>)<br><a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/4d9de8d9b"><code>4d9de8d9b</code></a> Report a failed LimaVM create in the App&#39;s status (<a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/1484" class="gh-ref" data-title="Check a LimaVM template&#39;s vmType against the host" data-state="open" data-type="pr">#1484</a>)<br><a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/2687042e2"><code>2687042e2</code></a> Check a LimaVM template&#39;s vmType against the host (<a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/1484" class="gh-ref" data-title="Check a LimaVM template&#39;s vmType against the host" data-state="open" data-type="pr">#1484</a>)</td></tr>
+      <tr><td>Review SHA</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/2687042e2b1f58e7774d87dc763abae847652f67"><code>2687042e2b1f58e7774d87dc763abae847652f67</code></a></td></tr>
+      <tr><td>Reviewers</td><td><span class="pill pill-claude">Claude Opus 5.5</span> (effort: high), <span class="pill pill-codex">Codex GPT 6 Astra</span> (effort: high), <span class="pill pill-gemini">Gemini 3.1 Pro</span> (effort: default), <span class="pill pill-gemini">Gemini 3.5 Flash</span> (effort: default)</td></tr>
+      <tr><td>Verdict</td><td><span class="verdict">Merge with fixes</span> &mdash; <a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/1484" class="gh-ref" data-title="Check a LimaVM template&#39;s vmType against the host" data-state="open" data-type="pr">#1484</a> needs a fix to its template update rule, its tests and its commit message; <a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/1447" class="gh-ref" data-title="Add VM type and mount type settings to the App spec" data-state="open" data-type="pr">#1447</a> needs a comment fixed</td></tr>
+      <tr><td>Wall-clock time</td><td><code>23 min 24 s</code></td></tr>
+    </table>
+
+    <hr>
+
+    <hr>
+    <h2 id="executive-summary">Executive Summary <a href="#executive-summary" class="pilcrow">&#182;</a></h2>
+
+    <div class="card card-neutral">
+    <p>The stack adds <code>vmType</code> and <code>mountType</code> to the App spec, fills them from <code>RDD_VM_TYPE</code> and <code>RDD_MOUNT_TYPE</code>, reports them in status, and checks VM types against the host in the App and LimaVM template webhooks. The main defect: the template webhook rechecks an unchanged VM type when only the mount type changes. If the host can no longer run that type, the App stalls without a message. The new tests fail under <code>-race</code>, and two pieces of prose contradict the code.</p>
+    </div>
+    <hr>
+    <h2 id="critical-issues" class="section-critical">Critical Issues <a href="#critical-issues" class="pilcrow">&#182;</a></h2>
+
+    <div class="card card-critical">
+    <p>None.</p>
+    </div>
+    <hr>
+    <h2 id="important-issues" class="section-important">Important Issues <a href="#important-issues" class="pilcrow">&#182;</a></h2>
+
+    <div class="card card-important" data-file="rdd/pkg/controllers/lima/limavm/validation.go">
+      <div class="finding-title" id="I1">
+        <span class="finding-num">I1.</span> The template webhook denies a mount-type change that the App webhook accepted, and the App stalls without a message <span class="pill pill-claude">Claude Opus 5.5</span><a href="#I1" class="pilcrow">&#182;</a>
+      </div>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/2687042e2b1f58e7774d87dc763abae847652f67/rdd/pkg/controllers/lima/limavm/validation.go#L128-L140">rdd/pkg/controllers/lima/limavm/validation.go</a></div>
+      <pre data-start="128" data-line="133-135"><code class="language-go">// the template&#39;s vmType, arch or mountType differs from old&#39;s.
+func checkTemplateHostTypes(types func() []hostinfo.VMType, y, old *limatype.LimaYAML) error {
+	// Compare the fields of the loaded templates before checking anything
+	// else, so that an update that leaves these fields alone passes even when
+	// the host can no longer run the VM type.
+	if old != nil &amp;&amp; sameHostFields(y, old) {
+		return nil
+	}
+	if y.VMType != nil {
+		// Check a named type against hostinfo&#39;s list, without asking Lima to
+		// resolve it.
+		// The list has only the drivers built into rdd, so this rejects an
+		// external driver too. For a name that isn&#39;t built in, Lima&#39;s driver</code></pre>
+    <p>Introduced in: <a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/1484" class="gh-ref" data-title="Check a LimaVM template&#39;s vmType against the host" data-state="open" data-type="pr">#1484</a> (<a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/2687042e2"><code>2687042e2</code></a>).</p>
+    <p>The App webhook checks the VM type only when it changes (<a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/2687042e2b1f58e7774d87dc763abae847652f67/rdd/pkg/controllers/app/app/controllers/app_webhook.go#L74"><code>app_webhook.go:74</code></a>). The template check returns early only when <code>vmType</code>, <code>arch</code> and <code>mountType</code> all match the old template. When any of them changes, it runs every check, <code>CheckVMType</code> (line 143) included. Take an App stored with <code>vmType: qemu</code> after the user uninstalled QEMU. <code>rdd set virtualMachine.mountType=reverse-sshfs</code> passes the App webhook. Then the template webhook denies the controller&#39;s patch of the template, and <code>Reconcile</code> returns at <a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/2687042e2b1f58e7774d87dc763abae847652f67/rdd/pkg/controllers/app/app/controllers/app_controller.go#L523"><code>app_controller.go:523</code></a>, before it mirrors conditions, computes <code>Settled</code> or propagates <code>running=true</code> (line 547). So <code>rdd set</code> times out without saying why, and the App can&#39;t start until the user reverts the mount type.</p>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/2687042e2b1f58e7774d87dc763abae847652f67/rdd/pkg/controllers/app/app/controllers/app_webhook.go#L69-L79">rdd/pkg/controllers/app/app/controllers/app_webhook.go</a></div>
+      <pre data-start="69" data-line="74"><code class="language-go">	}
+	oldVM, newVM := oldObj.Spec.VirtualMachine, newObj.Spec.VirtualMachine
+	// Check the VM type only when it changes. A type that stops being available
+	// after it was chosen, say because the user uninstalled QEMU, must not
+	// block other updates, such as starting or stopping the App.
+	if newVM.VMType != oldVM.VMType {
+		if err := v.validateVMType(newVM.VMType); err != nil {
+			return warnings, err
+		}
+	}
+	// Check the mount type when either type changes, because a new VM type</code></pre>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/2687042e2b1f58e7774d87dc763abae847652f67/rdd/pkg/controllers/app/app/controllers/app_controller.go#L518-L528">rdd/pkg/controllers/app/app/controllers/app_controller.go</a></div>
+      <pre data-start="518" data-line="523"><code class="language-go">				if templateCM.Data == nil {
+					templateCM.Data = make(map[string]string)
+				}
+				templateCM.Data[limav1alpha1.TemplateConfigMapKey] = desired
+				if err := r.Patch(ctx, templateCM, patch); err != nil {
+					return ctrl.Result{}, fmt.Errorf(&quot;failed to update template ConfigMap: %w&quot;, err)
+				}
+				log.Info(&quot;Updated template ConfigMap&quot;,
+					&quot;containerEngine&quot;, app.Spec.ContainerEngine.Name,
+					&quot;kubernetesEnabled&quot;, app.Spec.Kubernetes.Enabled,
+					&quot;kubernetesVersion&quot;, app.Spec.Kubernetes.Version)</code></pre>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/2687042e2b1f58e7774d87dc763abae847652f67/rdd/pkg/controllers/lima/limavm/validation.go#L138-L148">rdd/pkg/controllers/lima/limavm/validation.go</a></div>
+      <pre data-start="138" data-line="143"><code class="language-go">		// resolve it.
+		// The list has only the drivers built into rdd, so this rejects an
+		// external driver too. For a name that isn&#39;t built in, Lima&#39;s driver
+		// lookup rescans the driver directories and can write its driver map
+		// without a lock.
+		if err := hostinfo.CheckVMType(types(), *y.VMType); err != nil {
+			return fmt.Errorf(&quot;failed to validate template: vmType %w&quot;, err)
+		}
+	} else {
+		// ResolveVMType sets Lima&#39;s default for the template&#39;s arch, which is
+		// always a built-in driver.</code></pre>
+      <details class="fold">
+        <summary>Reproducer</summary>
+      <pre><code class="language-bash"># Save as probe-mount-only.sh; run from the repo root: bash probe-mount-only.sh
+# Writes two throwaway tests, runs them, and deletes them. The host offers qemu,
+# but QEMU can&#39;t be found; the stored template and App both use vmType qemu.
+set -u
+lima=rdd/pkg/controllers/lima/limavm/probe_mount_only_test.go
+app=rdd/pkg/controllers/app/app/controllers/probe_mount_only_test.go
+cat &gt;&quot;$lima&quot; &lt;&lt;&#39;EOF&#39;
+package limavm
+
+import (
+	&quot;context&quot;
+	&quot;testing&quot;
+
+	&quot;github.com/rancher-sandbox/rancher-desktop-daemon/pkg/hostinfo&quot;
+)
+
+func TestProbeMountOnly(t *testing.T) {
+	// The host offers qemu, but QEMU can&#39;t be found, say after an uninstall.
+	v := hostCheckValidator(
+		hostinfo.VMType{Name: hostinfo.VMTypeVZ, Available: true},
+		hostinfo.VMType{Name: hostinfo.VMTypeQEMU, Reason: &quot;QEMU not found&quot;})
+	old := templateConfigMap(&quot;vmType: qemu\nmountType: 9p\ncpus: 2&quot;)
+	for name, updated := range map[string]string{
+		&quot;cpus only&quot;:      &quot;vmType: qemu\nmountType: 9p\ncpus: 4&quot;,
+		&quot;mountType only&quot;: &quot;vmType: qemu\nmountType: reverse-sshfs\ncpus: 2&quot;,
+	} {
+		_, err := v.ValidateUpdate(context.Background(), old, templateConfigMap(updated))
+		t.Logf(&quot;template webhook, %s: err=%v&quot;, name, err)
+	}
+}
+EOF
+cat &gt;&quot;$app&quot; &lt;&lt;&#39;EOF&#39;
+package controllers
+
+import (
+	&quot;context&quot;
+	&quot;testing&quot;
+
+	&quot;github.com/rancher-sandbox/rancher-desktop-daemon/pkg/apis/app/v1alpha1&quot;
+	&quot;github.com/rancher-sandbox/rancher-desktop-daemon/pkg/hostinfo&quot;
+)
+
+func TestProbeMountOnly(t *testing.T) {
+	v := &amp;AppValidator{detectVMTypes: func() []hostinfo.VMType {
+		return []hostinfo.VMType{
+			{Name: hostinfo.VMTypeVZ, Available: true},
+			{Name: hostinfo.VMTypeQEMU, Reason: &quot;QEMU not found&quot;},
+		}
+	}}
+	app := func(mountType string) *v1alpha1.App {
+		a := &amp;v1alpha1.App{}
+		a.Spec.VirtualMachine.CPUs = 2
+		a.Spec.VirtualMachine.VMType = hostinfo.VMTypeQEMU
+		a.Spec.VirtualMachine.MountType = mountType
+		return a
+	}
+	_, err := v.ValidateUpdate(context.Background(), app(&quot;9p&quot;), app(&quot;reverse-sshfs&quot;))
+	t.Logf(&quot;App webhook, mountType only: err=%v&quot;, err)
+}
+EOF
+(cd rdd &amp;&amp; go test -count=1 -run TestProbeMountOnly -v \
+    ./pkg/controllers/lima/limavm ./pkg/controllers/app/app/controllers 2&gt;&amp;1 |
+    grep -e &#39;err=&#39; -e &#39;^ok&#39; -e FAIL)
+rm -f &quot;$lima&quot; &quot;$app&quot;</code></pre>
+      <pre><code class="language-text">$ bash probe-mount-only.sh
+    probe_mount_only_test.go:21: template webhook, cpus only: err=&lt;nil&gt;
+    probe_mount_only_test.go:21: template webhook, mountType only: err=failed to validate template: vmType &quot;qemu&quot; is not available on this host: QEMU not found
+ok  	github.com/rancher-sandbox/rancher-desktop-daemon/pkg/controllers/lima/limavm	0.561s
+    probe_mount_only_test.go:26: App webhook, mountType only: err=&lt;nil&gt;
+ok  	github.com/rancher-sandbox/rancher-desktop-daemon/pkg/controllers/app/app/controllers	0.479s</code></pre>
+      </details>
+    <p>Fix: check the VM type and arch only when <code>vmType</code> or <code>arch</code> changes, as the App webhook does, and keep checking the mount type. I2&#39;s patch applies on top of this one.</p>
+      <details class="fold">
+        <summary>Patch</summary>
+      <pre><code class="language-diff">diff --git a/rdd/docs/design/api_lima.md b/rdd/docs/design/api_lima.md
+index 4b08f2030..d1eb32bec 100644
+--- a/rdd/docs/design/api_lima.md
++++ b/rdd/docs/design/api_lima.md
+@@ -61,7 +61,7 @@ status:
+ 
+     The `status.templateConfigMap` can be modified, but must pass Lima validation for the update to succeed. If `spec.running` is `true` and the template has changed, then the instance will be restarted. The `status.templateConfigMap` cannot be deleted, except by deleting the `LimaVM` resource itself, which will clean up owned resources automatically.
+ 
+-    Admission also checks the template against the host. It rejects the template when the host doesn&#39;t offer its VM type or can&#39;t run it, when that VM type can&#39;t run the template&#39;s arch on this host, or when that VM type doesn&#39;t accept the template&#39;s mount type. So a dry run reports the problem before the `LimaVM` exists. rdd offers only the VM types built into it, so admission also rejects a template that sets `vmType` to an external Lima driver. A template without `vmType` is checked as Lima&#39;s default for the host and the template&#39;s arch. On an update, this check runs only when the update changes the template&#39;s `vmType`, `arch` or `mountType`, so a VM whose type later stops being available can still have its template edited, and can still be deleted.
++    Admission also checks the template against the host. It rejects the template when the host doesn&#39;t offer its VM type or can&#39;t run it, when that VM type can&#39;t run the template&#39;s arch on this host, or when that VM type doesn&#39;t accept the template&#39;s mount type. So a dry run reports the problem before the `LimaVM` exists. rdd offers only the VM types built into it, so admission also rejects a template that sets `vmType` to an external Lima driver. A template without `vmType` is checked as Lima&#39;s default for the host and the template&#39;s arch. On an update, the VM type and arch checks run only when the update changes the template&#39;s `vmType` or `arch`, and the mount type check only when it changes `vmType`, `arch` or `mountType`. So a VM whose type later stops being available can still have its template edited, its mount type included, and can still be deleted.
+ 
+     When the first image for the instance&#39;s arch has a location starting with `embedded:`, the controller uses the distro image built into the binary that runs it, `rdd` or a standalone `lima-controller`. That image is the raw disk image, or on Windows the rootfs tarball that WSL2 imports. A binary built without the image fails to create such an instance and sets `Created` to `False` with reason `CreateFailed`. Lima downloads and decompresses any other image itself, and needs `xz` on the host for an `.xz` one.
+ 
+diff --git a/rdd/pkg/controllers/lima/limavm/controller.go b/rdd/pkg/controllers/lima/limavm/controller.go
+index 07c79f108..21a43a380 100644
+--- a/rdd/pkg/controllers/lima/limavm/controller.go
++++ b/rdd/pkg/controllers/lima/limavm/controller.go
+@@ -302,11 +302,12 @@ func (v *ConfigMapValidator) ValidateCreate(ctx context.Context, configMap *core
+ 
+ // ValidateUpdate rejects removing the template label while an owned finalizer is present,
+ // and validates template data in updated ConfigMaps. It checks the template&#39;s
+-// VM type, arch and mount type against the host only when the template&#39;s
+-// vmType, arch or mountType changes. So if the VM type stops being available
+-// after the VM was created, say because the user uninstalled QEMU, other edits
+-// of the template still pass, and so does the patch that removes the
+-// template&#39;s finalizer when the LimaVM is deleted.
++// VM type and arch against the host only when the template&#39;s vmType or arch
++// changes, and its mount type only when vmType, arch or mountType changes. So
++// if the VM type stops being available after the VM was created, say because
++// the user uninstalled QEMU, other edits of the template still pass, a new
++// mount type included, and so does the patch that removes the template&#39;s
++// finalizer when the LimaVM is deleted.
+ func (v *ConfigMapValidator) ValidateUpdate(ctx context.Context, oldConfigMap, newConfigMap *corev1.ConfigMap) (ctrlwebhookadmission.Warnings, error) {
+ 	// Reject removing the template label while an owned finalizer is present.
+ 	// Without the label the ObjectSelector stops routing DELETEs to this webhook,
+diff --git a/rdd/pkg/controllers/lima/limavm/validation.go b/rdd/pkg/controllers/lima/limavm/validation.go
+index 92ac2a1a0..021be854e 100644
+--- a/rdd/pkg/controllers/lima/limavm/validation.go
++++ b/rdd/pkg/controllers/lima/limavm/validation.go
+@@ -124,8 +124,9 @@ func sameHostFields(y, old *limatype.LimaYAML) bool {
+ // VM type or cannot run it right now, when that VM type cannot run the
+ // template&#39;s arch on the host, or when the VM type does not accept the
+ // template&#39;s mount type. Lima reports these only once the LimaVM exists, when
+-// its driver prepares the instance. When old is not nil, it checks only when
+-// the template&#39;s vmType, arch or mountType differs from old&#39;s.
++// its driver prepares the instance. When old is not nil, it checks the VM type
++// and arch only when the template&#39;s vmType or arch differs from old&#39;s, and
++// checks nothing when vmType, arch and mountType all match old&#39;s.
+ func checkTemplateHostTypes(types func() []hostinfo.VMType, y, old *limatype.LimaYAML) error {
+ 	// Compare the fields of the loaded templates before checking anything
+ 	// else, so that an update that leaves these fields alone passes even when
+@@ -133,6 +134,10 @@ func checkTemplateHostTypes(types func() []hostinfo.VMType, y, old *limatype.Lim
+ 	if old != nil &amp;&amp; sameHostFields(y, old) {
+ 		return nil
+ 	}
++	// Check the VM type and arch only when one of them changes, as the App
++	// webhook does. So an update of the mount type alone passes when the host
++	// can no longer run the VM type.
++	typeChanged := old == nil || !ptr.Equal(y.VMType, old.VMType) || !ptr.Equal(y.Arch, old.Arch)
+ 	if y.VMType != nil {
+ 		// Check a named type against hostinfo&#39;s list, without asking Lima to
+ 		// resolve it.
+@@ -140,8 +145,10 @@ func checkTemplateHostTypes(types func() []hostinfo.VMType, y, old *limatype.Lim
+ 		// external driver too. For a name that isn&#39;t built in, Lima&#39;s driver
+ 		// lookup rescans the driver directories and can write its driver map
+ 		// without a lock.
+-		if err := hostinfo.CheckVMType(types(), *y.VMType); err != nil {
+-			return fmt.Errorf(&quot;failed to validate template: vmType %w&quot;, err)
++		if typeChanged {
++			if err := hostinfo.CheckVMType(types(), *y.VMType); err != nil {
++				return fmt.Errorf(&quot;failed to validate template: vmType %w&quot;, err)
++			}
+ 		}
+ 	} else {
+ 		// ResolveVMType sets Lima&#39;s default for the template&#39;s arch, which is
+@@ -149,12 +156,16 @@ func checkTemplateHostTypes(types func() []hostinfo.VMType, y, old *limatype.Lim
+ 		if err := driverutil.ResolveVMType(y); err != nil {
+ 			return fmt.Errorf(&quot;failed to validate template: %w&quot;, err)
+ 		}
+-		if err := hostinfo.CheckVMType(types(), *y.VMType); err != nil {
+-			return fmt.Errorf(&quot;failed to validate template: the template doesn&#39;t set vmType, and Lima&#39;s default %w&quot;, err)
++		if typeChanged {
++			if err := hostinfo.CheckVMType(types(), *y.VMType); err != nil {
++				return fmt.Errorf(&quot;failed to validate template: the template doesn&#39;t set vmType, and Lima&#39;s default %w&quot;, err)
++			}
+ 		}
+ 	}
+-	if err := hostinfo.CheckGuestArch(*y.VMType, *y.Arch); err != nil {
+-		return fmt.Errorf(&quot;failed to validate template: vmType %w&quot;, err)
++	if typeChanged {
++		if err := hostinfo.CheckGuestArch(*y.VMType, *y.Arch); err != nil {
++			return fmt.Errorf(&quot;failed to validate template: vmType %w&quot;, err)
++		}
+ 	}
+ 	if err := hostinfo.CheckMountType(*y.VMType, ptr.Deref(y.MountType, &quot;&quot;)); err != nil {
+ 		return fmt.Errorf(&quot;failed to validate template: mountType %w&quot;, err)
+diff --git a/rdd/pkg/controllers/lima/limavm/validation_vmtype_test.go b/rdd/pkg/controllers/lima/limavm/validation_vmtype_test.go
+index cea8329e4..0a0738ed4 100644
+--- a/rdd/pkg/controllers/lima/limavm/validation_vmtype_test.go
++++ b/rdd/pkg/controllers/lima/limavm/validation_vmtype_test.go
+@@ -158,8 +158,9 @@ func TestConfigMapValidator_ValidateCreate_QEMUArch(t *testing.T) {
+ 		&quot;a missing emulator for the template&#39;s arch is rejected&quot;)
+ }
+ 
+-// TestConfigMapValidator_ValidateUpdate_HostCheck tests that an update runs
+-// the host check only when the template&#39;s vmType, arch or mountType changes.
++// TestConfigMapValidator_ValidateUpdate_HostCheck tests that an update checks
++// the VM type and arch only when the template&#39;s vmType or arch changes, and
++// the mount type only when vmType, arch or mountType changes.
+ func TestConfigMapValidator_ValidateUpdate_HostCheck(t *testing.T) {
+ 	t.Parallel()
+ 
+@@ -178,6 +179,9 @@ func TestConfigMapValidator_ValidateUpdate_HostCheck(t *testing.T) {
+ 	_, err = v.ValidateUpdate(ctx, templateConfigMap(&quot;vmType: vz&quot;), templateConfigMap(&quot;vmType: vz\nmountType: 9p&quot;))
+ 	assert.ErrorContains(t, err, `mountType &quot;9p&quot; is not supported by vmType &quot;vz&quot;`, &quot;a changed mount type is checked&quot;)
+ 
++	_, err = v.ValidateUpdate(ctx, templateConfigMap(&quot;vmType: qemu\nmountType: 9p&quot;), templateConfigMap(&quot;vmType: qemu\nmountType: reverse-sshfs&quot;))
++	assert.NilError(t, err, &quot;a changed mount type doesn&#39;t check an unchanged VM type&quot;)
++
+ 	_, err = v.ValidateUpdate(ctx, &amp;corev1.ConfigMap{}, templateConfigMap(&quot;vmType: qemu&quot;))
+ 	assert.ErrorContains(t, err, `vmType &quot;qemu&quot; is not available on this host`, &quot;the check runs when the old template does not load&quot;)
+ </code></pre>
+      </details>
+    </div>
+    <div class="card card-important" data-file="rdd/pkg/controllers/lima/limavm/validation_vmtype_test.go">
+      <div class="finding-title" id="I2">
+        <span class="finding-num">I2.</span> The new host-check tests run in parallel and fail under <code>-race</code> <span class="pill pill-codex">Codex GPT 6 Astra</span> <span class="pill pill-gemini">Gemini 3.5 Flash</span><a href="#I2" class="pilcrow">&#182;</a>
+      </div>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/2687042e2b1f58e7774d87dc763abae847652f67/rdd/pkg/controllers/lima/limavm/validation_vmtype_test.go#L119-L132">rdd/pkg/controllers/lima/limavm/validation_vmtype_test.go</a></div>
+      <pre data-start="119" data-line="124-127"><code class="language-go">			wantErr:   `failed to validate template: mountType &quot;9p&quot; is not supported by vmType &quot;vz&quot;; supported mount types: virtiofs, reverse-sshfs`,
+		},
+		{name: &quot;mount type the VM type accepts is accepted&quot;, validator: v, template: &quot;vmType: vz\nmountType: virtiofs&quot;},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			_, err := tc.validator.ValidateCreate(context.Background(), templateConfigMap(tc.template))
+			if tc.wantErr == &quot;&quot; {
+				assert.NilError(t, err)
+				return
+			}
+			assert.ErrorContains(t, err, tc.wantErr)</code></pre>
+    <p>Introduced in: <a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/1484" class="gh-ref" data-title="Check a LimaVM template&#39;s vmType against the host" data-state="open" data-type="pr">#1484</a> (<a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/2687042e2"><code>2687042e2</code></a>).</p>
+    <p>Three <code>t.Parallel()</code> calls (lines 46, 126 and 164) let the tests call <code>limayaml.Load</code> concurrently. Lima&#39;s <code>yqutil.ValidateContent</code> replaces go-logging&#39;s global backend on every load without a lock, so <code>go test -race</code> fails on the package. The package passes under <code>-race</code> at the merge-base, <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/dc25d089e"><code>dc25d089e</code></a>. CI&#39;s <code>RDD Unit tests</code> job runs <code>go test</code> without <code>-race</code>, so CI stayed green. In production, concurrent admission requests race the same way, but that race is older than the stack. Two concurrent <code>validateTemplateData</code> calls race at <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/dc25d089e"><code>dc25d089e</code></a> too.</p>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/2687042e2b1f58e7774d87dc763abae847652f67/rdd/pkg/controllers/lima/limavm/validation_vmtype_test.go#L41-L51">rdd/pkg/controllers/lima/limavm/validation_vmtype_test.go</a></div>
+      <pre data-start="41" data-line="46"><code class="language-go">	}
+	return limatype.X8664
+}
+
+func TestConfigMapValidator_ValidateCreate_HostCheck(t *testing.T) {
+	t.Parallel()
+
+	v := hostCheckValidator(
+		hostinfo.VMType{Name: &quot;vz&quot;, Available: true},
+		hostinfo.VMType{Name: &quot;qemu&quot;, Reason: &quot;QEMU not found&quot;},
+	)</code></pre>
+      <details class="fold">
+        <summary>Reproducer</summary>
+      <pre><code class="language-bash"># Save as probe-race.sh; run from the repo root: bash probe-race.sh
+# Runs the host-check tests under -race, first as written, then one test at a time.
+cd rdd || exit 1
+for parallel in default 1; do
+    echo &quot;--- -parallel ${parallel}:&quot;
+    flags=(-race -count=1)
+    [[ ${parallel} == default ]] || flags+=(-parallel &quot;${parallel}&quot;)
+    go test &quot;${flags[@]}&quot; -run &#39;TestConfigMapValidator_Validate(Create|Update)_HostCheck&#39; \
+        ./pkg/controllers/lima/limavm 2&gt;&amp;1 |
+        grep -E &#39;DATA RACE|SetBackend\(|^--- FAIL|^(ok|FAIL)&#39; | sort | uniq -c
+done</code></pre>
+      <pre><code class="language-text">$ bash probe-race.sh
+--- -parallel default:
+   8   gopkg.in/op/go-logging%2ev1.SetBackend()
+   1 --- FAIL: TestConfigMapValidator_ValidateCreate_HostCheck (0.00s)
+   1 --- FAIL: TestConfigMapValidator_ValidateUpdate_HostCheck (0.03s)
+   2 FAIL
+   1 FAIL	github.com/rancher-sandbox/rancher-desktop-daemon/pkg/controllers/lima/limavm	0.765s
+   4 WARNING: DATA RACE
+--- -parallel 1:
+   1 ok  	github.com/rancher-sandbox/rancher-desktop-daemon/pkg/controllers/lima/limavm	1.697s</code></pre>
+      </details>
+    <p>Fix: run these tests serially, with a comment that says why. A mutex in <code>loadTemplateData</code> would serialize only rdd&#39;s webhook calls, but Lima&#39;s instance inspection calls <code>limayaml.Load</code> too (<code>pkg/store/store.go:119</code>). The patch applies after I1&#39;s; with both, the package passes under <code>-race</code>.</p>
+      <details class="fold">
+        <summary>Patch</summary>
+      <pre><code class="language-diff">diff --git a/rdd/pkg/controllers/lima/limavm/validation_vmtype_test.go b/rdd/pkg/controllers/lima/limavm/validation_vmtype_test.go
+index 0a0738ed4..7347b6113 100644
+--- a/rdd/pkg/controllers/lima/limavm/validation_vmtype_test.go
++++ b/rdd/pkg/controllers/lima/limavm/validation_vmtype_test.go
+@@ -43,8 +43,8 @@ func nonNativeArch() string {
+ }
+ 
+ func TestConfigMapValidator_ValidateCreate_HostCheck(t *testing.T) {
+-	t.Parallel()
+-
++	// The tests in this file don&#39;t call t.Parallel, because Lima&#39;s
++	// limayaml.Load sets a global logging backend without a lock.
+ 	v := hostCheckValidator(
+ 		hostinfo.VMType{Name: &quot;vz&quot;, Available: true},
+ 		hostinfo.VMType{Name: &quot;qemu&quot;, Reason: &quot;QEMU not found&quot;},
+@@ -123,7 +123,6 @@ func TestConfigMapValidator_ValidateCreate_HostCheck(t *testing.T) {
+ 
+ 	for _, tc := range tests {
+ 		t.Run(tc.name, func(t *testing.T) {
+-			t.Parallel()
+ 			_, err := tc.validator.ValidateCreate(context.Background(), templateConfigMap(tc.template))
+ 			if tc.wantErr == &quot;&quot; {
+ 				assert.NilError(t, err)
+@@ -162,8 +161,6 @@ func TestConfigMapValidator_ValidateCreate_QEMUArch(t *testing.T) {
+ // the VM type and arch only when the template&#39;s vmType or arch changes, and
+ // the mount type only when vmType, arch or mountType changes.
+ func TestConfigMapValidator_ValidateUpdate_HostCheck(t *testing.T) {
+-	t.Parallel()
+-
+ 	v := hostCheckValidator(
+ 		hostinfo.VMType{Name: &quot;vz&quot;, Available: true},
+ 		hostinfo.VMType{Name: &quot;qemu&quot;, Reason: &quot;QEMU not found&quot;},</code></pre>
+      </details>
+    </div>
+    <div class="card card-important" data-file="rdd/bats/tests/33-lima-controllers/limavm-running.bats">
+      <div class="finding-title" id="I3">
+        <span class="finding-num">I3.</span> <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/2687042e2"><code>2687042e2</code></a>&#39;s message says the BATS tests&#39; direct LimaVM deletes now give up after 90 seconds, but four still wait without a limit <span class="pill pill-claude">Claude Opus 5.5</span><a href="#I3" class="pilcrow">&#182;</a>
+      </div>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/2687042e2b1f58e7774d87dc763abae847652f67/rdd/bats/tests/33-lima-controllers/limavm-running.bats#L98-L109">rdd/bats/tests/33-lima-controllers/limavm-running.bats</a></div>
+      <pre data-start="98" data-line="103-104"><code class="language-bash">    else
+        echo &quot;${script}&quot;
+    fi
+}
+
+delete_test_vm() {
+    rdd ctl delete limavm &quot;${VM_NAME}&quot; --namespace &quot;${NAMESPACE}&quot;
+    # Wrap with an outer timeout because rdd ctl wait --timeout may not be
+    # enforced when the reconciler is stalled. On WSL2, a failed
+    # wsl.exe --unregister can deadlock wslservice.exe, blocking all
+    # subsequent wsl.exe calls (including store.Inspect in the reconciler).
+    # If the wait hangs, kill wslservice.exe to recover.</code></pre>
+    <p>Introduced in: <a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/1484" class="gh-ref" data-title="Check a LimaVM template&#39;s vmType against the host" data-state="open" data-type="pr">#1484</a> (<a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/2687042e2"><code>2687042e2</code></a>).</p>
+    <p>The commit adds <code>--timeout=90s</code> to three deletes in <code>limavm-instance.bats</code> and <code>limavm-lifecycle.bats</code>. Four other deletes still block until the finalizer comes off. They are at <a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/2687042e2b1f58e7774d87dc763abae847652f67/rdd/bats/tests/33-lima-controllers/limavm-running.bats#L104"><code>limavm-running.bats:104</code></a> and <code>:209</code>, <a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/2687042e2b1f58e7774d87dc763abae847652f67/rdd/bats/tests/33-lima-controllers/limavm-instance.bats#L194"><code>limavm-instance.bats:194</code></a> and <a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/2687042e2b1f58e7774d87dc763abae847652f67/rdd/bats/tests/33-lima-controllers/limavm-wsl2-orphan.bats#L123"><code>limavm-wsl2-orphan.bats:123</code></a>.</p>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/2687042e2b1f58e7774d87dc763abae847652f67/rdd/bats/tests/33-lima-controllers/limavm-instance.bats#L189-L195">rdd/bats/tests/33-lima-controllers/limavm-instance.bats</a></div>
+      <pre data-start="189" data-line="194"><code class="language-bash">        --output jsonpath=&#39;{.status.conditions[?(@.type==&quot;Created&quot;)].message}&#39;
+    assert_output --partial &quot;invalid.example.test&quot;
+}
+
+@test &quot;cleanup LimaVM with invalid image&quot; {
+    rdd ctl delete limavm &quot;invalid-vm&quot; --namespace &quot;${NAMESPACE}&quot; --ignore-not-found
+}</code></pre>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/2687042e2b1f58e7774d87dc763abae847652f67/rdd/bats/tests/33-lima-controllers/limavm-wsl2-orphan.bats#L118-L128">rdd/bats/tests/33-lima-controllers/limavm-wsl2-orphan.bats</a></div>
+      <pre data-start="118" data-line="123"><code class="language-bash">    assert_file_exists &quot;$(instance_disk &quot;${VM_NAME}&quot;)&quot;
+    assert_distro_running &quot;${VM_NAME}&quot;
+}
+
+@test &quot;cleanup&quot; {
+    rdd ctl delete limavm &quot;${VM_NAME}&quot; --namespace &quot;${NAMESPACE}&quot;
+    # A failed wsl.exe --unregister can deadlock wslservice.exe and block the
+    # reconciler&#39;s store.Inspect, so wrap the wait in an outer timeout. Kill
+    # wslservice.exe to recover.
+    if ! timeout 90 rdd ctl wait --for=delete \
+        &quot;limavm/${VM_NAME}&quot; --namespace &quot;${NAMESPACE}&quot; --timeout=60s; then</code></pre>
+      <details class="fold">
+        <summary>Reproducer</summary>
+      <pre><code class="language-bash"># Save as probe-delete-timeouts.sh; run from the repo root: bash probe-delete-timeouts.sh
+# Prints the claim in 2687042e2&#39;s message, then every BATS `rdd ctl delete limavm`
+# that waits for the deletion (not an expected failure) and has no --timeout.
+git log -1 --format=%B 2687042e2 | grep -A1 &quot;direct LimaVM&quot;
+echo &quot;--- deletes with --timeout:&quot;
+grep -rn &#39;rdd ctl delete limavm&#39; rdd/bats/tests | grep -e &#39;--timeout&#39;
+echo &quot;--- deletes without --timeout:&quot;
+grep -rn &#39;rdd ctl delete limavm&#39; rdd/bats/tests | grep -v -e &#39;--timeout&#39; -e &#39;run -1&#39;</code></pre>
+      <pre><code class="language-text">$ bash probe-delete-timeouts.sh
+and admission would reject that patch. The BATS tests&#39; direct LimaVM
+deletes now give up after 90 seconds, so a finalizer that never comes
+--- deletes with --timeout:
+rdd/bats/tests/33-lima-controllers/limavm-instance.bats:106:    rdd ctl delete limavm &quot;${VM_NAME}&quot; --namespace &quot;${NAMESPACE}&quot; --timeout=90s
+rdd/bats/tests/33-lima-controllers/limavm-instance.bats:149:    rdd ctl delete limavm &quot;${VM_NAME}&quot; --namespace &quot;${NAMESPACE}&quot; --timeout=90s
+rdd/bats/tests/33-lima-controllers/limavm-lifecycle.bats:167:    rdd ctl delete limavm &quot;${VM_NAME}&quot; --namespace &quot;${NAMESPACE}&quot; --grace-period=0 --timeout=90s
+--- deletes without --timeout:
+rdd/bats/tests/33-lima-controllers/limavm-instance.bats:194:    rdd ctl delete limavm &quot;invalid-vm&quot; --namespace &quot;${NAMESPACE}&quot; --ignore-not-found
+rdd/bats/tests/33-lima-controllers/limavm-running.bats:104:    rdd ctl delete limavm &quot;${VM_NAME}&quot; --namespace &quot;${NAMESPACE}&quot;
+rdd/bats/tests/33-lima-controllers/limavm-running.bats:209:    rdd ctl delete limavm &quot;stopped-vm&quot; --namespace &quot;${NAMESPACE}&quot; --grace-period=0
+rdd/bats/tests/33-lima-controllers/limavm-wsl2-orphan.bats:123:    rdd ctl delete limavm &quot;${VM_NAME}&quot; --namespace &quot;${NAMESPACE}&quot;</code></pre>
+      </details>
+    <p>Fix: narrow the message to the instance and lifecycle tests, or add <code>--timeout=90s</code> to the four deletes.</p>
+    <p>No patch: the narrower fix is a commit-message edit, which is outside the tree.</p>
+    </div>
+    <div class="card card-important" data-file="rdd/pkg/hostinfo/vmtypes_test.go">
+      <div class="finding-title" id="I4">
+        <span class="finding-num">I4.</span> A comment says each test driver file has its <code>drivers_*.go</code> file&#39;s build tags, but krunkit&#39;s adds <code>!no_vz</code> <span class="pill pill-claude">Claude Opus 5.5</span><a href="#I4" class="pilcrow">&#182;</a>
+      </div>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/2687042e2b1f58e7774d87dc763abae847652f67/rdd/pkg/hostinfo/vmtypes_test.go#L32-L45">rdd/pkg/hostinfo/vmtypes_test.go</a></div>
+      <pre data-start="32" data-line="37-40"><code class="language-go">	assert.Equal(t, qemuVirtiofs, goruntime.GOOS == &quot;linux&quot;, &quot;qemu accepts virtiofs only on Linux&quot;)
+	qemu9p := slices.Contains(MountTypes(VMTypeQEMU), MountType9p)
+	assert.Equal(t, qemu9p, goruntime.GOOS != &quot;windows&quot;, &quot;qemu accepts 9p everywhere but Windows&quot;)
+}
+
+// limaDrivers holds the Lima drivers that rdd builds in on this OS, keyed by
+// VM type. Each lima_driver_*_test.go file adds one driver, under the same
+// build tags as the matching drivers_*.go file in
+// rdd/pkg/controllers/lima/limavm.
+var limaDrivers = map[string]driver.Driver{}
+
+// TestMountTypesDefaultMatchesLima checks that the first mount type in
+// MountTypes is each Lima driver&#39;s default, so a Lima bump that changes a
+// default fails here.</code></pre>
+    <p>Introduced in: <a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/1447" class="gh-ref" data-title="Add VM type and mount type settings to the App spec" data-state="open" data-type="pr">#1447</a> (<a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/bda83986c"><code>bda83986c</code></a>).</p>
+    <p><code>lima_driver_krunkit_test.go</code> adds <code>!no_vz</code> on purpose, because Lima&#39;s krunkit driver imports its vz driver. <code>drivers_krunkit.go</code> doesn&#39;t have the tag, at the reviewed head or on <code>upstream/main</code>. So a reader who trusts the comment and changes the test file&#39;s tags to match breaks the build. With the tags changed, <code>go vet -tags no_vz ./pkg/hostinfo/</code> fails on Apple silicon (&quot;build constraints exclude all Go files&quot; in Lima&#39;s vz package). Draft PR <a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/1458" class="gh-ref" data-title="Leave krunkit out of no_vz builds and test its registration" data-state="open" data-type="pr">#1458</a> adds <code>!no_vz</code> to <code>drivers_krunkit.go</code>, which would make the comment true.</p>
+      <details class="fold">
+        <summary>Reproducer</summary>
+      <pre><code class="language-bash"># Save as probe-driver-tags.sh; run from the repo root: bash probe-driver-tags.sh
+# Compares each hostinfo test driver file&#39;s build tags with its limavm driver file.
+for t in krunkit qemu vz wsl2; do
+    test_tags=$(grep -m1 &#39;^//go:build&#39; &quot;rdd/pkg/hostinfo/lima_driver_${t}_test.go&quot;)
+    driver_tags=$(grep -m1 &#39;^//go:build&#39; &quot;rdd/pkg/controllers/lima/limavm/drivers_${t}.go&quot;)
+    if [[ ${test_tags} == &quot;${driver_tags}&quot; ]]; then
+        echo &quot;${t}: same tags&quot;
+    else
+        printf &#39;%s: tags differ\n  test:   %s\n  driver: %s\n&#39; &quot;${t}&quot; &quot;${test_tags}&quot; &quot;${driver_tags}&quot;
+    fi
+done</code></pre>
+      <pre><code class="language-text">$ bash probe-driver-tags.sh
+krunkit: tags differ
+  test:   //go:build darwin &amp;&amp; arm64 &amp;&amp; !external_krunkit &amp;&amp; !no_vz
+  driver: //go:build darwin &amp;&amp; arm64 &amp;&amp; !external_krunkit
+qemu: same tags
+vz: same tags
+wsl2: same tags</code></pre>
+      </details>
+    <p>Fix: name the exception in the comment. If <a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/1458" class="gh-ref" data-title="Leave krunkit out of no_vz builds and test its registration" data-state="open" data-type="pr">#1458</a> merges before <a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/1447" class="gh-ref" data-title="Add VM type and mount type settings to the App spec" data-state="open" data-type="pr">#1447</a>, drop this patch, since the comment is then true as written.</p>
+      <details class="fold">
+        <summary>Patch</summary>
+      <pre><code class="language-diff">diff --git a/rdd/pkg/hostinfo/vmtypes_test.go b/rdd/pkg/hostinfo/vmtypes_test.go
+index ef4adacb3..2a525a6fd 100644
+--- a/rdd/pkg/hostinfo/vmtypes_test.go
++++ b/rdd/pkg/hostinfo/vmtypes_test.go
+@@ -37,7 +37,9 @@ func TestMountTypes(t *testing.T) {
+ // limaDrivers holds the Lima drivers that rdd builds in on this OS, keyed by
+ // VM type. Each lima_driver_*_test.go file adds one driver, under the same
+ // build tags as the matching drivers_*.go file in
+-// rdd/pkg/controllers/lima/limavm.
++// rdd/pkg/controllers/lima/limavm. The krunkit file also excludes no_vz,
++// because Lima&#39;s krunkit driver imports its vz driver, which doesn&#39;t build
++// under no_vz.
+ var limaDrivers = map[string]driver.Driver{}
+ 
+ // TestMountTypesDefaultMatchesLima checks that the first mount type in</code></pre>
+      </details>
+    </div>
+    <hr>
+    <h2 id="suggestions" class="section-suggestion">Suggestions <a href="#suggestions" class="pilcrow">&#182;</a></h2>
+
+    <div class="card card-suggestion" data-file="rdd/pkg/controllers/app/app/controllers/app_controller.go">
+      <div class="finding-title" id="S1">
+        <span class="finding-num">S1.</span> The <code>Created</code> condition takes <code>ObservedGeneration</code> from the conflict-retry re-read <span class="pill pill-gemini">Gemini 3.1 Pro</span> <span class="pill pill-codex">Codex GPT 6 Astra</span><a href="#S1" class="pilcrow">&#182;</a>
+      </div>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/2687042e2b1f58e7774d87dc763abae847652f67/rdd/pkg/controllers/app/app/controllers/app_controller.go#L448-L463">rdd/pkg/controllers/app/app/controllers/app_controller.go</a></div>
+      <pre data-start="448" data-line="453-458"><code class="language-go">			if statusErr := retry.RetryOnConflict(retry.DefaultRetry, func() error {
+				latest := &amp;v1alpha1.App{}
+				if err := r.Get(ctx, client.ObjectKey{Name: appName}, latest); err != nil {
+					return err
+				}
+				if !apimeta.SetStatusCondition(&amp;latest.Status.Conditions, metav1.Condition{
+					Type:               v1alpha1.AppConditionCreated,
+					Status:             metav1.ConditionFalse,
+					Reason:             v1alpha1.AppCreatedReasonCreateFailed,
+					Message:            base.TruncateConditionMessage(createErr.Error()),
+					ObservedGeneration: latest.Generation,
+				}) {
+					return nil
+				}
+				return r.Status().Update(ctx, latest)
+			}); statusErr != nil {</code></pre>
+    <p>Introduced in: <a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/1484" class="gh-ref" data-title="Check a LimaVM template&#39;s vmType against the host" data-state="open" data-type="pr">#1484</a> (<a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/4d9de8d9b"><code>4d9de8d9b</code></a>).</p>
+    <p>The failed create used the template built from <code>app</code>, read at the start of the reconcile. When the spec changes between that read and the status re-read, the condition reports the old failure under the new generation. Then <code>rdd set</code>&#39;s progress reporter (<a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/2687042e2b1f58e7774d87dc763abae847652f67/rdd/cmd/rdd/set.go#L521"><code>set.go:521</code></a>) prints it as the new spec&#39;s result, until the next reconcile replaces it. The repo&#39;s rule is to stamp <code>ObservedGeneration</code> from the same read as the condition&#39;s content.</p>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/2687042e2b1f58e7774d87dc763abae847652f67/rdd/cmd/rdd/set.go#L516-L526">rdd/cmd/rdd/set.go</a></div>
+      <pre data-start="516" data-line="521"><code class="language-go">		cond, ok := c.(map[string]any)
+		if !ok {
+			continue
+		}
+		observedGen, _, _ := unstructured.NestedInt64(cond, &quot;observedGeneration&quot;)
+		if observedGen &lt; r.minGen {
+			continue // Stale snapshot from an earlier spec version.
+		}
+		condType, _ := cond[&quot;type&quot;].(string)
+		status, _ := cond[&quot;status&quot;].(string)
+		reason, _ := cond[&quot;reason&quot;].(string)</code></pre>
+    <p>Fix: <code>ObservedGeneration: app.Generation</code>.</p>
+    </div>
+    <div class="card card-suggestion" data-file="rdd/bats/tests/32-app-controllers/app.bats">
+      <div class="finding-title" id="S2">
+        <span class="finding-num">S2.</span> <code>assert_app_vm_status</code> can pass with the wrong VM type <span class="pill pill-codex">Codex GPT 6 Astra</span><a href="#S2" class="pilcrow">&#182;</a>
+      </div>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/2687042e2b1f58e7774d87dc763abae847652f67/rdd/bats/tests/32-app-controllers/app.bats#L38-L51">rdd/bats/tests/32-app-controllers/app.bats</a></div>
+      <pre data-start="38" data-line="43-46"><code class="language-bash">EOF
+}
+
+# assert_app_vm_status checks that the App&#39;s status names the VM type and a
+# mount type, and that they match RDD_VM_TYPE and RDD_MOUNT_TYPE when set.
+assert_app_vm_status() {
+    run -0 rdd ctl get app &quot;${APP_NAME}&quot; -o jsonpath=&#39;{.status.virtualMachine.vmType}&#39;
+    assert_output &quot;${RDD_VM_TYPE:-$(builtin_vm_type)}&quot;
+    run -0 rdd ctl get app &quot;${APP_NAME}&quot; -o jsonpath=&#39;{.status.virtualMachine.mountType}&#39;
+    if [[ -n ${RDD_MOUNT_TYPE:-} ]]; then
+        assert_output &quot;${RDD_MOUNT_TYPE}&quot;
+    else
+        assert_output
+    fi</code></pre>
+    <p>Introduced in: <a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/1450" class="gh-ref" data-title="Report the App VM&#39;s VM type and mount type in status" data-state="open" data-type="pr">#1450</a> (<a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/ac4d8143b"><code>ac4d8143b</code></a>).</p>
+    <p>The test polls this helper with <code>try</code>, which calls it through bats&#39; <code>run</code>, and <code>run</code> turns errexit off (<code>set +eET</code> in bats-core&#39;s <code>test_functions.bash</code>). So a failed <code>assert_output</code> at line 45 doesn&#39;t stop the helper, and the helper returns the mount-type assertion&#39;s status.</p>
+    <p>Fix: append <code>|| return 1</code> to each step but the last, as other helpers in the suite do.</p>
+    </div>
+    <div class="card card-suggestion" data-file="rdd/docs/design/environment.md">
+      <div class="finding-title" id="S3">
+        <span class="finding-num">S3.</span> <code>environment.md</code> says to set the variables before running <code>rdd</code> commands, but the daemon takes <code>RDD_VM_TYPE</code> and <code>RDD_MOUNT_TYPE</code> from the environment it started with <span class="pill pill-codex">Codex GPT 6 Astra</span><a href="#S3" class="pilcrow">&#182;</a>
+      </div>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/2687042e2b1f58e7774d87dc763abae847652f67/rdd/docs/design/environment.md#L2-L12">rdd/docs/design/environment.md</a></div>
+      <pre data-start="2" data-line="7"><code class="language-markdown">
+RDD uses environment variables prefixed with `RDD_` for configuration and path discovery.
+
+## Configuration Variables
+
+These variables control RDD behavior. Set them before running `rdd` commands.
+
+| Variable | Description | Default |
+| --- | --- | --- |
+| `RDD_INSTANCE` | Instance identifier. Determines which control plane and directories to use. The `rdd --instance` flag and an `rdd-&lt;instance&gt;` command name override it; see [Side-by-Side Operation](README.md#side-by-side-operation). | `2` |
+| `RDD_DEVELOPER_MODE` | Enables developer mode: exposes hidden CLI flags, detects source tree for local builds. | unset |</code></pre>
+    <p>Introduced in: <a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/1448" class="gh-ref" data-title="Take the App VM&#39;s types from RDD_VM_TYPE and RDD_MOUNT_TYPE" data-state="open" data-type="pr">#1448</a> (<a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/84578d09d"><code>84578d09d</code></a>).</p>
+    <p>The App defaulter reads both variables in the daemon (<a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/2687042e2b1f58e7774d87dc763abae847652f67/rdd/pkg/controllers/app/app/controllers/app_defaulter.go#L121"><code>app_defaulter.go:121</code></a>), so it sees the daemon&#39;s environment from when the daemon started. Exporting them before <code>rdd set</code> doesn&#39;t change anything while the daemon is already running. It works only when that <code>rdd set</code> starts the daemon. <code>RDD_VM_CPUS</code> already had the same gap.</p>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/2687042e2b1f58e7774d87dc763abae847652f67/rdd/pkg/controllers/app/app/controllers/app_defaulter.go#L116-L126">rdd/pkg/controllers/app/app/controllers/app_defaulter.go</a></div>
+      <pre data-start="116" data-line="121"><code class="language-go">}
+
+// envChoice returns the value of the environment variable called name, or
+// an error when the variable is set to a value outside valid.
+func envChoice(name string, valid ...string) (string, error) {
+	val := os.Getenv(name)
+	if val != &quot;&quot; &amp;&amp; !slices.Contains(valid, val) {
+		return &quot;&quot;, fmt.Errorf(&quot;invalid %s value %q: want one of %s&quot;, name, val, strings.Join(valid, &quot;, &quot;))
+	}
+	return val, nil
+}</code></pre>
+    <p>Fix: say in both rows that the variable takes effect only when it is set for the command that starts the daemon, such as <code>rdd svc start</code>.</p>
+    </div>
+    <div class="card card-suggestion" data-file="rdd/pkg/controllers/lima/limavm/validation_test.go">
+      <div class="finding-title" id="S4">
+        <span class="finding-num">S4.</span> The Windows-guest test can&#39;t tell Lima&#39;s default from a wrong VM type <span class="pill pill-claude">Claude Opus 5.5</span><a href="#S4" class="pilcrow">&#182;</a>
+      </div>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/2687042e2b1f58e7774d87dc763abae847652f67/rdd/pkg/controllers/lima/limavm/validation_test.go#L44-L57">rdd/pkg/controllers/lima/limavm/validation_test.go</a></div>
+      <pre data-start="44" data-line="49-52"><code class="language-go">			errorContains: &quot;failed to validate template&quot;,
+		},
+		{
+			// Lima&#39;s default VM type for riscv64 is qemu on every host, and
+			// Lima runs a Windows guest on qemu only for x86_64 and aarch64.
+			name:          &quot;Windows guest without vmType is validated with Lima&#39;s default&quot;,
+			data:          map[string]string{v1alpha1.TemplateConfigMapKey: &quot;os: Windows\narch: riscv64\nimages: [{location: \&quot;https://example.com/image.qcow2\&quot;}]&quot;},
+			expectError:   true,
+			errorContains: &quot;Windows guest is only supported on&quot;,
+		},
+		{
+			name:        &quot;valid minimal template&quot;,
+			data:        map[string]string{v1alpha1.TemplateConfigMapKey: `images: [{location: &quot;https://example.com/image.qcow2&quot;}]`},
+			expectError: false,</code></pre>
+    <p>Introduced in: <a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/1484" class="gh-ref" data-title="Check a LimaVM template&#39;s vmType against the host" data-state="open" data-type="pr">#1484</a> (<a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/f709dbee4"><code>f709dbee4</code></a>).</p>
+    <p>Lima uses that phrase in its arch error (&quot;...on [<code>x86_64</code>, <code>aarch64</code>]; got <code>riscv64</code>&quot;) and in its VM-type error (&quot;...on <code>qemu</code>; got <code>vz</code>&quot;). A probe that added <code>vmType: vz</code> to this template got only the VM-type error. So if Lima&#39;s default resolved to anything but qemu, the test would still pass, on the wrong error. The test does still catch the nil dereference fixed in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/f709dbee4"><code>f709dbee4</code></a>.</p>
+    <p>Fix: <code>errorContains: &quot;Windows guest is only supported on [&quot;</code>.</p>
+    </div>
+    <div class="card card-suggestion" data-file="rdd/pkg/hostinfo/hostinfo.go">
+      <div class="finding-title" id="S5">
+        <span class="finding-num">S5.</span> The <code>hostinfo</code> package doc names only the App webhook as a user of <code>DetectVMTypes</code> <span class="pill pill-claude">Claude Opus 5.5</span> <span class="pill pill-gemini">Gemini 3.5 Flash</span><a href="#S5" class="pilcrow">&#182;</a>
+      </div>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/2687042e2b1f58e7774d87dc763abae847652f67/rdd/pkg/hostinfo/hostinfo.go#L3-L15">rdd/pkg/hostinfo/hostinfo.go</a></div>
+      <pre data-start="3" data-line="8-10"><code class="language-go">// SPDX-FileCopyrightText: The Rancher Desktop Authors
+
+// Package hostinfo detects the host hardware limits (CPU count and total
+// memory) that back both the HostInfo CRD Status advertised to the GUI and the
+// ceilings enforced by the App admission webhooks. Keeping a single Detect()
+// ensures those two contracts can never drift apart. DetectVMTypes tells the
+// App admission webhook which VM types this host offers, and whether it can
+// run each one.
+package hostinfo
+
+import (
+	goruntime &quot;runtime&quot;
+</code></pre>
+    <p>Introduced in: <a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/1459" class="gh-ref" data-title="Reject a VM type that the host cannot run" data-state="open" data-type="pr">#1459</a> (<a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/efb0a3128"><code>efb0a3128</code></a>). <a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/1484" class="gh-ref" data-title="Check a LimaVM template&#39;s vmType against the host" data-state="open" data-type="pr">#1484</a> (<a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/2687042e2"><code>2687042e2</code></a>) makes the LimaVM template webhook a second user.</p>
+    <p>Fix: name both webhooks, and the <code>Check*</code> helpers that both call.</p>
+    </div>
+    <div class="card card-suggestion" data-file="rdd/pkg/controllers/app/app/controllers/app_webhook.go">
+      <div class="finding-title" id="S6">
+        <span class="finding-num">S6.</span> <code>validateVMType</code>&#39;s doc doesn&#39;t say that an empty type goes unchecked <span class="pill pill-gemini">Gemini 3.5 Flash</span><a href="#S6" class="pilcrow">&#182;</a>
+      </div>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/2687042e2b1f58e7774d87dc763abae847652f67/rdd/pkg/controllers/app/app/controllers/app_webhook.go#L135-L149">rdd/pkg/controllers/app/app/controllers/app_webhook.go</a></div>
+      <pre data-start="135" data-line="140-144"><code class="language-go">	}
+
+	return nil
+}
+
+// validateVMType rejects a type that the host does not offer or cannot run
+// right now. An empty type selects hostinfo.DefaultVMType.
+func (v *AppValidator) validateVMType(vmType string) error {
+	if vmType == &quot;&quot; {
+		return nil
+	}
+	if err := hostinfo.CheckVMType(v.detectVMTypes(), vmType); err != nil {
+		return fmt.Errorf(&quot;spec.virtualMachine.vmType %w&quot;, err)
+	}
+	return nil</code></pre>
+    <p>Introduced in: <a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/1459" class="gh-ref" data-title="Reject a VM type that the host cannot run" data-state="open" data-type="pr">#1459</a> (<a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/efb0a3128"><code>efb0a3128</code></a>).</p>
+    <p><code>validateVMType</code> returns nil for an empty type without checking it. That is on purpose, because the LimaVM template check denies an unavailable default later, and <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/4d9de8d9b"><code>4d9de8d9b</code></a> reports that denial on the App. But the comment says only that an empty type selects the default, so a reader may assume that the default is checked here.</p>
+    <p>Fix: &quot;An empty type passes here; the LimaVM template check covers the default.&quot;</p>
+    </div>
+    <hr>
+    <h2 id="design-observations" class="section-design">Design Observations <a href="#design-observations" class="pilcrow">&#182;</a></h2>
+
+    <div class="card card-design">
+    <h3 id="concerns">Concerns <a href="#concerns" class="pilcrow">&#182;</a></h3>
+    <ul>
+      <li><strong>The App webhook and the template webhook each decide which checks an update reruns</strong> (in-scope) <span class="pill pill-claude">Claude Opus 5.5</span>. <a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/2687042e2b1f58e7774d87dc763abae847652f67/rdd/pkg/controllers/app/app/controllers/app_webhook.go#L71-L87"><code>app_webhook.go:71-87</code></a> and <code>checkTemplateHostTypes</code> keep separate per-field rules, and I1 is where they disagree. The App controller patches the template whenever an App spec change alters it, so a template rule stricter than the App&#39;s rule stalls the App reconciler. A <code>hostinfo</code> helper that takes the old and new types and returns which checks to run would keep the two in step.</li>
+      <li><strong>A denied create leaves the App&#39;s input ConfigMap stale</strong> (future) <span class="pill pill-claude">Claude Opus 5.5</span> <span class="pill pill-gemini">Gemini 3.5 Flash</span>. <a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/2687042e2b1f58e7774d87dc763abae847652f67/rdd/pkg/controllers/app/app/controllers/app_controller.go#L412-L425"><code>app_controller.go:412-425</code></a> creates the input ConfigMap once and doesn&#39;t update it while the LimaVM is missing. That code predates the stack, but <a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/1484" class="gh-ref" data-title="Check a LimaVM template&#39;s vmType against the host" data-state="open" data-type="pr">#1484</a> makes a lasting denial reachable (Linux without QEMU). Spec changes made during the denial then reach the VM only through the template patch after the create, which costs a restart. I didn&#39;t find a path where the stale template keeps the denial in place. Linux offers only qemu, and the App webhook rejects an unavailable explicit type at create. Patching the input ConfigMap when it differs from <code>applySpecToTemplate</code>&#39;s output would remove the restart.</li>
+      <li><strong>Lima&#39;s YAML loader races on a global logger in production</strong> (future) <span class="pill pill-codex">Codex GPT 6 Astra</span> <span class="pill pill-gemini">Gemini 3.5 Flash</span>. I reproduced it at <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/dc25d089e"><code>dc25d089e</code></a> with two concurrent <code>validateTemplateData</code> calls. The fix belongs in Lima&#39;s <code>yqutil</code>, because <code>store.Inspect</code> loads YAML too.</li>
+      <li><em></em><code>ResolveVMType</code> runs twice for a template without <code>vmType</code><em></em> (in-scope) <span class="pill pill-gemini">Gemini 3.5 Flash</span>. <code>loadTemplateData</code> resolves a copy for <code>limayaml.Validate</code>, and <code>checkTemplateHostTypes</code> resolves <code>y</code> again. Returning the resolved type, and whether the template set it, would drop the second call. The second call is harmless today.</li>
+    </ul>
+    <h3 id="strengths">Strengths <a href="#strengths" class="pilcrow">&#182;</a></h3>
+    <ul>
+      <li>A named <code>vmType</code> is checked against hostinfo&#39;s list without <code>registry.Get</code>, so admission never reaches Lima&#39;s unlocked driver map (<code>validation.go:137-142</code>) (in-scope) <span class="pill pill-claude">Claude Opus 5.5</span> <span class="pill pill-gemini">Gemini 3.1 Pro</span>.</li>
+      <li>The early returns on a deletion timestamp in both App webhooks, and the unchanged-field skip in the template webhook, keep a host-state check from blocking finalizer removal (in-scope) <span class="pill pill-claude">Claude Opus 5.5</span> <span class="pill pill-codex">Codex GPT 6 Astra</span> <span class="pill pill-gemini">Gemini 3.5 Flash</span>.</li>
+      <li><code>virtualMachineStatus</code> derives both the template&#39;s types and the status&#39;s from the spec, so the two can&#39;t drift (in-scope) <span class="pill pill-codex">Codex GPT 6 Astra</span>.</li>
+    </ul>
+    </div>
+    <hr>
+    <h2 id="testing-assessment">Testing Assessment <a href="#testing-assessment" class="pilcrow">&#182;</a></h2>
+
+    <div class="card card-neutral">
+    <p>I ran, in the lead worktree on macOS arm64: <code>go test ./pkg/hostinfo/... ./pkg/controllers/app/... ./pkg/controllers/lima/... ./pkg/apis/...</code> (all pass); the two host-check tests under <code>-race</code> at the head (fail, I2), and the <code>limavm</code> package under <code>-race</code> at the merge-base (passes); every probe and patch above. CI passed every check on all five heads, but its BATS jobs boot only each platform&#39;s default VM type and mount type, and its unit tests run without <code>-race</code>.</p>
+    <ul>
+      <li>The testing rubric requires I1&#39;s test, because without it the regression is an <code>rdd set</code> that hangs without a message. The patch adds it to <code>TestConfigMapValidator_ValidateUpdate_HostCheck</code>, and it fails without the fix.</li>
+      <li>S2 leaves the BATS check of <code>status.virtualMachine.vmType</code> unable to fail on its own. <code>Test_Reconcile_reportsVirtualMachineStatus</code> still pins the value.</li>
+      <li>Existing coverage holds elsewhere: <code>TestAppValidator_UnavailableVMType</code> and the mount-type tests for the App webhook, the create, update and QEMU-arch tests for the template webhook, <code>Test_Reconcile_reportsLimaVMCreateFailure</code> for <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/4d9de8d9b"><code>4d9de8d9b</code></a>, and <code>TestMountTypesDefaultMatchesLima</code> for the mount defaults.</li>
+    </ul>
+    </div>
+    <hr>
+    <h2 id="documentation-assessment">Documentation Assessment <a href="#documentation-assessment" class="pilcrow">&#182;</a></h2>
+
+    <div class="card card-neutral">
+    <p>I3 and I4 are prose that the code contradicts. I1&#39;s patch updates <code>api_lima.md</code>&#39;s update rule, and <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/2687042e2"><code>2687042e2</code></a>&#39;s message needs the same change. S3, S5 and S6 are gaps in otherwise accurate docs. <code>api_app.md</code>&#39;s <code>status.virtualMachine</code> and <code>Created</code> rows match the controller.</p>
+    </div>
+    <hr>
+    <h2 id="commit-structure">Commit Structure <a href="#commit-structure" class="pilcrow">&#182;</a></h2>
+
+    <div class="card card-neutral">
+    <p>The commits keep hand edits and regenerated output apart, and each PR&#39;s own commits build on the PR below it. <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/2687042e2"><code>2687042e2</code></a>&#39;s message overstates the BATS timeout change (I3) and describes the update rule that I1 changes.</p>
+    </div>
+    <hr>
+    <h2 id="acknowledged-limitations">Acknowledged Limitations <a href="#acknowledged-limitations" class="pilcrow">&#182;</a></h2>
+
+    <div class="card card-neutral">
+    <ul>
+      <li>Do not re-suggest an enum on <code>status.virtualMachine.vmType</code> or <code>mountType</code>. An enum lets the API server reject the status update that also writes <code>Settled</code>, and the app&#39;s TypeScript code doesn&#39;t read these fields yet.</li>
+      <li>The mirrored LimaVM conditions at <a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/2687042e2b1f58e7774d87dc763abae847652f67/rdd/pkg/controllers/app/app/controllers/app_controller.go#L577"><code>app_controller.go:577</code></a> also stamp <code>latest.Generation</code>. That loop predates the stack, so it stays out of S1.</li>
+      <li>The prompt&#39;s ruling 7 said <code>checkQEMU</code> builds only for darwin and linux. That held at <a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/1459" class="gh-ref" data-title="Reject a VM type that the host cannot run" data-state="open" data-type="pr">#1459</a>&#39;s head; <a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/1484" class="gh-ref" data-title="Check a LimaVM template&#39;s vmType against the host" data-state="open" data-type="pr">#1484</a> drops the tag from <code>vmtypes_qemu.go</code>, because <code>CheckGuestArch</code> calls <code>checkQEMU</code> on every OS. On Windows, <code>CheckVMType</code> rejects qemu before <code>CheckGuestArch</code> runs, so shellwords never parses a Windows path there.</li>
+    </ul>
+    </div>
+    <hr>
+    <h2 id="agent-performance-retro">Agent Performance Retro <a href="#agent-performance-retro" class="pilcrow">&#182;</a></h2>
+
+    <div class="card card-neutral">
+    <h3 id="claude-opus-5-5"><span class="pill pill-claude">Claude Opus 5.5</span> <a href="#claude-opus-5-5" class="pilcrow">&#182;</a></h3>
+    <p>Claude found the round&#39;s most consequential defect, I1, alone, and backed it with probes against both webhooks and an overlay that tested its fix. Its two prose findings, I3 and I4, came from checking a commit message and a comment against the code, which no other agent did. It missed one of the four unbounded deletes in I3 (<a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/2687042e2b1f58e7774d87dc763abae847652f67/rdd/bats/tests/33-lima-controllers/limavm-instance.bats#L194"><code>limavm-instance.bats:194</code></a>). It also didn&#39;t run the package under <code>-race</code>, although the repo context asks for that, so it missed I2 and marked <code>validation_vmtype_test.go</code> clean. Its stale-input-ConfigMap observation matched Flash&#39;s but rated the impact correctly.</p>
+    <h3 id="codex-gpt-6-astra"><span class="pill pill-codex">Codex GPT 6 Astra</span> <a href="#codex-gpt-6-astra" class="pilcrow">&#182;</a></h3>
+    <p>Codex found I2 with a probe that also reproduced the production race at the merge-base, so its framing (test-suite regression, older production race) was exact. It rated the <code>ObservedGeneration</code> stamp a Suggestion, which matches what the code does, and backed the rating with an interceptor probe. Its BATS finding (S2) required knowing that bats&#39; <code>run</code> turns errexit off. It missed I1 and both prose contradictions, marking <code>validation.go</code>, <code>limavm-running.bats</code> and <code>vmtypes_test.go</code> clean.</p>
+    <h3 id="gemini-3-1-pro"><span class="pill pill-gemini">Gemini 3.1 Pro</span> <a href="#gemini-3-1-pro" class="pilcrow">&#182;</a></h3>
+    <p>Gemini 3.1 Pro raised the <code>ObservedGeneration</code> stamp as an Important finding, but its stated consequence (the stamp suppresses the next reconcile) doesn&#39;t hold, since only <code>rdd set</code>&#39;s progress reporter reads that condition&#39;s generation. Its status-enum suggestion would trade away the property that a status write can&#39;t be rejected, and it attributed that suggestion to <a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/1447" class="gh-ref" data-title="Add VM type and mount type settings to the App spec" data-state="open" data-type="pr">#1447</a> though the status type arrived in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/1450" class="gh-ref" data-title="Report the App VM&#39;s VM type and mount type in status" data-state="open" data-type="pr">#1450</a>. It read six files and missed all four Important findings.</p>
+    <h3 id="gemini-3-5-flash"><span class="pill pill-gemini">Gemini 3.5 Flash</span> <a href="#gemini-3-5-flash" class="pilcrow">&#182;</a></h3>
+    <p>Flash found the race (I2) independently, but called the production race a regression, and its mutex fix would leave Lima&#39;s own <code>limayaml.Load</code> callers unguarded. It rated the stale input ConfigMap Critical on a &quot;permanent&quot; stall that no path I could find reaches, so the point moved to Design Observations. It ran <code>make lint-rdd</code> and <code>go mod tidy -diff</code>, both clean; its <code>make lint-bats</code> failed on the local shellcheck version, and it didn&#39;t mention that. The two Gemini models didn&#39;t raise any point in common this round, so neither corroborates the other.</p>
+    <h3 id="summary">Summary <a href="#summary" class="pilcrow">&#182;</a></h3>
+    <table class="retro-table">
+      <thead><tr><th></th><th><span class="pill pill-claude">Claude Opus 5.5</span></th><th><span class="pill pill-codex">Codex GPT 6 Astra</span></th><th><span class="pill pill-gemini">Gemini 3.1 Pro</span></th><th><span class="pill pill-gemini">Gemini 3.5 Flash</span></th></tr></thead>
+      <tbody>
+        <tr><td>Duration</td><td>9m 13s</td><td>8m 46s</td><td>6m 06s</td><td>16m 50s</td></tr>
+        <tr><td>Findings</td><td>3I 2S</td><td>1I 3S</td><td>1S</td><td>1I 2S</td></tr>
+        <tr><td>Tool calls</td><td>58 (Bash 54, Read 4)</td><td>24 (shell 22, stdin 2)</td><td>12 (run<em>shell</em>command 10, read_file 2)</td><td>126 (run<em>shell</em>command 63, read<em>file 40, grep</em>search 21)</td></tr>
+        <tr><td>Design observations</td><td>4</td><td>3</td><td>1</td><td>4</td></tr>
+        <tr><td>False positives</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+        <tr><td>Unique insights</td><td>4</td><td>2</td><td>0</td><td>1</td></tr>
+        <tr><td>Files reviewed</td><td>58</td><td>58</td><td>58</td><td>58</td></tr>
+        <tr><td>Coverage misses</td><td>1</td><td>3</td><td>4</td><td>2</td></tr>
+        <tr><td><strong>Totals</strong></td><td><strong>3I 2S</strong></td><td><strong>1I 3S</strong></td><td><strong>1S</strong></td><td><strong>1I 2S</strong></td></tr>
+        <tr><td>Downgraded</td><td>0</td><td>0</td><td>1</td><td>1</td></tr>
+        <tr><td>Dropped</td><td>0</td><td>0</td><td>1</td><td>0</td></tr>
+      </tbody>
+    </table>
+    <p>Reconciliation: Gemini 3.1 Pro pass 1, <code>ObservedGeneration</code> stamp: important → suggestion S1. Gemini 3.5 Flash pass 1, stale input ConfigMap: critical → design observation. Gemini 3.1 Pro pass 1, status enum: dropped (Acknowledged Limitations).</p>
+    <p>Claude Opus 5.5 provided the most value. Of the Important findings, only I1 reaches a user, and only Claude found it. Codex was the most accurate on severity and mechanism.</p>
+    </div>
+    <hr>
+    <h2 id="review-process-notes">Review Process Notes <a href="#review-process-notes" class="pilcrow">&#182;</a></h2>
+
+    <div class="card card-neutral">
+    <h3 id="skill-improvements">Skill improvements <a href="#skill-improvements" class="pilcrow">&#182;</a></h3>
+    <ul>
+      <li>Before injecting a ruling recorded against an earlier head as a do-not-re-suggest note, check each factual claim in it against the reviewed tree. A later commit can falsify the claim (a build tag dropped, a helper moved), and the prompt then states it to every agent as fact.</li>
+    </ul>
+    <h3 id="repo-context-updates">Repo context updates <a href="#repo-context-updates" class="pilcrow">&#182;</a></h3>
+    <ul>
+      <li>[repo] The App controller patches the LimaVM template ConfigMap whenever an App spec change alters the template, so the template webhook checks each such change. When a template-webhook rule is stricter than the App webhook&#39;s rule for the same field, the App reconciler returns the patch error before it mirrors conditions or computes <code>Settled</code>, and <code>rdd set</code> hangs without a message. For any check added to either webhook, compare the two webhooks&#39; per-field rules for create and update.</li>
+      <li>[repo] Lima&#39;s <code>limayaml.Load</code> replaces a process-global logging backend without a lock (<code>yqutil.ValidateContent</code> calls go-logging&#39;s <code>SetBackend</code>), so concurrent loads race, in the template webhook and in <code>store.Inspect</code>. Flag <code>t.Parallel</code> in a test that loads Lima YAML, and reject a mutex in one rdd caller as a fix, since Lima&#39;s own callers bypass it.</li>
+      <li>[repo] The BATS <code>try</code> helper calls its command through bats&#39; <code>run</code>, which turns errexit off. So a multi-step helper polled with <code>try</code> returns only its last command&#39;s status; every step but the last needs <code>|| return 1</code>.</li>
+    </ul>
+    </div>
+  </main>
+  <script>window.Prism = window.Prism || {}; Prism.manual = true;</script>
+  <script>
+/**
+ * Minified by jsDelivr using Terser v5.39.0.
+ * Original file: /npm/prismjs@1.29.0/prism.js
+ *
+ * Do NOT use SRI with dynamically generated files! More information: https://www.jsdelivr.com/using-sri-with-dynamic-files
+ */
+var _self="undefined"!=typeof window?window:"undefined"!=typeof WorkerGlobalScope&&self instanceof WorkerGlobalScope?self:{},Prism=function(e){var t=/(?:^|\s)lang(?:uage)?-([\w-]+)(?=\s|$)/i,n=0,a={},r={manual:e.Prism&&e.Prism.manual,disableWorkerMessageHandler:e.Prism&&e.Prism.disableWorkerMessageHandler,util:{encode:function e(t){return t instanceof s?new s(t.type,e(t.content),t.alias):Array.isArray(t)?t.map(e):t.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/\u00a0/g," ")},type:function(e){return Object.prototype.toString.call(e).slice(8,-1)},objId:function(e){return e.__id||Object.defineProperty(e,"__id",{value:++n}),e.__id},clone:function e(t,n){var a,s;switch(n=n||{},r.util.type(t)){case"Object":if(s=r.util.objId(t),n[s])return n[s];for(var i in a={},n[s]=a,t)t.hasOwnProperty(i)&&(a[i]=e(t[i],n));return a;case"Array":return s=r.util.objId(t),n[s]?n[s]:(a=[],n[s]=a,t.forEach((function(t,r){a[r]=e(t,n)})),a);default:return t}},getLanguage:function(e){for(;e;){var n=t.exec(e.className);if(n)return n[1].toLowerCase();e=e.parentElement}return"none"},setLanguage:function(e,n){e.className=e.className.replace(RegExp(t,"gi"),""),e.classList.add("language-"+n)},currentScript:function(){if("undefined"==typeof document)return null;if("currentScript"in document)return document.currentScript;try{throw new Error}catch(a){var e=(/at [^(\r\n]*\((.*):[^:]+:[^:]+\)$/i.exec(a.stack)||[])[1];if(e){var t=document.getElementsByTagName("script");for(var n in t)if(t[n].src==e)return t[n]}return null}},isActive:function(e,t,n){for(var a="no-"+t;e;){var r=e.classList;if(r.contains(t))return!0;if(r.contains(a))return!1;e=e.parentElement}return!!n}},languages:{plain:a,plaintext:a,text:a,txt:a,extend:function(e,t){var n=r.util.clone(r.languages[e]);for(var a in t)n[a]=t[a];return n},insertBefore:function(e,t,n,a){var s=(a=a||r.languages)[e],i={};for(var o in s)if(s.hasOwnProperty(o)){if(o==t)for(var l in n)n.hasOwnProperty(l)&&(i[l]=n[l]);n.hasOwnProperty(o)||(i[o]=s[o])}var u=a[e];return a[e]=i,r.languages.DFS(r.languages,(function(t,n){n===u&&t!=e&&(this[t]=i)})),i},DFS:function e(t,n,a,s){s=s||{};var i=r.util.objId;for(var o in t)if(t.hasOwnProperty(o)){n.call(t,o,t[o],a||o);var l=t[o],u=r.util.type(l);"Object"!==u||s[i(l)]?"Array"!==u||s[i(l)]||(s[i(l)]=!0,e(l,n,o,s)):(s[i(l)]=!0,e(l,n,null,s))}}},plugins:{},highlightAll:function(e,t){r.highlightAllUnder(document,e,t)},highlightAllUnder:function(e,t,n){var a={callback:n,container:e,selector:'code[class*="language-"], [class*="language-"] code, code[class*="lang-"], [class*="lang-"] code'};r.hooks.run("before-highlightall",a),a.elements=Array.prototype.slice.apply(a.container.querySelectorAll(a.selector)),r.hooks.run("before-all-elements-highlight",a);for(var s,i=0;s=a.elements[i++];)r.highlightElement(s,!0===t,a.callback)},highlightElement:function(t,n,a){var s=r.util.getLanguage(t),i=r.languages[s];r.util.setLanguage(t,s);var o=t.parentElement;o&&"pre"===o.nodeName.toLowerCase()&&r.util.setLanguage(o,s);var l={element:t,language:s,grammar:i,code:t.textContent};function u(e){l.highlightedCode=e,r.hooks.run("before-insert",l),l.element.innerHTML=l.highlightedCode,r.hooks.run("after-highlight",l),r.hooks.run("complete",l),a&&a.call(l.element)}if(r.hooks.run("before-sanity-check",l),(o=l.element.parentElement)&&"pre"===o.nodeName.toLowerCase()&&!o.hasAttribute("tabindex")&&o.setAttribute("tabindex","0"),!l.code)return r.hooks.run("complete",l),void(a&&a.call(l.element));if(r.hooks.run("before-highlight",l),l.grammar)if(n&&e.Worker){var g=new Worker(r.filename);g.onmessage=function(e){u(e.data)},g.postMessage(JSON.stringify({language:l.language,code:l.code,immediateClose:!0}))}else u(r.highlight(l.code,l.grammar,l.language));else u(r.util.encode(l.code))},highlight:function(e,t,n){var a={code:e,grammar:t,language:n};if(r.hooks.run("before-tokenize",a),!a.grammar)throw new Error('The language "'+a.language+'" has no grammar.');return a.tokens=r.tokenize(a.code,a.grammar),r.hooks.run("after-tokenize",a),s.stringify(r.util.encode(a.tokens),a.language)},tokenize:function(e,t){var n=t.rest;if(n){for(var a in n)t[a]=n[a];delete t.rest}var r=new l;return u(r,r.head,e),o(e,r,t,r.head,0),function(e){var t=[],n=e.head.next;for(;n!==e.tail;)t.push(n.value),n=n.next;return t}(r)},hooks:{all:{},add:function(e,t){var n=r.hooks.all;n[e]=n[e]||[],n[e].push(t)},run:function(e,t){var n=r.hooks.all[e];if(n&&n.length)for(var a,s=0;a=n[s++];)a(t)}},Token:s};function s(e,t,n,a){this.type=e,this.content=t,this.alias=n,this.length=0|(a||"").length}function i(e,t,n,a){e.lastIndex=t;var r=e.exec(n);if(r&&a&&r[1]){var s=r[1].length;r.index+=s,r[0]=r[0].slice(s)}return r}function o(e,t,n,a,l,c){for(var d in n)if(n.hasOwnProperty(d)&&n[d]){var p=n[d];p=Array.isArray(p)?p:[p];for(var m=0;m<p.length;++m){if(c&&c.cause==d+","+m)return;var h=p[m],f=h.inside,v=!!h.lookbehind,b=!!h.greedy,y=h.alias;if(b&&!h.pattern.global){var F=h.pattern.toString().match(/[imsuy]*$/)[0];h.pattern=RegExp(h.pattern.source,F+"g")}for(var x=h.pattern||h,k=a.next,w=l;k!==t.tail&&!(c&&w>=c.reach);w+=k.value.length,k=k.next){var A=k.value;if(t.length>e.length)return;if(!(A instanceof s)){var P,$=1;if(b){if(!(P=i(x,w,e,v))||P.index>=e.length)break;var S=P.index,E=P.index+P[0].length,_=w;for(_+=k.value.length;S>=_;)_+=(k=k.next).value.length;if(w=_-=k.value.length,k.value instanceof s)continue;for(var j=k;j!==t.tail&&(_<E||"string"==typeof j.value);j=j.next)$++,_+=j.value.length;$--,A=e.slice(w,_),P.index-=w}else if(!(P=i(x,0,A,v)))continue;S=P.index;var C=P[0],L=A.slice(0,S),z=A.slice(S+C.length),O=w+A.length;c&&O>c.reach&&(c.reach=O);var T=k.prev;if(L&&(T=u(t,T,L),w+=L.length),g(t,T,$),k=u(t,T,new s(d,f?r.tokenize(C,f):C,y,C)),z&&u(t,k,z),$>1){var M={cause:d+","+m,reach:O};o(e,t,n,k.prev,w,M),c&&M.reach>c.reach&&(c.reach=M.reach)}}}}}}function l(){var e={value:null,prev:null,next:null},t={value:null,prev:e,next:null};e.next=t,this.head=e,this.tail=t,this.length=0}function u(e,t,n){var a=t.next,r={value:n,prev:t,next:a};return t.next=r,a.prev=r,e.length++,r}function g(e,t,n){for(var a=t.next,r=0;r<n&&a!==e.tail;r++)a=a.next;t.next=a,a.prev=t,e.length-=r}if(e.Prism=r,s.stringify=function e(t,n){if("string"==typeof t)return t;if(Array.isArray(t)){var a="";return t.forEach((function(t){a+=e(t,n)})),a}var s={type:t.type,content:e(t.content,n),tag:"span",classes:["token",t.type],attributes:{},language:n},i=t.alias;i&&(Array.isArray(i)?Array.prototype.push.apply(s.classes,i):s.classes.push(i)),r.hooks.run("wrap",s);var o="";for(var l in s.attributes)o+=" "+l+'="'+(s.attributes[l]||"").replace(/"/g,"&quot;")+'"';return"<"+s.tag+' class="'+s.classes.join(" ")+'"'+o+">"+s.content+"</"+s.tag+">"},!e.document)return e.addEventListener?(r.disableWorkerMessageHandler||e.addEventListener("message",(function(t){var n=JSON.parse(t.data),a=n.language,s=n.code,i=n.immediateClose;e.postMessage(r.highlight(s,r.languages[a],a)),i&&e.close()}),!1),r):r;var c=r.util.currentScript();function d(){r.manual||r.highlightAll()}if(c&&(r.filename=c.src,c.hasAttribute("data-manual")&&(r.manual=!0)),!r.manual){var p=document.readyState;"loading"===p||"interactive"===p&&c&&c.defer?document.addEventListener("DOMContentLoaded",d):window.requestAnimationFrame?window.requestAnimationFrame(d):window.setTimeout(d,16)}return r}(_self);
+/**
+ * Prism: Lightweight, robust, elegant syntax highlighting
+ *
+ * @license MIT <https://opensource.org/licenses/MIT>
+ * @author Lea Verou <https://lea.verou.me>
+ * @namespace
+ * @public
+ */"undefined"!=typeof module&&module.exports&&(module.exports=Prism),"undefined"!=typeof global&&(global.Prism=Prism),Prism.languages.markup={comment:{pattern:/<!--(?:(?!<!--)[\s\S])*?-->/,greedy:!0},prolog:{pattern:/<\?[\s\S]+?\?>/,greedy:!0},doctype:{pattern:/<!DOCTYPE(?:[^>"'[\]]|"[^"]*"|'[^']*')+(?:\[(?:[^<"'\]]|"[^"]*"|'[^']*'|<(?!!--)|<!--(?:[^-]|-(?!->))*-->)*\]\s*)?>/i,greedy:!0,inside:{"internal-subset":{pattern:/(^[^\[]*\[)[\s\S]+(?=\]>$)/,lookbehind:!0,greedy:!0,inside:null},string:{pattern:/"[^"]*"|'[^']*'/,greedy:!0},punctuation:/^<!|>$|[[\]]/,"doctype-tag":/^DOCTYPE/i,name:/[^\s<>'"]+/}},cdata:{pattern:/<!\[CDATA\[[\s\S]*?\]\]>/i,greedy:!0},tag:{pattern:/<\/?(?!\d)[^\s>\/=$<%]+(?:\s(?:\s*[^\s>\/=]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s'">=]+(?=[\s>]))|(?=[\s/>])))+)?\s*\/?>/,greedy:!0,inside:{tag:{pattern:/^<\/?[^\s>\/]+/,inside:{punctuation:/^<\/?/,namespace:/^[^\s>\/:]+:/}},"special-attr":[],"attr-value":{pattern:/=\s*(?:"[^"]*"|'[^']*'|[^\s'">=]+)/,inside:{punctuation:[{pattern:/^=/,alias:"attr-equals"},{pattern:/^(\s*)["']|["']$/,lookbehind:!0}]}},punctuation:/\/?>/,"attr-name":{pattern:/[^\s>\/]+/,inside:{namespace:/^[^\s>\/:]+:/}}}},entity:[{pattern:/&[\da-z]{1,8};/i,alias:"named-entity"},/&#x?[\da-f]{1,8};/i]},Prism.languages.markup.tag.inside["attr-value"].inside.entity=Prism.languages.markup.entity,Prism.languages.markup.doctype.inside["internal-subset"].inside=Prism.languages.markup,Prism.hooks.add("wrap",(function(e){"entity"===e.type&&(e.attributes.title=e.content.replace(/&amp;/,"&"))})),Object.defineProperty(Prism.languages.markup.tag,"addInlined",{value:function(e,t){var n={};n["language-"+t]={pattern:/(^<!\[CDATA\[)[\s\S]+?(?=\]\]>$)/i,lookbehind:!0,inside:Prism.languages[t]},n.cdata=/^<!\[CDATA\[|\]\]>$/i;var a={"included-cdata":{pattern:/<!\[CDATA\[[\s\S]*?\]\]>/i,inside:n}};a["language-"+t]={pattern:/[\s\S]+/,inside:Prism.languages[t]};var r={};r[e]={pattern:RegExp(/(<__[^>]*>)(?:<!\[CDATA\[(?:[^\]]|\](?!\]>))*\]\]>|(?!<!\[CDATA\[)[\s\S])*?(?=<\/__>)/.source.replace(/__/g,(function(){return e})),"i"),lookbehind:!0,greedy:!0,inside:a},Prism.languages.insertBefore("markup","cdata",r)}}),Object.defineProperty(Prism.languages.markup.tag,"addAttribute",{value:function(e,t){Prism.languages.markup.tag.inside["special-attr"].push({pattern:RegExp(/(^|["'\s])/.source+"(?:"+e+")"+/\s*=\s*(?:"[^"]*"|'[^']*'|[^\s'">=]+(?=[\s>]))/.source,"i"),lookbehind:!0,inside:{"attr-name":/^[^\s=]+/,"attr-value":{pattern:/=[\s\S]+/,inside:{value:{pattern:/(^=\s*(["']|(?!["'])))\S[\s\S]*(?=\2$)/,lookbehind:!0,alias:[t,"language-"+t],inside:Prism.languages[t]},punctuation:[{pattern:/^=/,alias:"attr-equals"},/"|'/]}}}})}}),Prism.languages.html=Prism.languages.markup,Prism.languages.mathml=Prism.languages.markup,Prism.languages.svg=Prism.languages.markup,Prism.languages.xml=Prism.languages.extend("markup",{}),Prism.languages.ssml=Prism.languages.xml,Prism.languages.atom=Prism.languages.xml,Prism.languages.rss=Prism.languages.xml,function(e){var t=/(?:"(?:\\(?:\r\n|[\s\S])|[^"\\\r\n])*"|'(?:\\(?:\r\n|[\s\S])|[^'\\\r\n])*')/;e.languages.css={comment:/\/\*[\s\S]*?\*\//,atrule:{pattern:RegExp("@[\\w-](?:"+/[^;{\s"']|\s+(?!\s)/.source+"|"+t.source+")*?"+/(?:;|(?=\s*\{))/.source),inside:{rule:/^@[\w-]+/,"selector-function-argument":{pattern:/(\bselector\s*\(\s*(?![\s)]))(?:[^()\s]|\s+(?![\s)])|\((?:[^()]|\([^()]*\))*\))+(?=\s*\))/,lookbehind:!0,alias:"selector"},keyword:{pattern:/(^|[^\w-])(?:and|not|only|or)(?![\w-])/,lookbehind:!0}}},url:{pattern:RegExp("\\burl\\((?:"+t.source+"|"+/(?:[^\\\r\n()"']|\\[\s\S])*/.source+")\\)","i"),greedy:!0,inside:{function:/^url/i,punctuation:/^\(|\)$/,string:{pattern:RegExp("^"+t.source+"$"),alias:"url"}}},selector:{pattern:RegExp("(^|[{}\\s])[^{}\\s](?:[^{};\"'\\s]|\\s+(?![\\s{])|"+t.source+")*(?=\\s*\\{)"),lookbehind:!0},string:{pattern:t,greedy:!0},property:{pattern:/(^|[^-\w\xA0-\uFFFF])(?!\s)[-_a-z\xA0-\uFFFF](?:(?!\s)[-\w\xA0-\uFFFF])*(?=\s*:)/i,lookbehind:!0},important:/!important\b/i,function:{pattern:/(^|[^-a-z0-9])[-a-z0-9]+(?=\()/i,lookbehind:!0},punctuation:/[(){};:,]/},e.languages.css.atrule.inside.rest=e.languages.css;var n=e.languages.markup;n&&(n.tag.addInlined("style","css"),n.tag.addAttribute("style","css"))}(Prism),Prism.languages.clike={comment:[{pattern:/(^|[^\\])\/\*[\s\S]*?(?:\*\/|$)/,lookbehind:!0,greedy:!0},{pattern:/(^|[^\\:])\/\/.*/,lookbehind:!0,greedy:!0}],string:{pattern:/(["'])(?:\\(?:\r\n|[\s\S])|(?!\1)[^\\\r\n])*\1/,greedy:!0},"class-name":{pattern:/(\b(?:class|extends|implements|instanceof|interface|new|trait)\s+|\bcatch\s+\()[\w.\\]+/i,lookbehind:!0,inside:{punctuation:/[.\\]/}},keyword:/\b(?:break|catch|continue|do|else|finally|for|function|if|in|instanceof|new|null|return|throw|try|while)\b/,boolean:/\b(?:false|true)\b/,function:/\b\w+(?=\()/,number:/\b0x[\da-f]+\b|(?:\b\d+(?:\.\d*)?|\B\.\d+)(?:e[+-]?\d+)?/i,operator:/[<>]=?|[!=]=?=?|--?|\+\+?|&&?|\|\|?|[?*/~^%]/,punctuation:/[{}[\];(),.:]/},Prism.languages.javascript=Prism.languages.extend("clike",{"class-name":[Prism.languages.clike["class-name"],{pattern:/(^|[^$\w\xA0-\uFFFF])(?!\s)[_$A-Z\xA0-\uFFFF](?:(?!\s)[$\w\xA0-\uFFFF])*(?=\.(?:constructor|prototype))/,lookbehind:!0}],keyword:[{pattern:/((?:^|\})\s*)catch\b/,lookbehind:!0},{pattern:/(^|[^.]|\.\.\.\s*)\b(?:as|assert(?=\s*\{)|async(?=\s*(?:function\b|\(|[$\w\xA0-\uFFFF]|$))|await|break|case|class|const|continue|debugger|default|delete|do|else|enum|export|extends|finally(?=\s*(?:\{|$))|for|from(?=\s*(?:['"]|$))|function|(?:get|set)(?=\s*(?:[#\[$\w\xA0-\uFFFF]|$))|if|implements|import|in|instanceof|interface|let|new|null|of|package|private|protected|public|return|static|super|switch|this|throw|try|typeof|undefined|var|void|while|with|yield)\b/,lookbehind:!0}],function:/#?(?!\s)[_$a-zA-Z\xA0-\uFFFF](?:(?!\s)[$\w\xA0-\uFFFF])*(?=\s*(?:\.\s*(?:apply|bind|call)\s*)?\()/,number:{pattern:RegExp(/(^|[^\w$])/.source+"(?:"+/NaN|Infinity/.source+"|"+/0[bB][01]+(?:_[01]+)*n?/.source+"|"+/0[oO][0-7]+(?:_[0-7]+)*n?/.source+"|"+/0[xX][\dA-Fa-f]+(?:_[\dA-Fa-f]+)*n?/.source+"|"+/\d+(?:_\d+)*n/.source+"|"+/(?:\d+(?:_\d+)*(?:\.(?:\d+(?:_\d+)*)?)?|\.\d+(?:_\d+)*)(?:[Ee][+-]?\d+(?:_\d+)*)?/.source+")"+/(?![\w$])/.source),lookbehind:!0},operator:/--|\+\+|\*\*=?|=>|&&=?|\|\|=?|[!=]==|<<=?|>>>?=?|[-+*/%&|^!=<>]=?|\.{3}|\?\?=?|\?\.?|[~:]/}),Prism.languages.javascript["class-name"][0].pattern=/(\b(?:class|extends|implements|instanceof|interface|new)\s+)[\w.\\]+/,Prism.languages.insertBefore("javascript","keyword",{regex:{pattern:RegExp(/((?:^|[^$\w\xA0-\uFFFF."'\])\s]|\b(?:return|yield))\s*)/.source+/\//.source+"(?:"+/(?:\[(?:[^\]\\\r\n]|\\.)*\]|\\.|[^/\\\[\r\n])+\/[dgimyus]{0,7}/.source+"|"+/(?:\[(?:[^[\]\\\r\n]|\\.|\[(?:[^[\]\\\r\n]|\\.|\[(?:[^[\]\\\r\n]|\\.)*\])*\])*\]|\\.|[^/\\\[\r\n])+\/[dgimyus]{0,7}v[dgimyus]{0,7}/.source+")"+/(?=(?:\s|\/\*(?:[^*]|\*(?!\/))*\*\/)*(?:$|[\r\n,.;:})\]]|\/\/))/.source),lookbehind:!0,greedy:!0,inside:{"regex-source":{pattern:/^(\/)[\s\S]+(?=\/[a-z]*$)/,lookbehind:!0,alias:"language-regex",inside:Prism.languages.regex},"regex-delimiter":/^\/|\/$/,"regex-flags":/^[a-z]+$/}},"function-variable":{pattern:/#?(?!\s)[_$a-zA-Z\xA0-\uFFFF](?:(?!\s)[$\w\xA0-\uFFFF])*(?=\s*[=:]\s*(?:async\s*)?(?:\bfunction\b|(?:\((?:[^()]|\([^()]*\))*\)|(?!\s)[_$a-zA-Z\xA0-\uFFFF](?:(?!\s)[$\w\xA0-\uFFFF])*)\s*=>))/,alias:"function"},parameter:[{pattern:/(function(?:\s+(?!\s)[_$a-zA-Z\xA0-\uFFFF](?:(?!\s)[$\w\xA0-\uFFFF])*)?\s*\(\s*)(?!\s)(?:[^()\s]|\s+(?![\s)])|\([^()]*\))+(?=\s*\))/,lookbehind:!0,inside:Prism.languages.javascript},{pattern:/(^|[^$\w\xA0-\uFFFF])(?!\s)[_$a-z\xA0-\uFFFF](?:(?!\s)[$\w\xA0-\uFFFF])*(?=\s*=>)/i,lookbehind:!0,inside:Prism.languages.javascript},{pattern:/(\(\s*)(?!\s)(?:[^()\s]|\s+(?![\s)])|\([^()]*\))+(?=\s*\)\s*=>)/,lookbehind:!0,inside:Prism.languages.javascript},{pattern:/((?:\b|\s|^)(?!(?:as|async|await|break|case|catch|class|const|continue|debugger|default|delete|do|else|enum|export|extends|finally|for|from|function|get|if|implements|import|in|instanceof|interface|let|new|null|of|package|private|protected|public|return|set|static|super|switch|this|throw|try|typeof|undefined|var|void|while|with|yield)(?![$\w\xA0-\uFFFF]))(?:(?!\s)[_$a-zA-Z\xA0-\uFFFF](?:(?!\s)[$\w\xA0-\uFFFF])*\s*)\(\s*|\]\s*\(\s*)(?!\s)(?:[^()\s]|\s+(?![\s)])|\([^()]*\))+(?=\s*\)\s*\{)/,lookbehind:!0,inside:Prism.languages.javascript}],constant:/\b[A-Z](?:[A-Z_]|\dx?)*\b/}),Prism.languages.insertBefore("javascript","string",{hashbang:{pattern:/^#!.*/,greedy:!0,alias:"comment"},"template-string":{pattern:/`(?:\\[\s\S]|\$\{(?:[^{}]|\{(?:[^{}]|\{[^}]*\})*\})+\}|(?!\$\{)[^\\`])*`/,greedy:!0,inside:{"template-punctuation":{pattern:/^`|`$/,alias:"string"},interpolation:{pattern:/((?:^|[^\\])(?:\\{2})*)\$\{(?:[^{}]|\{(?:[^{}]|\{[^}]*\})*\})+\}/,lookbehind:!0,inside:{"interpolation-punctuation":{pattern:/^\$\{|\}$/,alias:"punctuation"},rest:Prism.languages.javascript}},string:/[\s\S]+/}},"string-property":{pattern:/((?:^|[,{])[ \t]*)(["'])(?:\\(?:\r\n|[\s\S])|(?!\2)[^\\\r\n])*\2(?=\s*:)/m,lookbehind:!0,greedy:!0,alias:"property"}}),Prism.languages.insertBefore("javascript","operator",{"literal-property":{pattern:/((?:^|[,{])[ \t]*)(?!\s)[_$a-zA-Z\xA0-\uFFFF](?:(?!\s)[$\w\xA0-\uFFFF])*(?=\s*:)/m,lookbehind:!0,alias:"property"}}),Prism.languages.markup&&(Prism.languages.markup.tag.addInlined("script","javascript"),Prism.languages.markup.tag.addAttribute(/on(?:abort|blur|change|click|composition(?:end|start|update)|dblclick|error|focus(?:in|out)?|key(?:down|up)|load|mouse(?:down|enter|leave|move|out|over|up)|reset|resize|scroll|select|slotchange|submit|unload|wheel)/.source,"javascript")),Prism.languages.js=Prism.languages.javascript,function(){if(void 0!==Prism&&"undefined"!=typeof document){Element.prototype.matches||(Element.prototype.matches=Element.prototype.msMatchesSelector||Element.prototype.webkitMatchesSelector);var e={js:"javascript",py:"python",rb:"ruby",ps1:"powershell",psm1:"powershell",sh:"bash",bat:"batch",h:"c",tex:"latex"},t="data-src-status",n="loading",a="loaded",r="pre[data-src]:not(["+t+'="'+a+'"]):not(['+t+'="'+n+'"])';Prism.hooks.add("before-highlightall",(function(e){e.selector+=", "+r})),Prism.hooks.add("before-sanity-check",(function(s){var i=s.element;if(i.matches(r)){s.code="",i.setAttribute(t,n);var o=i.appendChild(document.createElement("CODE"));o.textContent="Loading…";var l=i.getAttribute("data-src"),u=s.language;if("none"===u){var g=(/\.(\w+)$/.exec(l)||[,"none"])[1];u=e[g]||g}Prism.util.setLanguage(o,u),Prism.util.setLanguage(i,u);var c=Prism.plugins.autoloader;c&&c.loadLanguages(u),function(e,t,n){var a=new XMLHttpRequest;a.open("GET",e,!0),a.onreadystatechange=function(){4==a.readyState&&(a.status<400&&a.responseText?t(a.responseText):a.status>=400?n("✖ Error "+a.status+" while fetching file: "+a.statusText):n("✖ Error: File does not exist or is empty"))},a.send(null)}(l,(function(e){i.setAttribute(t,a);var n=function(e){var t=/^\s*(\d+)\s*(?:(,)\s*(?:(\d+)\s*)?)?$/.exec(e||"");if(t){var n=Number(t[1]),a=t[2],r=t[3];return a?r?[n,Number(r)]:[n,void 0]:[n,n]}}(i.getAttribute("data-range"));if(n){var r=e.split(/\r\n?|\n/g),s=n[0],l=null==n[1]?r.length:n[1];s<0&&(s+=r.length),s=Math.max(0,Math.min(s-1,r.length)),l<0&&(l+=r.length),l=Math.max(0,Math.min(l,r.length)),e=r.slice(s,l).join("\n"),i.hasAttribute("data-start")||i.setAttribute("data-start",String(s+1))}o.textContent=e,Prism.highlightElement(o)}),(function(e){i.setAttribute(t,"failed"),o.textContent=e}))}})),Prism.plugins.fileHighlight={highlight:function(e){for(var t,n=(e||document).querySelectorAll(r),a=0;t=n[a++];)Prism.highlightElement(t)}};var s=!1;Prism.fileHighlight=function(){s||(console.warn("Prism.fileHighlight is deprecated. Use `Prism.plugins.fileHighlight.highlight` instead."),s=!0),Prism.plugins.fileHighlight.highlight.apply(this,arguments)}}}();
+//# sourceMappingURL=/sm/1f55244a569fc0911044b5e4725a97872b6d85b0662a3429a809bb62f713c381.map
+Prism.languages.go=Prism.languages.extend("clike",{string:{pattern:/(^|[^\\])"(?:\\.|[^"\\\r\n])*"|`[^`]*`/,lookbehind:!0,greedy:!0},keyword:/\b(?:break|case|chan|const|continue|default|defer|else|fallthrough|for|func|go(?:to)?|if|import|interface|map|package|range|return|select|struct|switch|type|var)\b/,boolean:/\b(?:_|false|iota|nil|true)\b/,number:[/\b0(?:b[01_]+|o[0-7_]+)i?\b/i,/\b0x(?:[a-f\d_]+(?:\.[a-f\d_]*)?|\.[a-f\d_]+)(?:p[+-]?\d+(?:_\d+)*)?i?(?!\w)/i,/(?:\b\d[\d_]*(?:\.[\d_]*)?|\B\.\d[\d_]*)(?:e[+-]?[\d_]+)?i?(?!\w)/i],operator:/[*\/%^!=]=?|\+[=+]?|-[=-]?|\|[=|]?|&(?:=|&|\^=?)?|>(?:>=?|=)?|<(?:<=?|=|-)?|:=|\.\.\./,builtin:/\b(?:append|bool|byte|cap|close|complex|complex(?:64|128)|copy|delete|error|float(?:32|64)|u?int(?:8|16|32|64)?|imag|len|make|new|panic|print(?:ln)?|real|recover|rune|string|uintptr)\b/}),Prism.languages.insertBefore("go","string",{char:{pattern:/'(?:\\.|[^'\\\r\n]){0,10}'/,greedy:!0}}),delete Prism.languages.go["class-name"];
+!function(e){var t="\\b(?:BASH|BASHOPTS|BASH_ALIASES|BASH_ARGC|BASH_ARGV|BASH_CMDS|BASH_COMPLETION_COMPAT_DIR|BASH_LINENO|BASH_REMATCH|BASH_SOURCE|BASH_VERSINFO|BASH_VERSION|COLORTERM|COLUMNS|COMP_WORDBREAKS|DBUS_SESSION_BUS_ADDRESS|DEFAULTS_PATH|DESKTOP_SESSION|DIRSTACK|DISPLAY|EUID|GDMSESSION|GDM_LANG|GNOME_KEYRING_CONTROL|GNOME_KEYRING_PID|GPG_AGENT_INFO|GROUPS|HISTCONTROL|HISTFILE|HISTFILESIZE|HISTSIZE|HOME|HOSTNAME|HOSTTYPE|IFS|INSTANCE|JOB|LANG|LANGUAGE|LC_ADDRESS|LC_ALL|LC_IDENTIFICATION|LC_MEASUREMENT|LC_MONETARY|LC_NAME|LC_NUMERIC|LC_PAPER|LC_TELEPHONE|LC_TIME|LESSCLOSE|LESSOPEN|LINES|LOGNAME|LS_COLORS|MACHTYPE|MAILCHECK|MANDATORY_PATH|NO_AT_BRIDGE|OLDPWD|OPTERR|OPTIND|ORBIT_SOCKETDIR|OSTYPE|PAPERSIZE|PATH|PIPESTATUS|PPID|PS1|PS2|PS3|PS4|PWD|RANDOM|REPLY|SECONDS|SELINUX_INIT|SESSION|SESSIONTYPE|SESSION_MANAGER|SHELL|SHELLOPTS|SHLVL|SSH_AUTH_SOCK|TERM|UID|UPSTART_EVENTS|UPSTART_INSTANCE|UPSTART_JOB|UPSTART_SESSION|USER|WINDOWID|XAUTHORITY|XDG_CONFIG_DIRS|XDG_CURRENT_DESKTOP|XDG_DATA_DIRS|XDG_GREETER_DATA_DIR|XDG_MENU_PREFIX|XDG_RUNTIME_DIR|XDG_SEAT|XDG_SEAT_PATH|XDG_SESSION_DESKTOP|XDG_SESSION_ID|XDG_SESSION_PATH|XDG_SESSION_TYPE|XDG_VTNR|XMODIFIERS)\\b",a={pattern:/(^(["']?)\w+\2)[ \t]+\S.*/,lookbehind:!0,alias:"punctuation",inside:null},n={bash:a,environment:{pattern:RegExp("\\$"+t),alias:"constant"},variable:[{pattern:/\$?\(\([\s\S]+?\)\)/,greedy:!0,inside:{variable:[{pattern:/(^\$\(\([\s\S]+)\)\)/,lookbehind:!0},/^\$\(\(/],number:/\b0x[\dA-Fa-f]+\b|(?:\b\d+(?:\.\d*)?|\B\.\d+)(?:[Ee]-?\d+)?/,operator:/--|\+\+|\*\*=?|<<=?|>>=?|&&|\|\||[=!+\-*/%<>^&|]=?|[?~:]/,punctuation:/\(\(?|\)\)?|,|;/}},{pattern:/\$\((?:\([^)]+\)|[^()])+\)|`[^`]+`/,greedy:!0,inside:{variable:/^\$\(|^`|\)$|`$/}},{pattern:/\$\{[^}]+\}/,greedy:!0,inside:{operator:/:[-=?+]?|[!\/]|##?|%%?|\^\^?|,,?/,punctuation:/[\[\]]/,environment:{pattern:RegExp("(\\{)"+t),lookbehind:!0,alias:"constant"}}},/\$(?:\w+|[#?*!@$])/],entity:/\\(?:[abceEfnrtv\\"]|O?[0-7]{1,3}|U[0-9a-fA-F]{8}|u[0-9a-fA-F]{4}|x[0-9a-fA-F]{1,2})/};e.languages.bash={shebang:{pattern:/^#!\s*\/.*/,alias:"important"},comment:{pattern:/(^|[^"{\\$])#.*/,lookbehind:!0},"function-name":[{pattern:/(\bfunction\s+)[\w-]+(?=(?:\s*\(?:\s*\))?\s*\{)/,lookbehind:!0,alias:"function"},{pattern:/\b[\w-]+(?=\s*\(\s*\)\s*\{)/,alias:"function"}],"for-or-select":{pattern:/(\b(?:for|select)\s+)\w+(?=\s+in\s)/,alias:"variable",lookbehind:!0},"assign-left":{pattern:/(^|[\s;|&]|[<>]\()\w+(?:\.\w+)*(?=\+?=)/,inside:{environment:{pattern:RegExp("(^|[\\s;|&]|[<>]\\()"+t),lookbehind:!0,alias:"constant"}},alias:"variable",lookbehind:!0},parameter:{pattern:/(^|\s)-{1,2}(?:\w+:[+-]?)?\w+(?:\.\w+)*(?=[=\s]|$)/,alias:"variable",lookbehind:!0},string:[{pattern:/((?:^|[^<])<<-?\s*)(\w+)\s[\s\S]*?(?:\r?\n|\r)\2/,lookbehind:!0,greedy:!0,inside:n},{pattern:/((?:^|[^<])<<-?\s*)(["'])(\w+)\2\s[\s\S]*?(?:\r?\n|\r)\3/,lookbehind:!0,greedy:!0,inside:{bash:a}},{pattern:/(^|[^\\](?:\\\\)*)"(?:\\[\s\S]|\$\([^)]+\)|\$(?!\()|`[^`]+`|[^"\\`$])*"/,lookbehind:!0,greedy:!0,inside:n},{pattern:/(^|[^$\\])'[^']*'/,lookbehind:!0,greedy:!0},{pattern:/\$'(?:[^'\\]|\\[\s\S])*'/,greedy:!0,inside:{entity:n.entity}}],environment:{pattern:RegExp("\\$?"+t),alias:"constant"},variable:n.variable,function:{pattern:/(^|[\s;|&]|[<>]\()(?:add|apropos|apt|apt-cache|apt-get|aptitude|aspell|automysqlbackup|awk|basename|bash|bc|bconsole|bg|bzip2|cal|cargo|cat|cfdisk|chgrp|chkconfig|chmod|chown|chroot|cksum|clear|cmp|column|comm|composer|cp|cron|crontab|csplit|curl|cut|date|dc|dd|ddrescue|debootstrap|df|diff|diff3|dig|dir|dircolors|dirname|dirs|dmesg|docker|docker-compose|du|egrep|eject|env|ethtool|expand|expect|expr|fdformat|fdisk|fg|fgrep|file|find|fmt|fold|format|free|fsck|ftp|fuser|gawk|git|gparted|grep|groupadd|groupdel|groupmod|groups|grub-mkconfig|gzip|halt|head|hg|history|host|hostname|htop|iconv|id|ifconfig|ifdown|ifup|import|install|ip|java|jobs|join|kill|killall|less|link|ln|locate|logname|logrotate|look|lpc|lpr|lprint|lprintd|lprintq|lprm|ls|lsof|lynx|make|man|mc|mdadm|mkconfig|mkdir|mke2fs|mkfifo|mkfs|mkisofs|mknod|mkswap|mmv|more|most|mount|mtools|mtr|mutt|mv|nano|nc|netstat|nice|nl|node|nohup|notify-send|npm|nslookup|op|open|parted|passwd|paste|pathchk|ping|pkill|pnpm|podman|podman-compose|popd|pr|printcap|printenv|ps|pushd|pv|quota|quotacheck|quotactl|ram|rar|rcp|reboot|remsync|rename|renice|rev|rm|rmdir|rpm|rsync|scp|screen|sdiff|sed|sendmail|seq|service|sftp|sh|shellcheck|shuf|shutdown|sleep|slocate|sort|split|ssh|stat|strace|su|sudo|sum|suspend|swapon|sync|sysctl|tac|tail|tar|tee|time|timeout|top|touch|tr|traceroute|tsort|tty|umount|uname|unexpand|uniq|units|unrar|unshar|unzip|update-grub|uptime|useradd|userdel|usermod|users|uudecode|uuencode|v|vcpkg|vdir|vi|vim|virsh|vmstat|wait|watch|wc|wget|whereis|which|who|whoami|write|xargs|xdg-open|yarn|yes|zenity|zip|zsh|zypper)(?=$|[)\s;|&])/,lookbehind:!0},keyword:{pattern:/(^|[\s;|&]|[<>]\()(?:case|do|done|elif|else|esac|fi|for|function|if|in|select|then|until|while)(?=$|[)\s;|&])/,lookbehind:!0},builtin:{pattern:/(^|[\s;|&]|[<>]\()(?:\.|:|alias|bind|break|builtin|caller|cd|command|continue|declare|echo|enable|eval|exec|exit|export|getopts|hash|help|let|local|logout|mapfile|printf|pwd|read|readarray|readonly|return|set|shift|shopt|source|test|times|trap|type|typeset|ulimit|umask|unalias|unset)(?=$|[)\s;|&])/,lookbehind:!0,alias:"class-name"},boolean:{pattern:/(^|[\s;|&]|[<>]\()(?:false|true)(?=$|[)\s;|&])/,lookbehind:!0},"file-descriptor":{pattern:/\B&\d\b/,alias:"important"},operator:{pattern:/\d?<>|>\||\+=|=[=~]?|!=?|<<[<-]?|[&\d]?>>|\d[<>]&?|[<>][&=]?|&[>&]?|\|[&|]?/,inside:{"file-descriptor":{pattern:/^\d/,alias:"important"}}},punctuation:/\$?\(\(?|\)\)?|\.\.|[{}[\];\\]/,number:{pattern:/(^|\s)(?:[1-9]\d*|0)(?:[.,]\d+)?\b/,lookbehind:!0}},a.inside=e.languages.bash;for(var s=["comment","function-name","for-or-select","assign-left","parameter","string","environment","function","keyword","builtin","boolean","file-descriptor","operator","punctuation","number"],o=n.variable[1].inside,i=0;i<s.length;i++)o[s[i]]=e.languages.bash[s[i]];e.languages.sh=e.languages.bash,e.languages.shell=e.languages.bash}(Prism);
+!function(e){e.languages.diff={coord:[/^(?:\*{3}|-{3}|\+{3}).*$/m,/^@@.*@@$/m,/^\d.*$/m]};var n={"deleted-sign":"-","deleted-arrow":"<","inserted-sign":"+","inserted-arrow":">",unchanged:" ",diff:"!"};Object.keys(n).forEach((function(a){var i=n[a],r=[];/^\w+$/.test(a)||r.push(/\w+/.exec(a)[0]),"diff"===a&&r.push("bold"),e.languages.diff[a]={pattern:RegExp("^(?:["+i+"].*(?:\r\n?|\n|(?![\\s\\S])))+","m"),alias:r,inside:{line:{pattern:/(.)(?=[\s\S]).*(?:\r\n?|\n)?/,lookbehind:!0},prefix:{pattern:/[\s\S]/,alias:/\w+/.exec(a)[0]}}}})),Object.defineProperty(e.languages.diff,"PREFIXES",{value:n})}(Prism);
+!function(n){function e(n){return n=n.replace(/<inner>/g,(function(){return"(?:\\\\.|[^\\\\\n\r]|(?:\n|\r\n?)(?![\r\n]))"})),RegExp("((?:^|[^\\\\])(?:\\\\{2})*)(?:"+n+")")}var t="(?:\\\\.|``(?:[^`\r\n]|`(?!`))+``|`[^`\r\n]+`|[^\\\\|\r\n`])+",a="\\|?__(?:\\|__)+\\|?(?:(?:\n|\r\n?)|(?![^]))".replace(/__/g,(function(){return t})),i="\\|?[ \t]*:?-{3,}:?[ \t]*(?:\\|[ \t]*:?-{3,}:?[ \t]*)+\\|?(?:\n|\r\n?)";n.languages.markdown=n.languages.extend("markup",{}),n.languages.insertBefore("markdown","prolog",{"front-matter-block":{pattern:/(^(?:\s*[\r\n])?)---(?!.)[\s\S]*?[\r\n]---(?!.)/,lookbehind:!0,greedy:!0,inside:{punctuation:/^---|---$/,"front-matter":{pattern:/\S+(?:\s+\S+)*/,alias:["yaml","language-yaml"],inside:n.languages.yaml}}},blockquote:{pattern:/^>(?:[\t ]*>)*/m,alias:"punctuation"},table:{pattern:RegExp("^"+a+i+"(?:"+a+")*","m"),inside:{"table-data-rows":{pattern:RegExp("^("+a+i+")(?:"+a+")*$"),lookbehind:!0,inside:{"table-data":{pattern:RegExp(t),inside:n.languages.markdown},punctuation:/\|/}},"table-line":{pattern:RegExp("^("+a+")"+i+"$"),lookbehind:!0,inside:{punctuation:/\||:?-{3,}:?/}},"table-header-row":{pattern:RegExp("^"+a+"$"),inside:{"table-header":{pattern:RegExp(t),alias:"important",inside:n.languages.markdown},punctuation:/\|/}}}},code:[{pattern:/((?:^|\n)[ \t]*\n|(?:^|\r\n?)[ \t]*\r\n?)(?: {4}|\t).+(?:(?:\n|\r\n?)(?: {4}|\t).+)*/,lookbehind:!0,alias:"keyword"},{pattern:/^```[\s\S]*?^```$/m,greedy:!0,inside:{"code-block":{pattern:/^(```.*(?:\n|\r\n?))[\s\S]+?(?=(?:\n|\r\n?)^```$)/m,lookbehind:!0},"code-language":{pattern:/^(```).+/,lookbehind:!0},punctuation:/```/}}],title:[{pattern:/\S.*(?:\n|\r\n?)(?:==+|--+)(?=[ \t]*$)/m,alias:"important",inside:{punctuation:/==+$|--+$/}},{pattern:/(^\s*)#.+/m,lookbehind:!0,alias:"important",inside:{punctuation:/^#+|#+$/}}],hr:{pattern:/(^\s*)([*-])(?:[\t ]*\2){2,}(?=\s*$)/m,lookbehind:!0,alias:"punctuation"},list:{pattern:/(^\s*)(?:[*+-]|\d+\.)(?=[\t ].)/m,lookbehind:!0,alias:"punctuation"},"url-reference":{pattern:/!?\[[^\]]+\]:[\t ]+(?:\S+|<(?:\\.|[^>\\])+>)(?:[\t ]+(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\((?:\\.|[^)\\])*\)))?/,inside:{variable:{pattern:/^(!?\[)[^\]]+/,lookbehind:!0},string:/(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\((?:\\.|[^)\\])*\))$/,punctuation:/^[\[\]!:]|[<>]/},alias:"url"},bold:{pattern:e("\\b__(?:(?!_)<inner>|_(?:(?!_)<inner>)+_)+__\\b|\\*\\*(?:(?!\\*)<inner>|\\*(?:(?!\\*)<inner>)+\\*)+\\*\\*"),lookbehind:!0,greedy:!0,inside:{content:{pattern:/(^..)[\s\S]+(?=..$)/,lookbehind:!0,inside:{}},punctuation:/\*\*|__/}},italic:{pattern:e("\\b_(?:(?!_)<inner>|__(?:(?!_)<inner>)+__)+_\\b|\\*(?:(?!\\*)<inner>|\\*\\*(?:(?!\\*)<inner>)+\\*\\*)+\\*"),lookbehind:!0,greedy:!0,inside:{content:{pattern:/(^.)[\s\S]+(?=.$)/,lookbehind:!0,inside:{}},punctuation:/[*_]/}},strike:{pattern:e("(~~?)(?:(?!~)<inner>)+\\2"),lookbehind:!0,greedy:!0,inside:{content:{pattern:/(^~~?)[\s\S]+(?=\1$)/,lookbehind:!0,inside:{}},punctuation:/~~?/}},"code-snippet":{pattern:/(^|[^\\`])(?:``[^`\r\n]+(?:`[^`\r\n]+)*``(?!`)|`[^`\r\n]+`(?!`))/,lookbehind:!0,greedy:!0,alias:["code","keyword"]},url:{pattern:e('!?\\[(?:(?!\\])<inner>)+\\](?:\\([^\\s)]+(?:[\t ]+"(?:\\\\.|[^"\\\\])*")?\\)|[ \t]?\\[(?:(?!\\])<inner>)+\\])'),lookbehind:!0,greedy:!0,inside:{operator:/^!/,content:{pattern:/(^\[)[^\]]+(?=\])/,lookbehind:!0,inside:{}},variable:{pattern:/(^\][ \t]?\[)[^\]]+(?=\]$)/,lookbehind:!0},url:{pattern:/(^\]\()[^\s)]+/,lookbehind:!0},string:{pattern:/(^[ \t]+)"(?:\\.|[^"\\])*"(?=\)$)/,lookbehind:!0}}}}),["url","bold","italic","strike"].forEach((function(e){["url","bold","italic","strike","code-snippet"].forEach((function(t){e!==t&&(n.languages.markdown[e].inside.content.inside[t]=n.languages.markdown[t])}))})),n.hooks.add("after-tokenize",(function(n){"markdown"!==n.language&&"md"!==n.language||function n(e){if(e&&"string"!=typeof e)for(var t=0,a=e.length;t<a;t++){var i=e[t];if("code"===i.type){var r=i.content[1],o=i.content[3];if(r&&o&&"code-language"===r.type&&"code-block"===o.type&&"string"==typeof r.content){var l=r.content.replace(/\b#/g,"sharp").replace(/\b\+\+/g,"pp"),s="language-"+(l=(/[a-z][\w-]*/i.exec(l)||[""])[0].toLowerCase());o.alias?"string"==typeof o.alias?o.alias=[o.alias,s]:o.alias.push(s):o.alias=[s]}}else n(i.content)}}(n.tokens)})),n.hooks.add("wrap",(function(e){if("code-block"===e.type){for(var t="",a=0,i=e.classes.length;a<i;a++){var s=e.classes[a],d=/language-(.+)/.exec(s);if(d){t=d[1];break}}var p=n.languages[t];if(p)e.content=n.highlight(e.content.replace(r,"").replace(/&(\w{1,8}|#x?[\da-f]{1,8});/gi,(function(n,e){var t;return"#"===(e=e.toLowerCase())[0]?(t="x"===e[1]?parseInt(e.slice(2),16):Number(e.slice(1)),l(t)):o[e]||n})),p,t);else if(t&&"none"!==t&&n.plugins.autoloader){var u="md-"+(new Date).valueOf()+"-"+Math.floor(1e16*Math.random());e.attributes.id=u,n.plugins.autoloader.loadLanguages(t,(function(){var e=document.getElementById(u);e&&(e.innerHTML=n.highlight(e.textContent,n.languages[t],t))}))}}}));var r=RegExp(n.languages.markup.tag.pattern.source,"gi"),o={amp:"&",lt:"<",gt:">",quot:'"'},l=String.fromCodePoint||String.fromCharCode;n.languages.md=n.languages.markdown}(Prism);
+  </script>
+  <script>
+/* Deep Review — Prism initialization and line-number wrapping.
+ * Inlined into each generated HTML file by the beautify-review skill.
+ * Runs synchronously at the end of <body> — no event listeners.
+ *
+ * Prerequisite: a preceding <script> must set Prism.manual = true
+ * before the Prism core <script> loads.
+ */
+
+Prism.highlightAll();
+
+document.querySelectorAll('pre[data-start]').forEach(function(pre) {
+  var startLine = parseInt(pre.getAttribute('data-start'), 10) || 1;
+  var hlAttr = pre.getAttribute('data-line') || '';
+
+  /* Parse data-line into a Set of line numbers to highlight.
+   * Accepts comma-separated values: "75,76,77" or ranges: "75-84". */
+  var hlLines = new Set();
+  hlAttr.split(',').forEach(function(part) {
+    part = part.trim();
+    if (!part) return;
+    var m = part.match(/^(\d+)-(\d+)$/);
+    if (m) {
+      for (var i = parseInt(m[1], 10); i <= parseInt(m[2], 10); i++) hlLines.add(i);
+    } else {
+      hlLines.add(parseInt(part, 10));
+    }
+  });
+
+  var code = pre.querySelector('code');
+  if (!code) return;
+
+  var html = code.innerHTML;
+  var lines = html.split('\n');
+  /* Strip a trailing empty line that Prism sometimes leaves. */
+  if (lines.length > 0 && lines[lines.length - 1].trim() === '') lines.pop();
+
+  var wrapped = lines.map(function(line, idx) {
+    var lineNum = startLine + idx;
+    var cls = 'code-line' + (hlLines.has(lineNum) ? ' line-hl' : '');
+    return '<span class="' + cls + '">' + line + '</span>';
+  });
+
+  /* Join with '' (empty string) — NOT '\n'.
+   * Inside <pre>, newlines are literal whitespace. Since .code-line uses
+   * display: block, joining with '\n' produces double line spacing. */
+  code.innerHTML = wrapped.join('');
+  pre.style.counterReset = 'line ' + (startLine - 1);
+});
+
+/* GitHub reference tooltips — show title and state on hover for #N links.
+ * Links must have class="gh-ref" and data-title set by the generator. */
+document.querySelectorAll('a.gh-ref[data-title]').forEach(function(link) {
+  var tip = null;
+
+  link.addEventListener('mouseenter', function() {
+    if (tip) return;
+    tip = document.createElement('div');
+    tip.className = 'gh-tooltip';
+
+    var state = link.getAttribute('data-state') || '';
+    var type = link.getAttribute('data-type') || 'issue';
+    var label = state.charAt(0).toUpperCase() + state.slice(1).toLowerCase();
+
+    var pill = document.createElement('span');
+    pill.className = 'gh-tooltip-state gh-state-' + state;
+    pill.textContent = label + (type === 'pr' ? ' PR' : '');
+
+    var title = document.createElement('span');
+    title.className = 'gh-tooltip-title';
+    title.textContent = link.getAttribute('data-title');
+
+    tip.appendChild(pill);
+    tip.appendChild(title);
+    document.body.appendChild(tip);
+
+    var rect = link.getBoundingClientRect();
+    var tw = tip.offsetWidth;
+    var th = tip.offsetHeight;
+    var left = rect.left + window.scrollX;
+    var top = rect.top + window.scrollY - th - 8;
+
+    if (left + tw > window.innerWidth - 12) left = window.innerWidth - tw - 12;
+    if (left < 4) left = 4;
+    if (top < window.scrollY + 4) top = rect.bottom + window.scrollY + 8;
+
+    tip.style.left = left + 'px';
+    tip.style.top = top + 'px';
+    tip.style.opacity = '1';
+  });
+
+  link.addEventListener('mouseleave', function() {
+    if (tip) { tip.remove(); tip = null; }
+  });
+});
+
+  </script>
+</body>
+</html>
