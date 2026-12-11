@@ -1,0 +1,58 @@
+# Probe, not for merge: time MacPorts binary installs of the BATS
+# prerequisites on macos-15-intel. Three jobs, so that at least one is
+# likely to land on the 20261207 image.
+name: MacPorts probe
+
+on:
+  push:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        n: [1, 2, 3]
+    runs-on: macos-15-intel
+    timeout-minutes: 40
+    steps:
+    - name: Image
+      run: |
+        echo "probe: ImageVersion=${ImageVersion:-unknown}"
+        sw_vers
+        brew --version | head -n 1
+
+    - name: Install MacPorts
+      run: |
+        set -o xtrace
+        start=$SECONDS
+        curl --fail --silent --show-error --location --output "$RUNNER_TEMP/MacPorts.pkg" \
+          https://github.com/macports/macports-base/releases/download/v2.12.7/MacPorts-2.12.7-15-Sequoia.pkg
+        echo "87b2e87ed7adc4aca947b42eb7ff991614cc0edfccb486237f2bbc75f28aae63  $RUNNER_TEMP/MacPorts.pkg" \
+          | shasum --algorithm 256 --check
+        sudo installer -pkg "$RUNNER_TEMP/MacPorts.pkg" -target /
+        echo "probe: pkg install $((SECONDS - start)) s"
+        start=$SECONDS
+        sudo /opt/local/bin/port -N selfupdate
+        echo "probe: selfupdate $((SECONDS - start)) s"
+
+    - name: Install the ports from binary archives
+      run: |
+        set -o xtrace
+        start=$SECONDS
+        sudo /opt/local/bin/port -N -b install bash coreutils gmake docker docker-buildx-plugin docker-compose-plugin
+        echo "probe: port install $((SECONDS - start)) s"
+
+    - name: Check the tools
+      run: |
+        set -o xtrace
+        /opt/local/bin/port installed
+        /opt/local/bin/bash --version | head -n 1
+        ls /opt/local/libexec/gnubin
+        /opt/local/libexec/gnubin/timeout --version | head -n 1
+        /opt/local/libexec/gnubin/sha512sum --version | head -n 1
+        /opt/local/libexec/gnubin/make --version | head -n 1
+        /opt/local/bin/docker --version
+        /opt/local/bin/port contents docker-buildx-plugin docker-compose-plugin
