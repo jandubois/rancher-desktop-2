@@ -243,6 +243,12 @@ details.fold .code-file-header { margin-top: 0; border-radius: 0; }
     <p>The stack adds <code>vmType</code> and <code>mountType</code> to the App spec, fills them from <code>RDD_VM_TYPE</code> and <code>RDD_MOUNT_TYPE</code>, reports them in status, and checks VM types against the host in the App and LimaVM template webhooks. The main defect: the template webhook rechecks an unchanged VM type when only the mount type changes. If the host can no longer run that type, the App stalls without a message. The new tests fail under <code>-race</code>, and two pieces of prose contradict the code.</p>
     </div>
     <hr>
+    <h2 id="changes-since-this-review">Changes Since This Review <a href="#changes-since-this-review" class="pilcrow">&#182;</a></h2>
+
+    <div class="card card-neutral">
+    <p>Addressing this review rewrote all five branches. Each fix went into the commit that introduced its finding, the rewrite rewords <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/2687042e2"><code>2687042e2</code></a>&#39;s message, and <a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/1447" class="gh-ref" data-title="Add VM type and mount type settings to the App spec" data-state="open" data-type="pr">#1447</a> now starts with <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/dc827a33f"><code>dc827a33f</code></a>, the first commit of draft PR <a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/1458" class="gh-ref" data-title="Leave krunkit out of no_vz builds and test its registration" data-state="open" data-type="pr">#1458</a>, which adds <code>!no_vz</code> to <code>drivers_krunkit.go</code>. The rewritten heads are <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/2728a06bb"><code>2728a06bb</code></a> (<a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/1447" class="gh-ref" data-title="Add VM type and mount type settings to the App spec" data-state="open" data-type="pr">#1447</a>), <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/aa32d8901"><code>aa32d8901</code></a> (<a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/1448" class="gh-ref" data-title="Take the App VM&#39;s types from RDD_VM_TYPE and RDD_MOUNT_TYPE" data-state="open" data-type="pr">#1448</a>), <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/bed58c129"><code>bed58c129</code></a> (<a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/1450" class="gh-ref" data-title="Report the App VM&#39;s VM type and mount type in status" data-state="open" data-type="pr">#1450</a>), <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/9fc12b22e"><code>9fc12b22e</code></a> (<a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/1459" class="gh-ref" data-title="Reject a VM type that the host cannot run" data-state="open" data-type="pr">#1459</a>) and <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/045a2d36c"><code>045a2d36c</code></a> (<a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/1484" class="gh-ref" data-title="Check a LimaVM template&#39;s vmType against the host" data-state="open" data-type="pr">#1484</a>). The SHAs and line numbers below point at the reviewed commits.</p>
+    </div>
+    <hr>
     <h2 id="critical-issues" class="section-critical">Critical Issues <a href="#critical-issues" class="pilcrow">&#182;</a></h2>
 
     <div class="card card-critical">
@@ -506,6 +512,7 @@ index cea8329e4..0a0738ed4 100644
  	assert.ErrorContains(t, err, `vmType &quot;qemu&quot; is not available on this host`, &quot;the check runs when the old template does not load&quot;)
  </code></pre>
       </details>
+    <p><strong>Outcome:</strong> fixed in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/045a2d36c"><code>045a2d36c</code></a> (was <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/2687042e2"><code>2687042e2</code></a>), by a different route from the patch above. <code>checkTemplateHostTypes</code> now checks the VM type and arch only when <code>vmType</code> or <code>arch</code> changes, and the mount type only when <code>vmType</code>, <code>arch</code> or <code>mountType</code> changes; <code>sameHostFields</code> is gone. The <code>ValidateUpdate</code> doc, <code>api_lima.md</code> and the commit message state that rule, and two new update cases each fail without the check they cover.</p>
     </div>
     <div class="card card-important" data-file="rdd/pkg/controllers/lima/limavm/validation_vmtype_test.go">
       <div class="finding-title" id="I2">
@@ -600,6 +607,7 @@ index 0a0738ed4..7347b6113 100644
  		hostinfo.VMType{Name: &quot;vz&quot;, Available: true},
  		hostinfo.VMType{Name: &quot;qemu&quot;, Reason: &quot;QEMU not found&quot;},</code></pre>
       </details>
+    <p><strong>Outcome:</strong> fixed in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/045a2d36c"><code>045a2d36c</code></a>. The host-check tests no longer call <code>t.Parallel</code>, a comment says why, and the package passes <code>go test -race</code>.</p>
     </div>
     <div class="card card-important" data-file="rdd/bats/tests/33-lima-controllers/limavm-running.bats">
       <div class="finding-title" id="I3">
@@ -665,6 +673,7 @@ rdd/bats/tests/33-lima-controllers/limavm-wsl2-orphan.bats:123:    rdd ctl delet
       </details>
     <p>Fix: narrow the message to the instance and lifecycle tests, or add <code>--timeout=90s</code> to the four deletes.</p>
     <p>No patch: the narrower fix is a commit-message edit, which is outside the tree.</p>
+    <p><strong>Outcome:</strong> fixed in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/045a2d36c"><code>045a2d36c</code></a> by making the claim true. The cleanups in <code>limavm-running.bats</code> and <code>limavm-wsl2-orphan.bats</code> delete with <code>--wait=false</code> and then run their own timed wait, the other two deletes have <code>--timeout=90s</code>, and the two deletes expected to fail admission don&#39;t wait. The App teardown helpers and the namespace delete in <code>limavm-cli.bats</code> still wait without a limit, and pending-work tracks them.</p>
     </div>
     <div class="card card-important" data-file="rdd/pkg/hostinfo/vmtypes_test.go">
       <div class="finding-title" id="I4">
@@ -727,6 +736,7 @@ index ef4adacb3..2a525a6fd 100644
  
  // TestMountTypesDefaultMatchesLima checks that the first mount type in</code></pre>
       </details>
+    <p><strong>Outcome:</strong> fixed by putting <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/dc827a33f"><code>dc827a33f</code></a>, the first commit of <a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/1458" class="gh-ref" data-title="Leave krunkit out of no_vz builds and test its registration" data-state="open" data-type="pr">#1458</a>, at the bottom of <a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/1447" class="gh-ref" data-title="Add VM type and mount type settings to the App spec" data-state="open" data-type="pr">#1447</a>. It adds <code>!no_vz</code> to <code>drivers_krunkit.go</code>, so the comment is true as written and stays unchanged.</p>
     </div>
     <hr>
     <h2 id="suggestions" class="section-suggestion">Suggestions <a href="#suggestions" class="pilcrow">&#182;</a></h2>
@@ -767,6 +777,7 @@ index ef4adacb3..2a525a6fd 100644
 		status, _ := cond[&quot;status&quot;].(string)
 		reason, _ := cond[&quot;reason&quot;].(string)</code></pre>
     <p>Fix: <code>ObservedGeneration: app.Generation</code>.</p>
+    <p><strong>Outcome:</strong> fixed in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/19a224989"><code>19a224989</code></a> (was <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/4d9de8d9b"><code>4d9de8d9b</code></a>).</p>
     </div>
     <div class="card card-suggestion" data-file="rdd/bats/tests/32-app-controllers/app.bats">
       <div class="finding-title" id="S2">
@@ -790,6 +801,7 @@ assert_app_vm_status() {
     <p>Introduced in: <a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/1450" class="gh-ref" data-title="Report the App VM&#39;s VM type and mount type in status" data-state="open" data-type="pr">#1450</a> (<a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/ac4d8143b"><code>ac4d8143b</code></a>).</p>
     <p>The test polls this helper with <code>try</code>, which calls it through bats&#39; <code>run</code>, and <code>run</code> turns errexit off (<code>set +eET</code> in bats-core&#39;s <code>test_functions.bash</code>). So a failed <code>assert_output</code> at line 45 doesn&#39;t stop the helper, and the helper returns the mount-type assertion&#39;s status.</p>
     <p>Fix: append <code>|| return 1</code> to each step but the last, as other helpers in the suite do.</p>
+    <p><strong>Outcome:</strong> fixed in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/c25d38edd"><code>c25d38edd</code></a> (was <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/ac4d8143b"><code>ac4d8143b</code></a>). The doc of <code>try</code> in <code>utils.bash</code> now says that a helper with several steps must return on a failed step.</p>
     </div>
     <div class="card card-suggestion" data-file="rdd/docs/design/environment.md">
       <div class="finding-title" id="S3">
@@ -822,6 +834,7 @@ func envChoice(name string, valid ...string) (string, error) {
 	return val, nil
 }</code></pre>
     <p>Fix: say in both rows that the variable takes effect only when it is set for the command that starts the daemon, such as <code>rdd svc start</code>.</p>
+    <p><strong>Outcome:</strong> fixed in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/aa32d8901"><code>aa32d8901</code></a> (was <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/84578d09d"><code>84578d09d</code></a>), with a sentence in each row instead of one for the whole section. The <code>RDD_VM_TYPE</code>, <code>RDD_MOUNT_TYPE</code>, <code>RDD_VM_CPUS</code> and <code>RDD_TRACE_PACKETS</code> rows say to set the variable for the command that starts the daemon. The <code>RDD_VM_CPUS</code> row also drops its stale default and its &quot;To be replaced&quot; note.</p>
     </div>
     <div class="card card-suggestion" data-file="rdd/pkg/controllers/lima/limavm/validation_test.go">
       <div class="finding-title" id="S4">
@@ -845,6 +858,7 @@ func envChoice(name string, valid ...string) (string, error) {
     <p>Introduced in: <a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/1484" class="gh-ref" data-title="Check a LimaVM template&#39;s vmType against the host" data-state="open" data-type="pr">#1484</a> (<a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/f709dbee4"><code>f709dbee4</code></a>).</p>
     <p>Lima uses that phrase in its arch error (&quot;...on [<code>x86_64</code>, <code>aarch64</code>]; got <code>riscv64</code>&quot;) and in its VM-type error (&quot;...on <code>qemu</code>; got <code>vz</code>&quot;). A probe that added <code>vmType: vz</code> to this template got only the VM-type error. So if Lima&#39;s default resolved to anything but qemu, the test would still pass, on the wrong error. The test does still catch the nil dereference fixed in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/f709dbee4"><code>f709dbee4</code></a>.</p>
     <p>Fix: <code>errorContains: &quot;Windows guest is only supported on [&quot;</code>.</p>
+    <p><strong>Outcome:</strong> fixed in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/f6e9abef5"><code>f6e9abef5</code></a> (was <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/f709dbee4"><code>f709dbee4</code></a>) with the proposed string.</p>
     </div>
     <div class="card card-suggestion" data-file="rdd/pkg/hostinfo/hostinfo.go">
       <div class="finding-title" id="S5">
@@ -866,6 +880,7 @@ import (
 </code></pre>
     <p>Introduced in: <a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/1459" class="gh-ref" data-title="Reject a VM type that the host cannot run" data-state="open" data-type="pr">#1459</a> (<a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/efb0a3128"><code>efb0a3128</code></a>). <a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/1484" class="gh-ref" data-title="Check a LimaVM template&#39;s vmType against the host" data-state="open" data-type="pr">#1484</a> (<a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/2687042e2"><code>2687042e2</code></a>) makes the LimaVM template webhook a second user.</p>
     <p>Fix: name both webhooks, and the <code>Check*</code> helpers that both call.</p>
+    <p><strong>Outcome:</strong> fixed in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/045a2d36c"><code>045a2d36c</code></a>, the commit that makes the template webhook a second user of <code>DetectVMTypes</code>.</p>
     </div>
     <div class="card card-suggestion" data-file="rdd/pkg/controllers/app/app/controllers/app_webhook.go">
       <div class="finding-title" id="S6">
@@ -890,6 +905,7 @@ func (v *AppValidator) validateVMType(vmType string) error {
     <p>Introduced in: <a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/1459" class="gh-ref" data-title="Reject a VM type that the host cannot run" data-state="open" data-type="pr">#1459</a> (<a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/efb0a3128"><code>efb0a3128</code></a>).</p>
     <p><code>validateVMType</code> returns nil for an empty type without checking it. That is on purpose, because the LimaVM template check denies an unavailable default later, and <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/4d9de8d9b"><code>4d9de8d9b</code></a> reports that denial on the App. But the comment says only that an empty type selects the default, so a reader may assume that the default is checked here.</p>
     <p>Fix: &quot;An empty type passes here; the LimaVM template check covers the default.&quot;</p>
+    <p><strong>Outcome:</strong> fixed in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/045a2d36c"><code>045a2d36c</code></a>, the commit that adds the template webhook&#39;s check of the default.</p>
     </div>
     <hr>
     <h2 id="design-observations" class="section-design">Design Observations <a href="#design-observations" class="pilcrow">&#182;</a></h2>
@@ -898,10 +914,20 @@ func (v *AppValidator) validateVMType(vmType string) error {
     <h3 id="concerns">Concerns <a href="#concerns" class="pilcrow">&#182;</a></h3>
     <ul>
       <li><strong>The App webhook and the template webhook each decide which checks an update reruns</strong> (in-scope) <span class="pill pill-claude">Claude Opus 5.5</span>. <a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/2687042e2b1f58e7774d87dc763abae847652f67/rdd/pkg/controllers/app/app/controllers/app_webhook.go#L71-L87"><code>app_webhook.go:71-87</code></a> and <code>checkTemplateHostTypes</code> keep separate per-field rules, and I1 is where they disagree. The App controller patches the template whenever an App spec change alters it, so a template rule stricter than the App&#39;s rule stalls the App reconciler. A <code>hostinfo</code> helper that takes the old and new types and returns which checks to run would keep the two in step.</li>
+    </ul>
+    <p>  <strong>Outcome:</strong> commented in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/045a2d36c"><code>045a2d36c</code></a>. Comments in the App webhook&#39;s <code>ValidateUpdate</code> and in <code>checkTemplateHostTypes</code> say why the template&#39;s update rule must stay no stricter than the App webhook&#39;s. Neither webhook moved to a shared helper.</p>
+    <ul>
       <li><strong>A denied create leaves the App&#39;s input ConfigMap stale</strong> (future) <span class="pill pill-claude">Claude Opus 5.5</span> <span class="pill pill-gemini">Gemini 3.5 Flash</span>. <a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/2687042e2b1f58e7774d87dc763abae847652f67/rdd/pkg/controllers/app/app/controllers/app_controller.go#L412-L425"><code>app_controller.go:412-425</code></a> creates the input ConfigMap once and doesn&#39;t update it while the LimaVM is missing. That code predates the stack, but <a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/1484" class="gh-ref" data-title="Check a LimaVM template&#39;s vmType against the host" data-state="open" data-type="pr">#1484</a> makes a lasting denial reachable (Linux without QEMU). Spec changes made during the denial then reach the VM only through the template patch after the create, which costs a restart. I didn&#39;t find a path where the stale template keeps the denial in place. Linux offers only qemu, and the App webhook rejects an unavailable explicit type at create. Patching the input ConfigMap when it differs from <code>applySpecToTemplate</code>&#39;s output would remove the restart.</li>
+    </ul>
+    <p>  <strong>Outcome:</strong> declined: it predates the stack and costs one restart after a denied create. Pending-work tracks it.</p>
+    <ul>
       <li><strong>Lima&#39;s YAML loader races on a global logger in production</strong> (future) <span class="pill pill-codex">Codex GPT 6 Astra</span> <span class="pill pill-gemini">Gemini 3.5 Flash</span>. I reproduced it at <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/dc25d089e"><code>dc25d089e</code></a> with two concurrent <code>validateTemplateData</code> calls. The fix belongs in Lima&#39;s <code>yqutil</code>, because <code>store.Inspect</code> loads YAML too.</li>
+    </ul>
+    <p>  <strong>Outcome:</strong> declined: the fix belongs upstream in Lima&#39;s <code>yqutil</code>, and pending-work tracks it.</p>
+    <ul>
       <li><em></em><code>ResolveVMType</code> runs twice for a template without <code>vmType</code><em></em> (in-scope) <span class="pill pill-gemini">Gemini 3.5 Flash</span>. <code>loadTemplateData</code> resolves a copy for <code>limayaml.Validate</code>, and <code>checkTemplateHostTypes</code> resolves <code>y</code> again. Returning the resolved type, and whether the template set it, would drop the second call. The second call is harmless today.</li>
     </ul>
+    <p>  <strong>Outcome:</strong> declined: the second call only sets a built-in default, and dropping it would widen <code>loadTemplateData</code>&#39;s return without changing behaviour.</p>
     <h3 id="strengths">Strengths <a href="#strengths" class="pilcrow">&#182;</a></h3>
     <ul>
       <li>A named <code>vmType</code> is checked against hostinfo&#39;s list without <code>registry.Get</code>, so admission never reaches Lima&#39;s unlocked driver map (<code>validation.go:137-142</code>) (in-scope) <span class="pill pill-claude">Claude Opus 5.5</span> <span class="pill pill-gemini">Gemini 3.1 Pro</span>.</li>
@@ -916,7 +942,13 @@ func (v *AppValidator) validateVMType(vmType string) error {
     <p>I ran, in the lead worktree on macOS arm64: <code>go test ./pkg/hostinfo/... ./pkg/controllers/app/... ./pkg/controllers/lima/... ./pkg/apis/...</code> (all pass); the two host-check tests under <code>-race</code> at the head (fail, I2), and the <code>limavm</code> package under <code>-race</code> at the merge-base (passes); every probe and patch above. CI passed every check on all five heads, but its BATS jobs boot only each platform&#39;s default VM type and mount type, and its unit tests run without <code>-race</code>.</p>
     <ul>
       <li>The testing rubric requires I1&#39;s test, because without it the regression is an <code>rdd set</code> that hangs without a message. The patch adds it to <code>TestConfigMapValidator_ValidateUpdate_HostCheck</code>, and it fails without the fix.</li>
+    </ul>
+    <p>  <strong>Outcome:</strong> test written in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/045a2d36c"><code>045a2d36c</code></a>: two cases in <code>TestConfigMapValidator_ValidateUpdate_HostCheck</code>, each failing without the check it covers.</p>
+    <ul>
       <li>S2 leaves the BATS check of <code>status.virtualMachine.vmType</code> unable to fail on its own. <code>Test_Reconcile_reportsVirtualMachineStatus</code> still pins the value.</li>
+    </ul>
+    <p>  <strong>Outcome:</strong> declined: S2&#39;s fix lets the BATS check fail on its own.</p>
+    <ul>
       <li>Existing coverage holds elsewhere: <code>TestAppValidator_UnavailableVMType</code> and the mount-type tests for the App webhook, the create, update and QEMU-arch tests for the template webhook, <code>Test_Reconcile_reportsLimaVMCreateFailure</code> for <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/4d9de8d9b"><code>4d9de8d9b</code></a>, and <code>TestMountTypesDefaultMatchesLima</code> for the mount defaults.</li>
     </ul>
     </div>
@@ -931,6 +963,7 @@ func (v *AppValidator) validateVMType(vmType string) error {
 
     <div class="card card-neutral">
     <p>The commits keep hand edits and regenerated output apart, and each PR&#39;s own commits build on the PR below it. <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/2687042e2"><code>2687042e2</code></a>&#39;s message overstates the BATS timeout change (I3) and describes the update rule that I1 changes.</p>
+    <p><strong>Outcome:</strong> fixed: the message of <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/045a2d36c"><code>045a2d36c</code></a> describes the new update rule and the BATS deletes as they now stand.</p>
     </div>
     <hr>
     <h2 id="acknowledged-limitations">Acknowledged Limitations <a href="#acknowledged-limitations" class="pilcrow">&#182;</a></h2>
