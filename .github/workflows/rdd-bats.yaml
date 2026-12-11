@@ -111,13 +111,21 @@ jobs:
       if: needs.check-paths.outputs.should-run && runner.os == 'macOS'
       working-directory: ${{ runner.temp }}
       run: |
-        brew install bash coreutils make docker docker-buildx docker-compose
-
-        # The docker formula installs only the CLI; symlink the buildx and
-        # compose plugins so `docker buildx` and `docker compose` resolve.
-        mkdir -p ~/.docker/cli-plugins
-        ln -sf "$(brew --prefix)/opt/docker-buildx/bin/docker-buildx" ~/.docker/cli-plugins/docker-buildx
-        ln -sf "$(brew --prefix)/opt/docker-compose/bin/docker-compose" ~/.docker/cli-plugins/docker-compose
+        # Homebrew no longer publishes binary packages for Intel Macs, so on
+        # macos-15-intel it would compile these tools from source. MacPorts
+        # still publishes Intel binaries. With `-b`, port installs only those
+        # binaries, so a port without one fails the step instead of compiling.
+        curl --fail --silent --show-error --location --output MacPorts.pkg \
+          https://github.com/macports/macports-base/releases/download/v2.12.7/MacPorts-2.12.7-15-Sequoia.pkg
+        echo "87b2e87ed7adc4aca947b42eb7ff991614cc0edfccb486237f2bbc75f28aae63  MacPorts.pkg" \
+          | shasum --algorithm 256 --check
+        sudo installer -pkg MacPorts.pkg -target /
+        sudo /opt/local/bin/port -N selfupdate
+        sudo /opt/local/bin/port -N -b install bash coreutils gmake docker docker-buildx-plugin docker-compose-plugin
+        # MacPorts patches docker to look for CLI plugins in
+        # /opt/local/libexec/docker/cli-plugins, and its buildx and compose
+        # ports install there. So `docker buildx` and `docker compose` work
+        # without links in ~/.docker/cli-plugins.
 
         # Disable Spotlight indexing on all volumes. On macos-15-intel CI
         # runners, mds/mds_stores/mdworker_shared collectively consumed
@@ -126,13 +134,20 @@ jobs:
         # boot within the test timeout.
         sudo mdutil -a -i off
 
-        # Set up run-in-shell helper script (as a symlink to bash)
+        # Link only the MacPorts tools needed by the tests into bin, which
+        # goes on PATH. The bash link makes scripts that start with
+        # `#!/usr/bin/env bash`, bats included, run bash 5 instead of
+        # macOS's bash 3.2. MacPorts' gnubin also has GNU date, ls and the
+        # rest of coreutils, which would shadow macOS's own versions, so
+        # gnubin stays off PATH.
         mkdir -p bin
-        ln -s $(brew --prefix bash)/bin/bash bin/run-in-shell
+        ln -s /opt/local/bin/bash bin/bash
+        ln -s /opt/local/bin/bash bin/run-in-shell
+        ln -s /opt/local/bin/docker bin/docker
+        for tool in make timeout sha256sum sha512sum; do
+          ln -s "/opt/local/libexec/gnubin/$tool" "bin/$tool"
+        done
         readlink -f bin >> "$GITHUB_PATH"
-
-        # Use GNU make
-        echo "$(brew --prefix)/opt/make/libexec/gnubin" >> "$GITHUB_PATH"
 
     - name: "Windows: install prerequisites"
       if: needs.check-paths.outputs.should-run && runner.os == 'Windows'
