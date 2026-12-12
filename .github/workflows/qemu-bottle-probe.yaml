@@ -1,0 +1,47 @@
+# Probe, not for merge: install QEMU on macos-15-intel under the Homebrew
+# pin from rdd-bats.yaml, and list the formulae that brew pours from bottles
+# and those that it builds from source.
+name: QEMU bottle probe
+
+on:
+  push:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: macos-15-intel
+    timeout-minutes: 60
+    steps:
+    - name: Install the BATS tools and QEMU under the Homebrew pin
+      shell: bash
+      run: |
+        set -o errexit -o pipefail
+        echo "probe: ImageVersion=${ImageVersion:-unknown}"
+        sw_vers
+
+        # Copied from the "macOS: Install prerequisites" step of rdd-bats.yaml.
+        export HOMEBREW_NO_INSTALL_FROM_API=1 HOMEBREW_NO_AUTO_UPDATE=1
+        brew_repo=$(brew --repository)
+        git -C "$brew_repo" fetch --quiet https://github.com/Homebrew/brew b8443ca5951c6e793802490f83ebfab3c45aa338 # 7.0.19
+        git -C "$brew_repo" checkout --quiet FETCH_HEAD
+        core_tap=$brew_repo/Library/Taps/homebrew/homebrew-core
+        rm -rf "$core_tap"
+        mkdir -p "$core_tap"
+        git -C "$core_tap" init --quiet
+        git -C "$core_tap" remote add origin https://github.com/Homebrew/homebrew-core
+        git -C "$core_tap" fetch --quiet --depth=1 origin 4851c1f19466880a685aafb3241e4b20328a0c72
+        git -C "$core_tap" checkout --quiet -B master FETCH_HEAD
+        brew --version
+
+        brew install bash coreutils make docker docker-buildx docker-compose
+
+        start=$SECONDS
+        brew install qemu 2>&1 | tee "$RUNNER_TEMP/qemu-install.log"
+        echo "probe: brew install qemu took $((SECONDS - start)) s"
+        echo "probe: bottles poured:"
+        grep -E '^==> Pouring' "$RUNNER_TEMP/qemu-install.log" || true
+        echo "probe: source builds:"
+        grep -i -E 'from source|^==> (\./configure|meson|cmake|make)' "$RUNNER_TEMP/qemu-install.log" || true
+        qemu-system-x86_64 --version
