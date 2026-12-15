@@ -1,0 +1,1718 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Deep Review: 20261215-095603-pr-1519</title>
+  <style>
+code[class*=language-],pre[class*=language-]{color:#ccc;background:0 0;font-family:Consolas,Monaco,'Andale Mono','Ubuntu Mono',monospace;font-size:1em;text-align:left;white-space:pre;word-spacing:normal;word-break:normal;word-wrap:normal;line-height:1.5;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-hyphens:none;-moz-hyphens:none;-ms-hyphens:none;hyphens:none}pre[class*=language-]{padding:1em;margin:.5em 0;overflow:auto}:not(pre)>code[class*=language-],pre[class*=language-]{background:#2d2d2d}:not(pre)>code[class*=language-]{padding:.1em;border-radius:.3em;white-space:normal}.token.block-comment,.token.cdata,.token.comment,.token.doctype,.token.prolog{color:#999}.token.punctuation{color:#ccc}.token.attr-name,.token.deleted,.token.namespace,.token.tag{color:#e2777a}.token.function-name{color:#6196cc}.token.boolean,.token.function,.token.number{color:#f08d49}.token.class-name,.token.constant,.token.property,.token.symbol{color:#f8c555}.token.atrule,.token.builtin,.token.important,.token.keyword,.token.selector{color:#cc99cd}.token.attr-value,.token.char,.token.regex,.token.string,.token.variable{color:#7ec699}.token.entity,.token.operator,.token.url{color:#67cdcc}.token.bold,.token.important{font-weight:700}.token.italic{font-style:italic}.token.entity{cursor:help}.token.inserted{color:green}
+  </style>
+  <style>
+/* Deep Review — canonical stylesheet
+ * Inlined into each generated HTML file by the beautify-review skill.
+ * Edit this file to change the look of all future reviews.
+ */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  line-height: 1.6;
+  color: #1f2937;
+  background: #f8f9fb;
+  margin: 0;
+  padding: 2rem 1rem;
+}
+main { max-width: 900px; margin: 0 auto; }
+h1 { font-size: 1.6rem; margin-bottom: 0.5rem; color: #111827; }
+h2 { font-size: 1.35rem; margin-top: 2.5rem; margin-bottom: 1rem; color: #111827; border-bottom: 2px solid #e5e7eb; padding-bottom: 0.4rem; }
+h3 { font-size: 1.1rem; margin-top: 1.5rem; margin-bottom: 0.8rem; }
+hr { border: none; border-top: 2px solid #e5e7eb; margin: 2rem 0; }
+a { color: #2563eb; text-decoration: none; }
+a:hover { text-decoration: underline; }
+code { font-family: "SF Mono", "Fira Code", "Fira Mono", Menlo, Consolas, monospace; font-size: 0.85em; background: #f3f4f6; padding: 0.15em 0.35em; border-radius: 4px; }
+
+/* Code blocks — override Prism defaults */
+pre { margin: 0 !important; border-radius: 0 0 8px 8px !important; }
+pre[class*="language-"] { font-size: 0.78rem; line-height: 1.3; }
+pre code { background: none; padding: 0; }
+
+/* Report metadata table */
+.meta-table { width: 100%; border-collapse: collapse; margin-bottom: 1.5rem; }
+.meta-table td { padding: 0.35rem 0.6rem; border: 1px solid #e5e7eb; vertical-align: top; }
+.meta-table td:first-child { font-weight: 600; width: 140px; background: #f9fafb; white-space: nowrap; }
+
+/* Cards — every section and finding lives in a card */
+.card { border-radius: 10px; padding: 1.2rem 1.4rem; margin-bottom: 1.2rem; }
+.card-neutral { background: #f1f3f5; border: 1px solid #d5d9e0; }
+.card-critical { background: #ffeef0; border: 1px solid #f5c6cb; }
+.card-important { background: #fff0e0; border: 1px solid #f5d9a8; }
+.card-suggestion { background: #f0f6ff; border: 1px solid #c7d9f5; }
+.card-design { background: #f0faf4; border: 1px solid #b7e4c7; }
+
+/* Severity section headings — colored to match their cards */
+.section-critical { color: #9b1c1c; }
+.section-important { color: #92400e; }
+.section-suggestion { color: #1e40af; }
+.section-design { color: #065f46; }
+
+/* Agent attribution pills */
+.pill { display: inline-block; font-size: 0.72rem; font-weight: 600; padding: 0.15em 0.55em; border-radius: 999px; margin-right: 0.3em; vertical-align: middle; letter-spacing: 0.01em; }
+.pill-claude { background: #e9d5ff; color: #6b21a8; }
+.pill-codex { background: #d1fae5; color: #065f46; }
+.pill-gemini { background: #ffe4e6; color: #9f1239; }
+.pill-qwen { background: #fed7aa; color: #9a3412; }
+.pill-gemma { background: #fef9c3; color: #854d0e; }
+.pill-glm { background: #cffafe; color: #155e75; }
+
+/* Finding titles */
+.finding-title { font-weight: 700; font-size: 1rem; margin-bottom: 0.6rem; line-height: 1.4; }
+.finding-num { font-weight: 800; }
+.pass-tag, .title-note { font-weight: 400; color: #6b7280; }
+
+/* Code file header — dark bar above each source code block.
+ * The filename is a GitHub permalink to the displayed line range.
+ * Text color is light gray (#adbac7) for the bar, green (#7ee787)
+ * for the hyperlink — matching GitHub's dark-mode file header. */
+.code-file-header { background: #2d333b; color: #adbac7; font-family: "SF Mono", "Fira Code", Menlo, Consolas, monospace; font-size: 0.75rem; padding: 0.4rem 0.9rem; border-radius: 8px 8px 0 0; margin-top: 0.8rem; }
+.code-file-header a { color: #7ee787; }
+.code-file-header a:hover { text-decoration: underline; }
+
+/* Line numbers (CSS counters) and line highlighting */
+.code-line { display: block; }
+.code-line::before {
+  content: counter(line);
+  counter-increment: line;
+  display: inline-block;
+  width: 3em;
+  margin-right: 0.8em;
+  padding-right: 0.5em;
+  text-align: right;
+  color: #636e7b;
+  border-right: 1px solid #3d4556;
+  user-select: none;
+}
+.line-hl { background: rgba(255, 199, 0, 0.18); }
+
+/* Pilcrow anchor links — hidden until parent is hovered */
+.pilcrow { color: #d1d5db; text-decoration: none; font-weight: 400; margin-left: 0.4em; opacity: 0; transition: opacity 0.15s; }
+h2:hover .pilcrow, h3:hover .pilcrow, .finding-title:hover .pilcrow { opacity: 1; }
+.pilcrow:hover { color: #6b7280; text-decoration: none; }
+
+/* Tables written directly in a section body. parseTable classes only the
+ * Retro and Summary tables, so every other one arrives unclassed. */
+table:not([class]) { width: 100%; border-collapse: collapse; margin: 0.8rem 0; font-size: 0.9rem; }
+table:not([class]) th, table:not([class]) td { padding: 0.45rem 0.7rem; border: 1px solid #e5e7eb; text-align: left; vertical-align: top; }
+table:not([class]) th { background: #f3f4f6; font-weight: 600; }
+table:not([class]) tr:nth-child(even) { background: #f9fafb; }
+/* A long path or job name offers no break of its own, so one cell can push
+ * the whole page into a horizontal scroll. Let those tokens wrap. */
+table:not([class]) code { overflow-wrap: anywhere; }
+
+/* Collapsible folds, for the bulk detail a report keeps out of the way */
+details { margin: 0.8rem 0; }
+summary { cursor: pointer; font-weight: 600; }
+
+/* Agent retro summary table */
+.retro-table { width: 100%; border-collapse: collapse; margin-top: 0.8rem; font-size: 0.9rem; table-layout: fixed; }
+.retro-table th, .retro-table td { padding: 0.45rem 0.7rem; border: 1px solid #e5e7eb; text-align: left; }
+.retro-table th { background: #f3f4f6; font-weight: 600; }
+.retro-table tr:nth-child(even) { background: #f9fafb; }
+
+/* Supply-chain Summary table — first column gets breathing room,
+ * numeric middle columns center, header keeps its label on one line. */
+.summary-table { width: 100%; border-collapse: collapse; margin: 0.4rem 0 0.8rem; font-size: 0.92rem; }
+.summary-table th, .summary-table td {
+  padding: 0.4rem 0.7rem;
+  border: 1px solid #d5d9e0;
+  vertical-align: top;
+  text-align: left;
+}
+.summary-table th { background: rgba(255, 255, 255, 0.65); font-weight: 600; white-space: nowrap; }
+.summary-table td:first-child { min-width: 11rem; white-space: nowrap; }
+.summary-table th:not(:first-child):not(:last-child),
+.summary-table td:not(:first-child):not(:last-child) { text-align: center; }
+
+/* Lists and paragraphs inside cards */
+.card ul, .card ol { margin: 0.4rem 0; padding-left: 1.5rem; }
+.card li { margin-bottom: 0.3rem; }
+.card p { margin: 0.5rem 0; }
+.card p:first-child { margin-top: 0; }
+
+/* Supply-chain issue rows — used by issueList for bullets that
+ * uniformly start with a `file:line` reference. The location renders
+ * in a dark bar above the description so the eye picks up the path
+ * separately from the prose. */
+.issue-list { margin: 0.6rem 0; }
+.issue-row {
+  margin-bottom: 0.7rem;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 6px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.55);
+}
+.issue-loc {
+  background: #2d333b;
+  color: #adbac7;
+  padding: 0.3rem 0.7rem;
+  font-family: "SF Mono", "Fira Code", Menlo, Consolas, monospace;
+  font-size: 0.78rem;
+}
+.issue-loc a { color: #7ee787; text-decoration: none; }
+.issue-loc a:hover { text-decoration: underline; }
+.issue-loc code { background: none; padding: 0; color: inherit; font-size: 1em; }
+.issue-desc { padding: 0.55rem 0.8rem; }
+.issue-desc code { font-size: 0.85em; }
+
+/* Verdict highlight in metadata table */
+.verdict { font-weight: 700; }
+
+/* GitHub reference tooltips — shown on hover for #N links */
+.gh-tooltip {
+  position: absolute;
+  background: #1f2328;
+  color: #e6edf3;
+  padding: 0.55em 0.75em;
+  border-radius: 6px;
+  font-size: 0.82rem;
+  line-height: 1.4;
+  max-width: 380px;
+  z-index: 100;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s;
+  box-shadow: 0 3px 12px rgba(0,0,0,0.28);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+.gh-tooltip-state {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 0.15em 0.5em;
+  border-radius: 999px;
+  margin-right: 0.4em;
+  vertical-align: baseline;
+  white-space: nowrap;
+}
+.gh-state-open { background: #238636; color: #fff; }
+.gh-state-closed { background: #848d97; color: #fff; }
+.gh-state-merged { background: #8957e5; color: #fff; }
+.gh-tooltip-title { vertical-align: baseline; }
+
+/* Mobile */
+@media (max-width: 640px) {
+  body { padding: 1rem 0.5rem; }
+  .card { padding: 0.9rem 1rem; }
+  pre code { font-size: 0.72rem; }
+}
+
+/* Reproducers and patches, collapsed so a long block keeps the next finding on screen */
+details.fold { margin: 0.8rem 0; border: 1px solid #d0d7de; border-radius: 8px; overflow: hidden; }
+details.fold > summary { cursor: pointer; padding: 0.45rem 0.9rem; font-size: 0.8rem; font-weight: 600; color: #57606a; background: #f6f8fa; user-select: none; }
+details.fold > summary:hover { background: #eef1f4; }
+details.fold[open] > summary { border-bottom: 1px solid #d0d7de; }
+details.fold pre { border-radius: 0 !important; }
+details.fold .code-file-header { margin-top: 0; border-radius: 0; }
+
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Deep Review: 20261215-095603-pr-1519</h1>
+
+    <table class="meta-table">
+      <tr><td>Date</td><td>2026-12-15 09:56</td></tr>
+      <tr><td>Repo</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2">rancher-sandbox/rancher-desktop-2</a></td></tr>
+      <tr><td>Round</td><td>1 (of target)</td></tr>
+      <tr><td>Author</td><td><a href="https://github.com/mook-as">@mook-as</a></td></tr>
+      <tr><td>PR</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/pull/1519" class="gh-ref" data-title="RDX: Port UI to new API" data-state="open" data-type="pr">#1519</a> — RDX: Port UI to new API</td></tr>
+      <tr><td>Branch</td><td><code>rdx/ui</code></td></tr>
+      <tr><td>Commits</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/f1feca2fd"><code>f1feca2fd</code></a> RDD: Extension design: Update passthrough URLs<br><a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/9f7896f86"><code>9f7896f86</code></a> RDA: Update extension implementation<br><a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/f61475fb4"><code>f61475fb4</code></a> RDA: Add tests for x-rd-extension://<br><a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/8fbd4761a"><code>8fbd4761a</code></a> RDA: RDX: Update extension unit tests</td></tr>
+      <tr><td>Review SHA</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/8fbd4761adf6e1cb00d46faf12eda591735416f3"><code>8fbd4761adf6e1cb00d46faf12eda591735416f3</code></a></td></tr>
+      <tr><td>Reviewers</td><td><span class="pill pill-claude">Claude Opus 5.5</span> (effort: high), <span class="pill pill-codex">Codex GPT 6.3 Astra</span> (effort: high), <span class="pill pill-gemini">Gemini 3.1 Pro</span> (effort: default), <span class="pill pill-gemini">Gemini 3.5 Flash</span> (effort: default)</td></tr>
+      <tr><td>Verdict</td><td><span class="verdict">Merge with fixes</span> &mdash; the exec socket can&#39;t authenticate from the extension&#39;s session, and three client bugs have tested patches</td></tr>
+      <tr><td>Human review</td><td><strong>Report triage</strong> — app-side extension client; no hint fires, and the change deletes nothing and writes none of the user&#39;s files (<code>pkg/rancher-desktop/preload/extensions.ts</code>)</td></tr>
+      <tr><td>Wall-clock time</td><td><code>27 min 25 s (excludes 20 min 23 s waiting on 1 question)</code></td></tr>
+    </table>
+
+    <hr>
+
+    <hr>
+    <h2 id="executive-summary">Executive Summary <a href="#executive-summary" class="pilcrow">&#182;</a></h2>
+
+    <div class="card card-neutral">
+    <p>The PR moves the extension preload from Electron IPC to rdd&#39;s <code>extensions</code> passthrough and adds an <code>/exec</code> WebSocket. This code is unreachable today, because no handler opens the extension view and no backend serves the endpoint. Once both exist, every exec will fail authentication, because the socket opens in the extension&#39;s partition, which never adds the bearer token. A <code>..</code> host also escapes the <code>extensions/</code> path, and the cancel and service-request paths have bugs with tested patches.</p>
+    </div>
+    <hr>
+    <h2 id="critical-issues" class="section-critical">Critical Issues <a href="#critical-issues" class="pilcrow">&#182;</a></h2>
+
+    <div class="card card-critical">
+    <p>None.</p>
+    </div>
+    <hr>
+    <h2 id="important-issues" class="section-important">Important Issues <a href="#important-issues" class="pilcrow">&#182;</a></h2>
+
+    <div class="card card-important" data-file="pkg/rancher-desktop/utils/protocols.ts">
+      <div class="finding-title" id="I1">
+        <span class="finding-num">I1.</span> The exec WebSocket opens in the extension partition, which sends no bearer token <span class="pill pill-claude">Claude Opus 5.5</span> <span class="pill pill-codex">Codex GPT 6.3 Astra</span> <span class="pill pill-gemini">Gemini 3.1 Pro</span><a href="#I1" class="pilcrow">&#182;</a>
+      </div>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/8fbd4761adf6e1cb00d46faf12eda591735416f3/pkg/rancher-desktop/utils/protocols.ts#L98-L111">pkg/rancher-desktop/utils/protocols.ts</a></div>
+      <pre data-start="98" data-line="103-106"><code class="language-ts">          // request/response), and the WebSocket constructor rejects custom
+          // URL schemes outright.  Instead, hand back the real http(s)
+          // passthrough URL as plain text so the caller can connect to it
+          // directly; the WebSocket constructor will upgrade http(s) to
+          // ws(s) itself.
+          return new Response(targetURL.toString());
+        }
+
+        return Electron.net.fetch(new Request(targetURL, request));
+      });
+  }
+
+  return Promise.resolve();
+}</code></pre>
+    <p>Latent until the extension view is wired. For <code>/exec</code> the handler returns the bare API-server URL, and the preload opens <code>new WebSocket(url)</code> from the extension page (<a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/8fbd4761adf6e1cb00d46faf12eda591735416f3/pkg/rancher-desktop/preload/extensions.ts#L257"><code>preload/extensions.ts:257</code></a>, <code>:341</code>). That page runs in the <code>persist:rdx-&lt;id&gt;</code> partition (<a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/8fbd4761adf6e1cb00d46faf12eda591735416f3/pkg/rancher-desktop/window/index.ts#L231"><code>window/index.ts:231</code></a>). Only the default session adds <code>Authorization</code> (<a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/8fbd4761adf6e1cb00d46faf12eda591735416f3/pkg/rancher-desktop/main/networking/index.ts#L89-L99"><code>main/networking/index.ts:89-99</code></a>); the partition&#39;s own hook just drops <code>Origin</code> (<a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/8fbd4761adf6e1cb00d46faf12eda591735416f3/pkg/rancher-desktop/window/index.ts#L251"><code>window/index.ts:251</code></a>).</p>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/8fbd4761adf6e1cb00d46faf12eda591735416f3/pkg/rancher-desktop/preload/extensions.ts#L252-L262">pkg/rancher-desktop/preload/extensions.ts</a></div>
+      <pre data-start="252" data-line="257"><code class="language-typescript">  getExecEndpointURL().then((url) =&gt; {
+    if (closeRequested) {
+      return;
+    }
+
+    socket = new WebSocket(url);
+    socket.addEventListener(&#39;open&#39;, () =&gt; {
+      socket?.send(JSON.stringify(safeOptions));
+    });
+    socket.addEventListener(&#39;message&#39;, (message) =&gt; {
+      if (typeof message.data !== &#39;string&#39;) {</code></pre>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/8fbd4761adf6e1cb00d46faf12eda591735416f3/pkg/rancher-desktop/window/index.ts#L226-L256">pkg/rancher-desktop/window/index.ts</a></div>
+      <pre data-start="226" data-line="231-251"><code class="language-typescript">    sandbox:             true,
+    additionalArguments: [JSON.stringify(extensionContext)],
+  };
+
+  if (currentExtension?.id) {
+    webPreferences.partition = `persist:rdx-${ currentExtension.id }`;
+    const session = Electron.session.fromPartition(webPreferences.partition);
+    const { webRequest } = session;
+    const id = `rdx-preload-${ currentExtension.id }`;
+
+    if (!session.getPreloadScripts().some(script =&gt; script.id === id)) {
+      session.registerPreloadScript({
+        id,
+        filePath: path.join(paths.resources, &#39;preload.js&#39;),
+        type:     &#39;frame&#39;,
+      });
+    }
+
+    webRequest.onBeforeSendHeaders((details, callback) =&gt; {
+      const source = details.webContents?.getURL() ?? &#39;&#39;;
+      const requestHeaders = { ...details.requestHeaders };
+
+      if (isInternalURL(source)) {
+        // If the request is coming from the extension, remove the Origin: header
+        // because it has x-rd-extension:// nonsense (relative to the server).
+        delete requestHeaders.Origin;
+      }
+      callback({ requestHeaders });
+    });
+
+    webRequest.onHeadersReceived((details, callback) =&gt; {</code></pre>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/8fbd4761adf6e1cb00d46faf12eda591735416f3/pkg/rancher-desktop/main/networking/index.ts#L84-L104">pkg/rancher-desktop/main/networking/index.ts</a></div>
+      <pre data-start="84" data-line="89-99"><code class="language-typescript">  const urls = [`${ server }/*`, `${ server.replace(/^http/, &#39;ws&#39;) }/passthrough/*`];
+  const { webRequest } = Electron.session.defaultSession;
+
+  // Attach the authorization headers here because the WebSocket API does not
+  // allow setting it.  Might as well do the REST headers here too.
+  webRequest.onBeforeSendHeaders(
+    { urls },
+    (details, callback) =&gt; {
+      callback({
+        requestHeaders: {
+          ...details.requestHeaders,
+          Authorization: `Bearer ${ kubeConfig.getCurrentUser()?.token ?? &#39;&#39; }`,
+          Origin:        origin,
+          &#39;User-Agent&#39;:  `RancherDesktopFrontend/${ Electron.app.getVersion() } (${ os.platform() })`,
+        },
+      });
+    });
+  // Override CORS headers.
+  webRequest.onHeadersReceived(
+    { urls },
+    (details, callback) =&gt; {</code></pre>
+    <p>The probe below copies both hooks: a WebSocket from a default-session page reaches the server with the token, but the same WebSocket from the partition goes out without one. A scratch rdd control plane answered 401 to <code>/passthrough/</code> without a valid token, and let the instance&#39;s own token through. So every blocking and streaming exec would fail its handshake.</p>
+      <details class="fold">
+        <summary>Reproducer</summary>
+      <pre><code class="language-js">// Save as main.cjs; run:
+//   &lt;repo&gt;/node_modules/electron/dist/Electron.app/Contents/MacOS/Electron \
+//     --user-data-dir=&lt;scratch dir&gt; --disable-gpu main.cjs &lt;results file&gt;
+// Mirrors the app&#39;s session setup: main/networking/index.ts adds a bearer
+// token on the default session only; window/index.ts gives the extension view
+// a `persist:rdx-&lt;id&gt;` partition whose onBeforeSendHeaders only drops Origin.
+// A local server records which requests arrive with the token.
+const { app, BrowserWindow, net, protocol, session } = require(&#39;electron&#39;);
+const fs = require(&#39;fs&#39;);
+const http = require(&#39;http&#39;);
+
+const out = process.argv[process.argv.length - 1];
+const seen = {};
+const record = (path, headers) =&gt; { seen[path] = headers.authorization ?? &#39;(none)&#39;; };
+
+protocol.registerSchemesAsPrivileged([{
+  scheme: &#39;x-rd-extension&#39;,
+  privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true },
+}]);
+
+const server = http.createServer((req, res) =&gt; {
+  record(req.url, req.headers);
+  res.setHeader(&#39;Access-Control-Allow-Origin&#39;, &#39;*&#39;);
+  res.end(&#39;ok&#39;);
+});
+server.on(&#39;upgrade&#39;, (req, socket) =&gt; { record(req.url, req.headers); socket.destroy(); });
+
+function finish() {
+  fs.writeFileSync(out, JSON.stringify(seen, null, 2) + &#39;\n&#39;);
+  app.exit(0);
+}
+
+app.whenReady().then(async() =&gt; {
+  await new Promise(resolve =&gt; server.listen(0, &#39;127.0.0.1&#39;, resolve));
+  const base = `http://127.0.0.1:${ server.address().port }`;
+
+  // networking/index.ts: urls = [`${server}/*`, `${ws server}/passthrough/*`]
+  session.defaultSession.webRequest.onBeforeSendHeaders(
+    { urls: [`${ base }/*`, `${ base.replace(/^http/, &#39;ws&#39;) }/passthrough/*`] },
+    (details, callback) =&gt; callback({ requestHeaders: { ...details.requestHeaders, Authorization: &#39;Bearer probe&#39; } }));
+
+  // window/index.ts: the extension partition only drops Origin.
+  const part = session.fromPartition(&#39;persist:rdx-probe&#39;);
+  part.webRequest.onBeforeSendHeaders((details, callback) =&gt; {
+    const requestHeaders = { ...details.requestHeaders };
+    delete requestHeaders.Origin;
+    callback({ requestHeaders });
+  });
+  // utils/protocols.ts: the handler forwards with Electron.net.fetch.
+  part.protocol.handle(&#39;x-rd-extension&#39;, (request) =&gt; {
+    const url = new URL(request.url);
+    if (url.pathname === &#39;/page&#39;) {
+      return new Response(&#39;&lt;html&gt;&lt;body&gt;probe&lt;/body&gt;&lt;/html&gt;&#39;, { headers: { &#39;content-type&#39;: &#39;text/html&#39; } });
+    }
+    return net.fetch(new Request(`${ base }/passthrough/mock/extensions/x${ url.pathname }`, request));
+  });
+
+  await net.fetch(`${ base }/passthrough/mock/netfetch-main`);
+
+  const ws = (win, path) =&gt; win.webContents.executeJavaScript(`new Promise(resolve =&gt; {
+    const s = new WebSocket(${ JSON.stringify(base + path) });
+    s.onerror = s.onclose = () =&gt; resolve(&#39;done&#39;);
+  })`);
+
+  const extWin = new BrowserWindow({ show: false, webPreferences: { partition: &#39;persist:rdx-probe&#39; } });
+  await extWin.loadURL(&#39;x-rd-extension://6162/page&#39;);
+  await extWin.webContents.executeJavaScript(`fetch(&#39;/proxied&#39;).then(r =&gt; r.text())`);
+  await ws(extWin, &#39;/passthrough/mock/extensions/x/exec-from-partition&#39;);
+
+  const mainWin = new BrowserWindow({ show: false });
+  await mainWin.loadURL(&#39;data:text/html,&lt;html&gt;&lt;body&gt;main&lt;/body&gt;&lt;/html&gt;&#39;);
+  await ws(mainWin, &#39;/passthrough/mock/extensions/x/exec-from-default&#39;);
+
+  finish();
+}).catch((err) =&gt; { seen.error = String(err &amp;&amp; err.stack || err); finish(); });
+
+setTimeout(() =&gt; { seen.timeout = true; finish(); }, 30000);</code></pre>
+      <pre><code class="language-text">$ node_modules/electron/dist/Electron.app/Contents/MacOS/Electron --user-data-dir=&quot;$(mktemp -d)&quot; --disable-gpu main.cjs results.json &amp;&amp; cat results.json
+{
+  &quot;/passthrough/mock/netfetch-main&quot;: &quot;Bearer probe&quot;,
+  &quot;/passthrough/mock/extensions/x/proxied&quot;: &quot;Bearer probe&quot;,
+  &quot;/passthrough/mock/extensions/x/exec-from-partition&quot;: &quot;(none)&quot;,
+  &quot;/passthrough/mock/extensions/x/exec-from-default&quot;: &quot;Bearer probe&quot;
+}</code></pre>
+      </details>
+    <p>Fix: either add the token for this extension&#39;s own <code>/exec</code> URL inside the partition&#39;s existing <code>onBeforeSendHeaders</code> listener, since a second listener would replace it, or proxy the socket through the main process so the page never sees the API URL.</p>
+    <p>No patch: the two fixes differ in design (a token in the extension&#39;s session, or a main-process proxy), so the author picks one.</p>
+    </div>
+    <div class="card card-important" data-file="pkg/rancher-desktop/utils/protocols.ts">
+      <div class="finding-title" id="I2">
+        <span class="finding-num">I2.</span> A <code>..</code> extension host escapes the <code>extensions/</code> passthrough path <span class="pill pill-claude">Claude Opus 5.5</span> <span class="pill pill-gemini">Gemini 3.5 Flash</span><a href="#I2" class="pilcrow">&#182;</a>
+      </div>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/8fbd4761adf6e1cb00d46faf12eda591735416f3/pkg/rancher-desktop/utils/protocols.ts#L164-L177">pkg/rancher-desktop/utils/protocols.ts</a></div>
+      <pre data-start="164" data-line="169-172"><code class="language-ts"> * Translate an x-rd-extension URL path into an extensions passthrough path.
+ * @param pathname Request pathname from x-rd-extension:// URL.
+ * @param search Request query string, including leading `?` when present.
+ * @param extensionName Decoded extension resource name.
+ */
+function getExtensionTargetPath(pathname: string, search: string, extensionName: string): string {
+  const prefix = `extensions/${ encodeURIComponent(extensionName) }`;
+
+  return `${ prefix }${ pathname }${ search }`;
+}
+
+export function setupProtocolHandlers() {
+  try {
+    setupAppProtocolHandler();</code></pre>
+    <p>Latent: today only the default session registers this handler. The host decodes to the extension name, and <code>encodeURIComponent</code> leaves dots alone. So the host <code>2e2e</code> decodes to <code>..</code>, and <code>extensions/../logs/x</code> resolves to <code>/passthrough/mock/logs/x</code>, another endpoint of the same controller, fetched with the default session&#39;s token; <code>.</code> collapses to <code>extensions/logs/x</code>. The handler also takes the caller&#39;s identity from the host, which the page chooses, so once extension partitions register it, one extension&#39;s page can name another extension&#39;s <code>/exec</code> or <code>/socket</code>. The patch closes the dot segments only; the per-partition check belongs with S1.</p>
+      <details class="fold">
+        <summary>Reproducer</summary>
+      <pre><code class="language-ts">// Append inside describe(&#39;x-rd-extension protocol handler&#39;) in
+// pkg/rancher-desktop/utils/__tests__/protocols.spec.ts; run:
+// corepack yarn@4.15.0 test:unit:jest pkg/rancher-desktop/utils/__tests__/protocols.spec.ts -t &#39;dot-segment&#39;
+  it.each([&#39;.&#39;, &#39;..&#39;])(&#39;rejects the dot-segment extension name %j&#39;, async(name) =&gt; {
+    mockDiscovery({ mock: [&#39;extensions&#39;, &#39;logs&#39;] });
+
+    const response = await extensionHandler(new Request(`x-rd-extension://${ hexEncode(name) }/logs/some-container`));
+
+    expect(response.status).toBe(400);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+</code></pre>
+      <pre><code class="language-text">$ corepack yarn@4.15.0 test:unit:jest pkg/rancher-desktop/utils/__tests__/protocols.spec.ts -t &#39;dot-segment&#39;
+FAIL pkg/rancher-desktop/utils/__tests__/protocols.spec.ts
+  ● x-rd-extension protocol handler › rejects the dot-segment extension name &quot;.&quot;
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 400
+    Received: 200
+
+      108 |     const response = await extensionHandler(new Request(`x-rd-extension://${ hexEncode(name) }/logs/some-container`));
+      109 |
+    &gt; 110 |     expect(response.status).toBe(400);
+          |                             ^
+      111 |     expect(fetchMock).not.toHaveBeenCalled();
+      112 |   });
+      113 |
+
+      at pkg/rancher-desktop/utils/__tests__/protocols.spec.ts:110:29
+
+  ● x-rd-extension protocol handler › rejects the dot-segment extension name &quot;..&quot;
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 400
+    Received: 200
+
+      108 |     const response = await extensionHandler(new Request(`x-rd-extension://${ hexEncode(name) }/logs/some-container`));
+      109 |
+    &gt; 110 |     expect(response.status).toBe(400);
+          |                             ^
+      111 |     expect(fetchMock).not.toHaveBeenCalled();
+      112 |   });
+      113 |
+
+      at pkg/rancher-desktop/utils/__tests__/protocols.spec.ts:110:29
+
+Test Suites: 1 failed, 1 total
+Tests:       2 failed, 9 skipped, 11 total
+Snapshots:   0 total
+Time:        3.046 s
+Ran all test suites matching pkg/rancher-desktop/utils/__tests__/protocols.spec.ts with tests matching &quot;dot-segment&quot;.</code></pre>
+      </details>
+    <p>Fix: answer empty and dot-segment names with a 400 before discovery. When each <code>persist:rdx-&lt;id&gt;</code> partition registers the handler, also refuse any host other than its own.</p>
+      <details class="fold">
+        <summary>Patch</summary>
+      <pre><code class="language-diff">diff --git a/pkg/rancher-desktop/utils/__tests__/protocols.spec.ts b/pkg/rancher-desktop/utils/__tests__/protocols.spec.ts
+index 50a5a6eb8..785590326 100644
+--- a/pkg/rancher-desktop/utils/__tests__/protocols.spec.ts
++++ b/pkg/rancher-desktop/utils/__tests__/protocols.spec.ts
+@@ -102,6 +102,15 @@ describe(&#39;x-rd-extension protocol handler&#39;, () =&gt; {
+     expect(target).toBe(`${ kubeServer }/passthrough/mock/extensions/${ encodeURIComponent(&#39;foo/bar:1.0&#39;) }/ui/index.html?a=b`);
+   });
+ 
++  it.each([&#39;.&#39;, &#39;..&#39;])(&#39;rejects the dot-segment extension name %j&#39;, async(name) =&gt; {
++    mockDiscovery({ mock: [&#39;extensions&#39;, &#39;logs&#39;] });
++
++    const response = await extensionHandler(new Request(`x-rd-extension://${ hexEncode(name) }/logs/some-container`));
++
++    expect(response.status).toBe(400);
++    expect(fetchMock).not.toHaveBeenCalled();
++  });
++
+   it(&#39;keeps the method and body of proxied requests&#39;, async() =&gt; {
+     mockDiscovery({ mock: [&#39;extensions&#39;] });
+ 
+diff --git a/pkg/rancher-desktop/utils/protocols.ts b/pkg/rancher-desktop/utils/protocols.ts
+index 89501ab46..553e98137 100644
+--- a/pkg/rancher-desktop/utils/protocols.ts
++++ b/pkg/rancher-desktop/utils/protocols.ts
+@@ -88,6 +88,12 @@ function setupExtensionProtocolHandler(partition?: string): Promise&lt;void&gt; {
+       async(request) =&gt; {
+         const url = new URL(request.url);
+         const extensionName = decodeURIComponent(url.hostname.replace(/(..)/g, &#39;%$1&#39;));
++
++        // encodeURIComponent() leaves dots alone, so a dot-segment name would
++        // resolve outside of the extension&#39;s own passthrough path.
++        if ([&#39;&#39;, &#39;.&#39;, &#39;..&#39;].includes(extensionName)) {
++          return new Response(`Invalid extension name ${ JSON.stringify(extensionName) }`, { status: 400 });
++        }
+         const passthroughBaseURL = await getExtensionPassthroughBaseURL();
+         const targetPath = getExtensionTargetPath(url.pathname, url.search, extensionName);
+         const targetURL = new URL(targetPath, passthroughBaseURL);</code></pre>
+      </details>
+    </div>
+    <div class="card card-important" data-file="pkg/rancher-desktop/preload/extensions.ts">
+      <div class="finding-title" id="I3">
+        <span class="finding-num">I3.</span> A cancelled streaming exec still gets <code>onError</code> <span class="pill pill-codex">Codex GPT 6.3 Astra</span> <span class="pill pill-gemini">Gemini 3.5 Flash</span><a href="#I3" class="pilcrow">&#182;</a>
+      </div>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/8fbd4761adf6e1cb00d46faf12eda591735416f3/pkg/rancher-desktop/preload/extensions.ts#L311-L327">pkg/rancher-desktop/preload/extensions.ts</a></div>
+      <pre data-start="311" data-line="316-322"><code class="language-ts">          console.error(ex);
+        }
+      }
+      finished = true;
+    });
+  }).catch((ex) =&gt; {
+    try {
+      proc[stream].onError?.(ex);
+    } catch (err) {
+      console.error(err);
+    }
+    delete outstandingProcesses[execId];
+  });
+
+  return proc;
+}
+</code></pre>
+    <p>Latent until the extension view is wired. <code>close()</code> sets <code>closeRequested</code>, and the success path honors it (<a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/8fbd4761adf6e1cb00d46faf12eda591735416f3/pkg/rancher-desktop/preload/extensions.ts#L252-L255"><code>extensions.ts:252-255</code></a>). But the discovery-failure <code>catch</code> above and the socket&#39;s <code>error</code> listener (<a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/8fbd4761adf6e1cb00d46faf12eda591735416f3/pkg/rancher-desktop/preload/extensions.ts#L297"><code>extensions.ts:297</code></a>) call <code>onError</code> regardless, so a caller that closed a command still gets an error for it. The existing test <code>does not call onError when the caller closes the process</code> passes because it only exercises the <code>close</code> listener.</p>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/8fbd4761adf6e1cb00d46faf12eda591735416f3/pkg/rancher-desktop/preload/extensions.ts#L247-L260">pkg/rancher-desktop/preload/extensions.ts</a></div>
+      <pre data-start="247" data-line="252-255"><code class="language-typescript">    },
+  }) as execProcess &amp; v1.ExecProcess;
+
+  outstandingProcesses[execId] = proc;
+
+  getExecEndpointURL().then((url) =&gt; {
+    if (closeRequested) {
+      return;
+    }
+
+    socket = new WebSocket(url);
+    socket.addEventListener(&#39;open&#39;, () =&gt; {
+      socket?.send(JSON.stringify(safeOptions));
+    });</code></pre>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/8fbd4761adf6e1cb00d46faf12eda591735416f3/pkg/rancher-desktop/preload/extensions.ts#L292-L302">pkg/rancher-desktop/preload/extensions.ts</a></div>
+      <pre data-start="292" data-line="297"><code class="language-typescript">        socket?.close();
+        delete outstandingProcesses[execId];
+        break;
+      }
+    });
+    socket.addEventListener(&#39;error&#39;, (event) =&gt; {
+      finished = true;
+      try {
+        proc[stream].onError?.(event);
+      } catch (ex) {
+        console.error(ex);</code></pre>
+      <details class="fold">
+        <summary>Reproducer</summary>
+      <pre><code class="language-ts">// Append inside describe(&#39;streaming exec&#39;) in
+// pkg/rancher-desktop/preload/__tests__/extensions.spec.ts; run:
+// corepack yarn@4.15.0 test:unit:jest pkg/rancher-desktop/preload/__tests__/extensions.spec.ts -t &#39;does not call onError when (closed before|the websocket errors after)&#39;
+    it(&#39;does not call onError when closed before the /exec URL fails to resolve&#39;, async() =&gt; {
+      jest.spyOn(globalThis, &#39;fetch&#39;).mockRejectedValue(new Error(&#39;discovery failed&#39;));
+      const { stream, proc } = startStream();
+
+      proc.close();
+      await jest.runAllTimersAsync();
+
+      expect(stream.onError).not.toHaveBeenCalled();
+    });
+
+    it(&#39;does not call onError when the websocket errors after the caller closes the process&#39;, async() =&gt; {
+      jest.spyOn(globalThis, &#39;fetch&#39;).mockResolvedValue({
+        ok:   true,
+        text: () =&gt; Promise.resolve(execURL),
+      } as Response);
+      const { stream, proc } = startStream();
+
+      await jest.runAllTimersAsync();
+      proc.close();
+      MockWebSocket.instances[0].dispatch(&#39;error&#39;, {});
+
+      expect(stream.onError).not.toHaveBeenCalled();
+    });
+</code></pre>
+      <pre><code class="language-text">$ corepack yarn@4.15.0 test:unit:jest pkg/rancher-desktop/preload/__tests__/extensions.spec.ts -t &#39;does not call onError when (closed before|the websocket errors after)&#39;
+FAIL pkg/rancher-desktop/preload/__tests__/extensions.spec.ts
+  ● RDXClient › streaming exec › does not call onError when closed before the /exec URL fails to resolve
+
+    expect(jest.fn()).not.toHaveBeenCalled()
+
+    Expected number of calls: 0
+    Received number of calls: 1
+
+    1: [Error: discovery failed]
+
+      344 |       await jest.runAllTimersAsync();
+      345 |
+    &gt; 346 |       expect(stream.onError).not.toHaveBeenCalled();
+          |                                  ^
+      347 |     });
+      348 |
+      349 |     it(&#39;does not call onError when the websocket errors after the caller closes the process&#39;, async() =&gt; {
+
+      at Object.&lt;anonymous&gt; (pkg/rancher-desktop/preload/__tests__/extensions.spec.ts:346:34)
+
+  ● RDXClient › streaming exec › does not call onError when the websocket errors after the caller closes the process
+
+    expect(jest.fn()).not.toHaveBeenCalled()
+
+    Expected number of calls: 0
+    Received number of calls: 1
+
+    1: {}
+
+      358 |       MockWebSocket.instances[0].dispatch(&#39;error&#39;, {});
+      359 |
+    &gt; 360 |       expect(stream.onError).not.toHaveBeenCalled();
+          |                                  ^
+      361 |     });
+      362 |
+      363 |     it(&#39;passes output chunks through unchanged by default&#39;, async() =&gt; {
+
+      at Object.&lt;anonymous&gt; (pkg/rancher-desktop/preload/__tests__/extensions.spec.ts:360:34)
+
+Test Suites: 1 failed, 1 total
+Tests:       2 failed, 22 skipped, 24 total
+Snapshots:   0 total
+Time:        3.503 s
+Ran all test suites matching pkg/rancher-desktop/preload/__tests__/extensions.spec.ts with tests matching &quot;does not call onError when (closed before|the websocket errors after)&quot;.</code></pre>
+      </details>
+    <p>Fix: return early from both callbacks when <code>closeRequested</code> is set.</p>
+      <details class="fold">
+        <summary>Patch</summary>
+      <pre><code class="language-diff">diff --git a/pkg/rancher-desktop/preload/__tests__/extensions.spec.ts b/pkg/rancher-desktop/preload/__tests__/extensions.spec.ts
+index b74deab60..254a80404 100644
+--- a/pkg/rancher-desktop/preload/__tests__/extensions.spec.ts
++++ b/pkg/rancher-desktop/preload/__tests__/extensions.spec.ts
+@@ -336,6 +336,30 @@ describe(&#39;RDXClient&#39;, () =&gt; {
+       expect(stream.onError).toHaveBeenCalledWith(new Error(&#39;discovery failed&#39;));
+     });
+ 
++    it(&#39;does not call onError when closed before the /exec URL fails to resolve&#39;, async() =&gt; {
++      jest.spyOn(globalThis, &#39;fetch&#39;).mockRejectedValue(new Error(&#39;discovery failed&#39;));
++      const { stream, proc } = startStream();
++
++      proc.close();
++      await jest.runAllTimersAsync();
++
++      expect(stream.onError).not.toHaveBeenCalled();
++    });
++
++    it(&#39;does not call onError when the websocket errors after the caller closes the process&#39;, async() =&gt; {
++      jest.spyOn(globalThis, &#39;fetch&#39;).mockResolvedValue({
++        ok:   true,
++        text: () =&gt; Promise.resolve(execURL),
++      } as Response);
++      const { stream, proc } = startStream();
++
++      await jest.runAllTimersAsync();
++      proc.close();
++      MockWebSocket.instances[0].dispatch(&#39;error&#39;, {});
++
++      expect(stream.onError).not.toHaveBeenCalled();
++    });
++
+     it(&#39;passes output chunks through unchanged by default&#39;, async() =&gt; {
+       jest.spyOn(globalThis, &#39;fetch&#39;).mockResolvedValue({
+         ok:   true,
+diff --git a/pkg/rancher-desktop/preload/extensions.ts b/pkg/rancher-desktop/preload/extensions.ts
+index f94461c80..1e26737e2 100644
+--- a/pkg/rancher-desktop/preload/extensions.ts
++++ b/pkg/rancher-desktop/preload/extensions.ts
+@@ -295,6 +295,9 @@ function startStreamingExec(execId: string, safeOptions: SpawnOptions, streamOpt
+       }
+     });
+     socket.addEventListener(&#39;error&#39;, (event) =&gt; {
++      if (closeRequested) {
++        return;
++      }
+       finished = true;
+       try {
+         proc[stream].onError?.(event);
+@@ -314,6 +317,9 @@ function startStreamingExec(execId: string, safeOptions: SpawnOptions, streamOpt
+       finished = true;
+     });
+   }).catch((ex) =&gt; {
++    if (closeRequested) {
++      return;
++    }
+     try {
+       proc[stream].onError?.(ex);
+     } catch (err) {</code></pre>
+      </details>
+    </div>
+    <div class="card card-important" data-file="pkg/rancher-desktop/preload/extensions.ts">
+      <div class="finding-title" id="I4">
+        <span class="finding-num">I4.</span> <code>service.request()</code> sends a body with GET and HEAD, labels JSON as text, and lets relative paths leave <code>/socket/</code> <span class="pill pill-codex">Codex GPT 6.3 Astra</span> <span class="pill pill-gemini">Gemini 3.5 Flash</span><a href="#I4" class="pilcrow">&#182;</a>
+      </div>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/8fbd4761adf6e1cb00d46faf12eda591735416f3/pkg/rancher-desktop/preload/extensions.ts#L538-L556">pkg/rancher-desktop/preload/extensions.ts</a></div>
+      <pre data-start="538" data-line="543-551"><code class="language-ts">
+    // Extension pages run under x-rd-extension://&lt;id&gt;/ui/...; the VM service
+    // endpoint is available at x-rd-extension://&lt;id&gt;/socket.
+    const socketEndpoint = new URL(&#39;/socket&#39;, document.location.href);
+    let url = config.url;
+    let body = config.data;
+
+    if (body &amp;&amp; typeof body === &#39;object&#39; &amp;&amp; !isFetchBodyInit(body)) {
+      body = JSON.stringify(body);
+    }
+
+    if (!URL.canParse(url)) {
+      url = new URL(url.replace(/^\//, &#39;&#39;), `${ socketEndpoint.href }/`).href;
+    }
+
+    const response = await fetch(url, {
+      method:  config.method,
+      headers: config.headers,
+      body,</code></pre>
+    <p>Latent until the extension view is wired. Three defects share this function:</p>
+    <ul>
+      <li>The SDK&#39;s own <code>request()</code> example passes <code>data</code> with a GET (<code>@docker/extension-api-client-types</code>, <code>dist/v1/http-service.d.ts:75-81</code>). The code turns it into a body, and <code>fetch</code> throws <code>Request with GET/HEAD method cannot have body.</code></li>
+      <li>An object body gets stringified without a <code>Content-Type</code>, so it goes out as <code>text/plain</code>, while <code>post()</code> labels the same object JSON (<a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/8fbd4761adf6e1cb00d46faf12eda591735416f3/pkg/rancher-desktop/preload/extensions.ts#L508-L511"><code>extensions.ts:508-511</code></a>).</li>
+      <li>With the leading slash stripped, <code>/build:info</code> parses with the scheme <code>build:</code>, and <code>../info</code> resolves outside <code>/socket/</code>.</li>
+    </ul>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/8fbd4761adf6e1cb00d46faf12eda591735416f3/pkg/rancher-desktop/preload/extensions.ts#L503-L516">pkg/rancher-desktop/preload/extensions.ts</a></div>
+      <pre data-start="503" data-line="508-511"><code class="language-typescript">   * that wraps ddClient.extension.vm.service.request().
+   */
+  protected makeRequest(method: string, url: string, data?: any): Promise&lt;unknown&gt; {
+    const headers: Record&lt;string, string&gt; = {};
+
+    if (typeof data === &#39;object&#39;) {
+      // For objects, pass the value as JSON.
+      headers[&#39;Content-Type&#39;] = &#39;application/json&#39;;
+      data = JSON.stringify(data);
+    }
+
+    return this.request({
+      method, url, data, headers,
+    });</code></pre>
+    <p>The merge-base sent these requests to the main process over IPC, so all three defects are new in this PR.</p>
+      <details class="fold">
+        <summary>Reproducer</summary>
+      <pre><code class="language-ts">// Append inside describe(&#39;extension.vm.service.request&#39;) in
+// pkg/rancher-desktop/preload/__tests__/extensions.spec.ts; run:
+// corepack yarn@4.15.0 test:unit:jest pkg/rancher-desktop/preload/__tests__/extensions.spec.ts -t &#39;(keeps the relative URL|sends no body|labels an object body)&#39;
+    it.each([
+      [&#39;/build:info?q=1&#39;, &#39;x-rd-extension://000000000000/socket/build:info?q=1&#39;],
+      [&#39;../info&#39;, &#39;x-rd-extension://000000000000/socket/info&#39;],
+    ])(&#39;keeps the relative URL %j under the extension socket endpoint&#39;, async(url, expected) =&gt; {
+      jest.spyOn(globalThis, &#39;fetch&#39;).mockResolvedValue({
+        status: 200,
+        text:   () =&gt; Promise.resolve(&#39;&#39;),
+      } as Response);
+
+      const client = new RDXClient();
+
+      await client.extension.vm!.service!.get(url);
+      const [calledUrl] = (globalThis.fetch as jest.Mock).mock.calls[0] as [string, unknown];
+
+      expect(calledUrl).toBe(expected);
+    });
+
+    it.each([&#39;GET&#39;, &#39;HEAD&#39;])(&#39;sends no body with a %s request&#39;, async(method) =&gt; {
+      jest.spyOn(globalThis, &#39;fetch&#39;).mockResolvedValue({
+        status: 200,
+        text:   () =&gt; Promise.resolve(&#39;&#39;),
+      } as Response);
+
+      const client = new RDXClient();
+
+      await client.extension.vm!.service!.request({
+        method, url: &#39;/values&#39;, headers: {}, data: {},
+      });
+      const [, init] = (globalThis.fetch as jest.Mock).mock.calls[0] as [string, RequestInit];
+
+      expect(init.body).toBeUndefined();
+    });
+
+    it(&#39;labels an object body as JSON&#39;, async() =&gt; {
+      jest.spyOn(globalThis, &#39;fetch&#39;).mockResolvedValue({
+        status: 200,
+        text:   () =&gt; Promise.resolve(&#39;&#39;),
+      } as Response);
+
+      const client = new RDXClient();
+
+      await client.extension.vm!.service!.request({
+        method: &#39;POST&#39;, url: &#39;/values&#39;, headers: {}, data: { key: &#39;value&#39; },
+      });
+      const [, init] = (globalThis.fetch as jest.Mock).mock.calls[0] as [string, RequestInit];
+
+      expect(init.body).toBe(&#39;{&quot;key&quot;:&quot;value&quot;}&#39;);
+      expect(init.headers).toEqual({ &#39;Content-Type&#39;: &#39;application/json&#39; });
+    });
+</code></pre>
+      <pre><code class="language-text">$ corepack yarn@4.15.0 test:unit:jest pkg/rancher-desktop/preload/__tests__/extensions.spec.ts -t &#39;(keeps the relative URL|sends no body|labels an object body)&#39;
+FAIL pkg/rancher-desktop/preload/__tests__/extensions.spec.ts
+  ● RDXClient › extension.vm.service.request › keeps the relative URL &quot;/build:info?q=1&quot; under the extension socket endpoint
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: &quot;x-rd-extension://000000000000/socket/build:info?q=1&quot;
+    Received: &quot;build:info?q=1&quot;
+
+      430 |       const [calledUrl] = (globalThis.fetch as jest.Mock).mock.calls[0] as [string, unknown];
+      431 |
+    &gt; 432 |       expect(calledUrl).toBe(expected);
+          |                         ^
+      433 |     });
+      434 |
+      435 |     it.each([&#39;GET&#39;, &#39;HEAD&#39;])(&#39;sends no body with a %s request&#39;, async(method) =&gt; {
+
+      at pkg/rancher-desktop/preload/__tests__/extensions.spec.ts:432:25
+
+  ● RDXClient › extension.vm.service.request › keeps the relative URL &quot;../info&quot; under the extension socket endpoint
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: &quot;x-rd-extension://000000000000/socket/info&quot;
+    Received: &quot;x-rd-extension://000000000000/info&quot;
+
+      430 |       const [calledUrl] = (globalThis.fetch as jest.Mock).mock.calls[0] as [string, unknown];
+      431 |
+    &gt; 432 |       expect(calledUrl).toBe(expected);
+          |                         ^
+      433 |     });
+      434 |
+      435 |     it.each([&#39;GET&#39;, &#39;HEAD&#39;])(&#39;sends no body with a %s request&#39;, async(method) =&gt; {
+
+      at pkg/rancher-desktop/preload/__tests__/extensions.spec.ts:432:25
+
+  ● RDXClient › extension.vm.service.request › sends no body with a GET request
+
+    expect(received).toBeUndefined()
+
+    Received: &quot;{}&quot;
+
+      446 |       const [, init] = (globalThis.fetch as jest.Mock).mock.calls[0] as [string, RequestInit];
+      447 |
+    &gt; 448 |       expect(init.body).toBeUndefined();
+          |                         ^
+      449 |     });
+      450 |
+      451 |     it(&#39;labels an object body as JSON&#39;, async() =&gt; {
+
+      at pkg/rancher-desktop/preload/__tests__/extensions.spec.ts:448:25
+
+  ● RDXClient › extension.vm.service.request › sends no body with a HEAD request
+
+    expect(received).toBeUndefined()
+
+    Received: &quot;{}&quot;
+
+      446 |       const [, init] = (globalThis.fetch as jest.Mock).mock.calls[0] as [string, RequestInit];
+      447 |
+    &gt; 448 |       expect(init.body).toBeUndefined();
+          |                         ^
+      449 |     });
+      450 |
+      451 |     it(&#39;labels an object body as JSON&#39;, async() =&gt; {
+
+      at pkg/rancher-desktop/preload/__tests__/extensions.spec.ts:448:25
+
+  ● RDXClient › extension.vm.service.request › labels an object body as JSON
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 3
+    + Received  + 1
+
+    - Object {
+    -   &quot;Content-Type&quot;: &quot;application/json&quot;,
+    - }
+    + Object {}
+
+      463 |
+      464 |       expect(init.body).toBe(&#39;{&quot;key&quot;:&quot;value&quot;}&#39;);
+    &gt; 465 |       expect(init.headers).toEqual({ &#39;Content-Type&#39;: &#39;application/json&#39; });
+          |                            ^
+      466 |     });
+      467 |
+      468 |     it(&#39;fetches absolute URLs directly, bypassing the extension socket endpoint&#39;, async() =&gt; {
+
+      at Object.&lt;anonymous&gt; (pkg/rancher-desktop/preload/__tests__/extensions.spec.ts:465:28)
+
+Test Suites: 1 failed, 1 total
+Tests:       5 failed, 19 skipped, 24 total
+Snapshots:   0 total
+Time:        3.218 s
+Ran all test suites matching pkg/rancher-desktop/preload/__tests__/extensions.spec.ts with tests matching &quot;(keeps the relative URL|sends no body|labels an object body)&quot;.</code></pre>
+      </details>
+    <p>Fix: drop the body for GET and HEAD, add <code>Content-Type: application/json</code> when the caller set none, and resolve relative paths against the root before prefixing the socket path. The patch applies with or without I3&#39;s.</p>
+      <details class="fold">
+        <summary>Patch</summary>
+      <pre><code class="language-diff">diff --git a/pkg/rancher-desktop/preload/__tests__/extensions.spec.ts b/pkg/rancher-desktop/preload/__tests__/extensions.spec.ts
+index b74deab60..254a80404 100644
+--- a/pkg/rancher-desktop/preload/__tests__/extensions.spec.ts
++++ b/pkg/rancher-desktop/preload/__tests__/extensions.spec.ts
+@@ -391,6 +415,56 @@ describe(&#39;RDXClient&#39;, () =&gt; {
+       expect(calledUrl).toBe(&#39;x-rd-extension://000000000000/socket/foo/bar&#39;);
+     });
+ 
++    it.each([
++      [&#39;/build:info?q=1&#39;, &#39;x-rd-extension://000000000000/socket/build:info?q=1&#39;],
++      [&#39;../info&#39;, &#39;x-rd-extension://000000000000/socket/info&#39;],
++    ])(&#39;keeps the relative URL %j under the extension socket endpoint&#39;, async(url, expected) =&gt; {
++      jest.spyOn(globalThis, &#39;fetch&#39;).mockResolvedValue({
++        status: 200,
++        text:   () =&gt; Promise.resolve(&#39;&#39;),
++      } as Response);
++
++      const client = new RDXClient();
++
++      await client.extension.vm!.service!.get(url);
++      const [calledUrl] = (globalThis.fetch as jest.Mock).mock.calls[0] as [string, unknown];
++
++      expect(calledUrl).toBe(expected);
++    });
++
++    it.each([&#39;GET&#39;, &#39;HEAD&#39;])(&#39;sends no body with a %s request&#39;, async(method) =&gt; {
++      jest.spyOn(globalThis, &#39;fetch&#39;).mockResolvedValue({
++        status: 200,
++        text:   () =&gt; Promise.resolve(&#39;&#39;),
++      } as Response);
++
++      const client = new RDXClient();
++
++      await client.extension.vm!.service!.request({
++        method, url: &#39;/values&#39;, headers: {}, data: {},
++      });
++      const [, init] = (globalThis.fetch as jest.Mock).mock.calls[0] as [string, RequestInit];
++
++      expect(init.body).toBeUndefined();
++    });
++
++    it(&#39;labels an object body as JSON&#39;, async() =&gt; {
++      jest.spyOn(globalThis, &#39;fetch&#39;).mockResolvedValue({
++        status: 200,
++        text:   () =&gt; Promise.resolve(&#39;&#39;),
++      } as Response);
++
++      const client = new RDXClient();
++
++      await client.extension.vm!.service!.request({
++        method: &#39;POST&#39;, url: &#39;/values&#39;, headers: {}, data: { key: &#39;value&#39; },
++      });
++      const [, init] = (globalThis.fetch as jest.Mock).mock.calls[0] as [string, RequestInit];
++
++      expect(init.body).toBe(&#39;{&quot;key&quot;:&quot;value&quot;}&#39;);
++      expect(init.headers).toEqual({ &#39;Content-Type&#39;: &#39;application/json&#39; });
++    });
++
+     it(&#39;fetches absolute URLs directly, bypassing the extension socket endpoint&#39;, async() =&gt; {
+       jest.spyOn(globalThis, &#39;fetch&#39;).mockResolvedValue({
+         status: 200,
+diff --git a/pkg/rancher-desktop/preload/extensions.ts b/pkg/rancher-desktop/preload/extensions.ts
+index f94461c80..1e26737e2 100644
+--- a/pkg/rancher-desktop/preload/extensions.ts
++++ b/pkg/rancher-desktop/preload/extensions.ts
+@@ -540,19 +546,29 @@ export class RDXClient implements v1.DockerDesktopClient {
+     // endpoint is available at x-rd-extension://&lt;id&gt;/socket.
+     const socketEndpoint = new URL(&#39;/socket&#39;, document.location.href);
+     let url = config.url;
+-    let body = config.data;
++    const headers = { ...config.headers };
++    // `fetch` refuses a body on GET and HEAD requests.
++    let body = [&#39;GET&#39;, &#39;HEAD&#39;].includes(config.method.toUpperCase()) ? undefined : config.data;
+ 
+     if (body &amp;&amp; typeof body === &#39;object&#39; &amp;&amp; !isFetchBodyInit(body)) {
+       body = JSON.stringify(body);
++      if (!Object.keys(headers).some(name =&gt; name.toLowerCase() === &#39;content-type&#39;)) {
++        headers[&#39;Content-Type&#39;] = &#39;application/json&#39;;
++      }
+     }
+ 
+     if (!URL.canParse(url)) {
+-      url = new URL(url.replace(/^\//, &#39;&#39;), `${ socketEndpoint.href }/`).href;
++      // Resolve against the root first, so that neither a colon in the first
++      // segment nor `..` can take the path out of the socket endpoint.
++      const relative = new URL(`./${ url.replace(/^\//, &#39;&#39;) }`, new URL(&#39;/&#39;, socketEndpoint));
++
++      relative.pathname = `${ socketEndpoint.pathname }${ relative.pathname }`;
++      url = relative.href;
+     }
+ 
+     const response = await fetch(url, {
+-      method:  config.method,
+-      headers: config.headers,
++      method: config.method,
++      headers,
+       body,
+     });
+     const responseText = await response.text();</code></pre>
+      </details>
+    </div>
+    <hr>
+    <h2 id="suggestions" class="section-suggestion">Suggestions <a href="#suggestions" class="pilcrow">&#182;</a></h2>
+
+    <div class="card card-suggestion" data-file="pkg/rancher-desktop/window/index.ts">
+      <div class="finding-title" id="S1">
+        <span class="finding-num">S1.</span> The extension partition never gets the <code>x-rd-extension</code> handler <span class="pill pill-claude">Claude Opus 5.5</span> <span class="pill pill-codex">Codex GPT 6.3 Astra</span> <span class="pill pill-gemini">Gemini 3.5 Flash</span><a href="#S1" class="pilcrow">&#182;</a>
+      </div>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/8fbd4761adf6e1cb00d46faf12eda591735416f3/pkg/rancher-desktop/window/index.ts#L225-L237">pkg/rancher-desktop/window/index.ts</a></div>
+      <pre data-start="225" data-line="230-232"><code class="language-ts">    contextIsolation:    true,
+    sandbox:             true,
+    additionalArguments: [JSON.stringify(extensionContext)],
+  };
+
+  if (currentExtension?.id) {
+    webPreferences.partition = `persist:rdx-${ currentExtension.id }`;
+    const session = Electron.session.fromPartition(webPreferences.partition);
+    const { webRequest } = session;
+    const id = `rdx-preload-${ currentExtension.id }`;
+
+    if (!session.getPreloadScripts().some(script =&gt; script.id === id)) {
+      session.registerPreloadScript({</code></pre>
+    <p><code>extensions/register-protocol</code> (<a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/8fbd4761adf6e1cb00d46faf12eda591735416f3/pkg/rancher-desktop/utils/protocols.ts#L179"><code>protocols.ts:179</code></a>) has no caller, and Electron keeps protocol handlers per session. So <code>extensionNavigate()</code> would load an <code>x-rd-extension://</code> URL that the partition&#39;s session can&#39;t serve. Today <code>createView()</code> never runs, because <code>extensions/open</code> has no main-process handler. When wiring it, register the protocol on the partition before navigating, and pin that registration to the partition&#39;s own host (see I2).</p>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/8fbd4761adf6e1cb00d46faf12eda591735416f3/pkg/rancher-desktop/utils/protocols.ts#L174-L184">pkg/rancher-desktop/utils/protocols.ts</a></div>
+      <pre data-start="174" data-line="179"><code class="language-typescript">
+export function setupProtocolHandlers() {
+  try {
+    setupAppProtocolHandler();
+    setupExtensionProtocolHandler();
+    mainEvents.handle(&#39;extensions/register-protocol&#39;, setupExtensionProtocolHandler);
+
+    protocolsRegistered.resolve();
+  } catch (ex) {
+    console.error(&#39;Error registering protocol handlers:&#39;, ex);
+  }</code></pre>
+    </div>
+    <div class="card card-suggestion" data-file="pkg/rancher-desktop/preload/extensions.ts">
+      <div class="finding-title" id="S2">
+        <span class="finding-num">S2.</span> The same host is both the Extension&#39;s name and its image <span class="pill pill-claude">Claude Opus 5.5</span> <span class="pill pill-codex">Codex GPT 6.3 Astra</span><a href="#S2" class="pilcrow">&#182;</a>
+      </div>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/8fbd4761adf6e1cb00d46faf12eda591735416f3/pkg/rancher-desktop/preload/extensions.ts#L588-L598">pkg/rancher-desktop/preload/extensions.ts</a></div>
+      <pre data-start="588" data-line="593"><code class="language-ts">        delete:  (url: string) =&gt; this.makeRequest(&#39;DELETE&#39;, url),
+        head:    (url: string) =&gt; this.makeRequest(&#39;HEAD&#39;, url),
+      },
+    },
+    host:    { cli: { exec: getExec(&#39;host&#39;) } },
+    image:   extensionContext.extensionVersion ? `${ extensionId }:${ extensionContext.extensionVersion }` : extensionId,
+    id:      extensionId,
+    version: extensionContext.extensionVersion ?? &#39;&#39;,
+  };
+
+  desktopUI = {</code></pre>
+    <p>The handler documents the host as the Extension&#39;s <code>.metadata.name</code> (<a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/8fbd4761adf6e1cb00d46faf12eda591735416f3/pkg/rancher-desktop/utils/protocols.ts#L167"><code>protocols.ts:167</code></a>), which <code>api_extensions.md</code> uses for <code>${extension}</code>. But the preload builds <code>ddClient.extension.image</code> from the same host, both producers (<a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/8fbd4761adf6e1cb00d46faf12eda591735416f3/pkg/rancher-desktop/components/Nav.vue#L167"><code>components/Nav.vue:167</code></a>, <a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/8fbd4761adf6e1cb00d46faf12eda591735416f3/pkg/rancher-desktop/components/NavIconExtension.vue#L27"><code>components/NavIconExtension.vue:27</code></a>) still encode the RD1 image id, and the new test routes <code>foo/bar:1.0</code>. The design lets a name differ from its image (<code>name: can-be-called-anything</code> in the doc&#39;s example), so one of the two will be wrong. Carry the image separately, for example in <code>extensionContext</code>, and test a name that differs from its image.</p>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/8fbd4761adf6e1cb00d46faf12eda591735416f3/pkg/rancher-desktop/utils/protocols.ts#L162-L172">pkg/rancher-desktop/utils/protocols.ts</a></div>
+      <pre data-start="162" data-line="167"><code class="language-typescript">
+/**
+ * Translate an x-rd-extension URL path into an extensions passthrough path.
+ * @param pathname Request pathname from x-rd-extension:// URL.
+ * @param search Request query string, including leading `?` when present.
+ * @param extensionName Decoded extension resource name.
+ */
+function getExtensionTargetPath(pathname: string, search: string, extensionName: string): string {
+  const prefix = `extensions/${ encodeURIComponent(extensionName) }`;
+
+  return `${ prefix }${ pathname }${ search }`;</code></pre>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/8fbd4761adf6e1cb00d46faf12eda591735416f3/pkg/rancher-desktop/components/Nav.vue#L162-L172">pkg/rancher-desktop/components/Nav.vue</a></div>
+      <pre data-start="162" data-line="167"><code class="language-markup">      return {
+        name:   &#39;rdx-root-src-id&#39;,
+        params: {
+          root,
+          src,
+          id: hexEncode(id),
+        },
+      };
+    },
+    isRouteActive(route: string): boolean {
+      // It is needed e.g. for sub-route /images/add not matching /Images</code></pre>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/8fbd4761adf6e1cb00d46faf12eda591735416f3/pkg/rancher-desktop/components/NavIconExtension.vue#L22-L32">pkg/rancher-desktop/components/NavIconExtension.vue</a></div>
+      <pre data-start="22" data-line="27"><code class="language-markup">  data() {
+    return { imageError: false };
+  },
+  computed: {
+    imageUri(): string {
+      return `x-rd-extension://${ hexEncode(this.extensionId) }/icon.svg`;
+    },
+    isKnownMonochrome(): boolean {
+      return !!this.extensionId &amp;&amp; knownMonochromeIcons.includes(this.extensionId.split(&#39;:&#39;)[0]);
+    },
+  },</code></pre>
+    </div>
+    <div class="card card-suggestion" data-file="pkg/rancher-desktop/preload/extensions.ts">
+      <div class="finding-title" id="S3">
+        <span class="finding-num">S3.</span> No test covers a command that exits with a failure <span class="pill pill-codex">Codex GPT 6.3 Astra</span><a href="#S3" class="pilcrow">&#182;</a>
+      </div>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/8fbd4761adf6e1cb00d46faf12eda591735416f3/pkg/rancher-desktop/preload/extensions.ts#L410-L422">pkg/rancher-desktop/preload/extensions.ts</a></div>
+      <pre data-start="410" data-line="415-417"><code class="language-ts">    parseJsonObject() {
+      return JSON.parse(response.stdout);
+    },
+  };
+
+  if (result.signal || result.code) {
+    throw result;
+  }
+
+  return result;
+}
+
+/**</code></pre>
+    <p>With these three lines deleted, all 17 tests in <code>extensions.spec.ts</code> still pass (run during this review), so a failed command could resolve as a success unnoticed. Add blocking cases for a non-zero exit code and for a signal, asserting the rejected <code>code</code> or <code>signal</code>, <code>cmd</code>, <code>stdout</code> and <code>stderr</code>.</p>
+    </div>
+    <div class="card card-suggestion" data-file="rdd/pkg/controllers/mock/mock_controller.go">
+      <div class="finding-title" id="S4">
+        <span class="finding-num">S4.</span> The PR body overstates what runs the new code <span class="pill pill-codex">Codex GPT 6.3 Astra</span><a href="#S4" class="pilcrow">&#182;</a>
+      </div>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/8fbd4761adf6e1cb00d46faf12eda591735416f3/rdd/pkg/controllers/mock/mock_controller.go#L52-L62">rdd/pkg/controllers/mock/mock_controller.go</a></div>
+      <pre data-start="52" data-line="57"><code class="language-go">}
+
+func newController() *controller {
+	c := &amp;controller{}
+	c.passthroughs = map[string]http.Handler{
+		&quot;logs&quot;: http.HandlerFunc(c.handleLogs),
+	}
+	return c
+}
+
+var (</code></pre>
+    <p>The body says the client &quot;just works off the mock controller for E2E tests&quot;. But the mock registers only <code>logs</code>, and <a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/8fbd4761adf6e1cb00d46faf12eda591735416f3/e2e/extensions.e2e.spec.ts#L37"><code>e2e/extensions.e2e.spec.ts:37</code></a> is <code>test.describe.fixme</code>. Given the mock&#39;s real discovery data, the handler throws <code>No passthrough controller found for extensions endpoint</code>. Only this PR&#39;s unit tests reach the new code, so say that in the body.</p>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/8fbd4761adf6e1cb00d46faf12eda591735416f3/e2e/extensions.e2e.spec.ts#L32-L42">e2e/extensions.e2e.spec.ts</a></div>
+      <pre data-start="32" data-line="37"><code class="language-typescript">const execPath = process.execPath.replace(/\\/g, &#39;/&#39;);
+
+let console: Log;
+const NAMESPACE = &#39;rancher-desktop-extensions&#39;;
+
+test.describe.fixme(&#39;Extensions&#39;, () =&gt; {
+  let app: ElectronApplication;
+  let page: Page;
+  let isContainerd = false;
+
+  async function ctrctl(...args: string[]) {</code></pre>
+    </div>
+    <div class="card card-suggestion" data-file="pkg/rancher-desktop/preload/extensions.ts">
+      <div class="finding-title" id="S5">
+        <span class="finding-num">S5.</span> Output without a trailing newline is lost when a split-lines command exits <span class="pill pill-codex">Codex GPT 6.3 Astra</span> <span class="pill pill-gemini">Gemini 3.1 Pro</span> <span class="pill pill-gemini">Gemini 3.5 Flash</span><a href="#S5" class="pilcrow">&#182;</a>
+      </div>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/8fbd4761adf6e1cb00d46faf12eda591735416f3/pkg/rancher-desktop/preload/extensions.ts#L280-L297">pkg/rancher-desktop/preload/extensions.ts</a></div>
+      <pre data-start="280" data-line="285-292"><code class="language-ts">          console.error(ex);
+        }
+        socket?.close();
+        delete outstandingProcesses[execId];
+        break;
+      case &#39;close&#39;:
+        finished = true;
+        try {
+          proc[stream].onClose?.(typeof event.result === &#39;number&#39; ? event.result : -1);
+        } catch (ex) {
+          console.error(ex);
+        }
+        socket?.close();
+        delete outstandingProcesses[execId];
+        break;
+      }
+    });
+    socket.addEventListener(&#39;error&#39;, (event) =&gt; {</code></pre>
+    <p>With <code>splitOutputLines</code>, a last chunk without a newline stays in the buffer, and <code>close</code> calls <code>onClose</code> without flushing it, so <code>printf done</code> loses its output. The merge-base&#39;s IPC close handler had the same gap. Flush each non-empty buffer before <code>onClose</code>, and extend the split-lines test through the close.</p>
+    </div>
+    <div class="card card-suggestion" data-file="pkg/rancher-desktop/preload/extensions.ts">
+      <div class="finding-title" id="S6">
+        <span class="finding-num">S6.</span> The service error leaves out the SDK&#39;s <code>name</code> <span class="pill pill-codex">Codex GPT 6.3 Astra</span> <span class="pill pill-gemini">Gemini 3.5 Flash</span><a href="#S6" class="pilcrow">&#182;</a>
+      </div>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/8fbd4761adf6e1cb00d46faf12eda591735416f3/pkg/rancher-desktop/preload/extensions.ts#L568-L581">pkg/rancher-desktop/preload/extensions.ts</a></div>
+      <pre data-start="568" data-line="573-576"><code class="language-ts">
+    if (response.status &gt;= 200 &amp;&amp; response.status &lt; 300) {
+      return message;
+    }
+
+    return Promise.reject({
+      statusCode: response.status,
+      message:    typeof message === &#39;string&#39; ? message : JSON.stringify(message),
+    });
+  }
+
+  extension: v1.Extension &amp; { id?: string, version?: string } = {
+    vm: {
+      cli:     { exec: getExec(&#39;container&#39;) },</code></pre>
+    <p>The SDK&#39;s <code>ServiceError</code> has <code>name</code>, <code>message</code> and <code>statusCode</code> (<code>http-service.d.ts:100-104</code>), and the new test pins the shape without <code>name</code>. Add it and check the object with <code>satisfies v1.ServiceError</code>.</p>
+    </div>
+    <div class="card card-suggestion" data-file="pkg/rancher-desktop/preload/extensions.ts">
+      <div class="finding-title" id="S7">
+        <span class="finding-num">S7.</span> Socket errors reach callers as a DOM <code>Event</code> <span class="pill pill-claude">Claude Opus 5.5</span><a href="#S7" class="pilcrow">&#182;</a>
+      </div>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/8fbd4761adf6e1cb00d46faf12eda591735416f3/pkg/rancher-desktop/preload/extensions.ts#L377-L393">pkg/rancher-desktop/preload/extensions.ts</a></div>
+      <pre data-start="377" data-line="382-388"><code class="language-ts">          stderr,
+        });
+        break;
+      }
+    });
+    socket.addEventListener(&#39;error&#39;, (event) =&gt; {
+      if (closed) {
+        return;
+      }
+      closed = true;
+      reject(event);
+    });
+    socket.addEventListener(&#39;close&#39;, () =&gt; {
+      if (closed) {
+        return;
+      }
+      closed = true;</code></pre>
+    <p>The blocking path rejects with the socket&#39;s <code>Event</code>, and the streaming path passes it to <code>onError</code> (<a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/8fbd4761adf6e1cb00d46faf12eda591735416f3/pkg/rancher-desktop/preload/extensions.ts#L300"><code>extensions.ts:300</code></a>), so a caller that logs <code>err.message</code> gets <code>undefined</code>. Wrap it in an <code>Error</code> that names the command.</p>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/8fbd4761adf6e1cb00d46faf12eda591735416f3/pkg/rancher-desktop/preload/extensions.ts#L295-L305">pkg/rancher-desktop/preload/extensions.ts</a></div>
+      <pre data-start="295" data-line="300"><code class="language-typescript">      }
+    });
+    socket.addEventListener(&#39;error&#39;, (event) =&gt; {
+      finished = true;
+      try {
+        proc[stream].onError?.(event);
+      } catch (ex) {
+        console.error(ex);
+      }
+    });
+    socket.addEventListener(&#39;close&#39;, () =&gt; {</code></pre>
+    </div>
+    <div class="card card-suggestion" data-file="pkg/rancher-desktop/utils/protocols.ts">
+      <div class="finding-title" id="S8">
+        <span class="finding-num">S8.</span> A successful passthrough discovery is cached until the app restarts <span class="pill pill-claude">Claude Opus 5.5</span> <span class="pill pill-codex">Codex GPT 6.3 Astra</span> <span class="pill pill-gemini">Gemini 3.1 Pro</span><a href="#S8" class="pilcrow">&#182;</a>
+      </div>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/8fbd4761adf6e1cb00d46faf12eda591735416f3/pkg/rancher-desktop/utils/protocols.ts#L149-L165">pkg/rancher-desktop/utils/protocols.ts</a></div>
+      <pre data-start="149" data-line="154-160"><code class="language-ts">
+    if (!controllerName) {
+      throw new Error(&#39;No passthrough controller found for extensions endpoint&#39;);
+    }
+
+    return new URL(`/passthrough/${ controllerName }/`, server);
+  })().catch((ex) =&gt; {
+    extensionPassthroughBaseURLPromise = undefined;
+    throw ex;
+  });
+
+  return extensionPassthroughBaseURLPromise;
+}
+
+/**
+ * Translate an x-rd-extension URL path into an extensions passthrough path.
+ * @param pathname Request pathname from x-rd-extension:// URL.</code></pre>
+    <p>Only a failure clears this cache, and the preload caches the exec URL on top of it (<code>extensions.ts:118</code>). External controllers can attach at any time (<code>rdd/docs/design/discovery.md</code>), so if a different controller starts serving <code>extensions</code>, the app keeps routing to the old one. Low risk until a real controller serves the endpoint. Re-read discovery after a failed request, or follow the ConfigMap as <code>usePassthroughURL</code> does.</p>
+    </div>
+    <div class="card card-suggestion" data-file="rdd/docs/design/api_extensions.md">
+      <div class="finding-title" id="S9">
+        <span class="finding-num">S9.</span> The design doc names the wrong socket field and leaves the exec request undefined <span class="pill pill-claude">Claude Opus 5.5</span> <span class="pill pill-codex">Codex GPT 6.3 Astra</span><a href="#S9" class="pilcrow">&#182;</a>
+      </div>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/8fbd4761adf6e1cb00d46faf12eda591735416f3/rdd/docs/design/api_extensions.md#L143-L154">rdd/docs/design/api_extensions.md</a></div>
+      <pre data-start="143" data-line="148-149"><code class="language-markdown">- `/passthrough/.../extensions/${extension}/icon.png`: Icon for the extension in
+  the main window side bar; may not actually be PNG.
+- `/passthrough/.../extensions/${extension}/socket`: HTTP reverse proxy for the
+  forwarded socket; for use with the `ddClient.extension.vm.service` API.  This
+  forwards to the extension backend socket in `/run/guest-services/...` (as
+  declared by the extension&#39;s `vm.exposes.socket` metadata).  Only valid when
+  `status.ui.socket` is `True`.
+- `/passthrough/.../extensions/${extension}/exec`: WebSocket endpoint for
+  extension command execution (`ddClient.extension.vm.cli.exec`,
+  `ddClient.extension.host.cli.exec`, and `ddClient.docker.cli.exec`).  Always
+  streaming.
+  - Client sends one JSON message with the execution request payload.</code></pre>
+    <p>The rewritten <code>/socket</code> entry keeps <code>status.ui.socket</code>, but the field is <code>status.ui.dashboardTab.socket</code> (lines 25-28 and 74). The new <code>/exec</code> entry says the client sends &quot;the execution request payload&quot; without defining it. The preload sends <code>command</code>, <code>execId</code>, <code>scope</code> (<code>host</code>, <code>container</code> or <code>docker-cli</code>), <code>cwd</code> and <code>env</code> (<a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/8fbd4761adf6e1cb00d46faf12eda591735416f3/pkg/rancher-desktop/main/extensions/types.ts#L126-L149"><code>main/extensions/types.ts:126-149</code></a>), and a string <code>result</code> is a signal name. A backend author needs those fields, and the <code>error</code> value&#39;s type, in the doc.</p>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/8fbd4761adf6e1cb00d46faf12eda591735416f3/pkg/rancher-desktop/main/extensions/types.ts#L121-L154">pkg/rancher-desktop/main/extensions/types.ts</a></div>
+      <pre data-start="121" data-line="126-149"><code class="language-typescript">   * directory name).
+   */
+  extractFile(sourcePath: string, destinationPath: string): Promise&lt;void&gt;;
+}
+
+export interface SpawnOptions {
+  /**
+   * The command to invoke, including arguments.  For some scopes, the
+   * executable may be fixed (and therefore this only contains arguments).
+   */
+  command: string[];
+  /**
+   * Identifier for the spawn event, scoped to the webContents frame.
+   */
+  execId:  string;
+  /**
+   * The scope where the execution will take place; this is determined by which
+   * API is being called.
+   */
+  scope:   &#39;host&#39; | &#39;docker-cli&#39; | &#39;container&#39;;
+  /**
+   * Current working directory for the command.
+   */
+  cwd?:    string;
+  /**
+   * Override the process environment variables when running this command.
+   */
+  env?:    Record&lt;string, string | undefined&gt;;
+}
+
+/**
+ * SpawnResult is the result of extension/spawn/blocking
+ */
+export interface SpawnResult {</code></pre>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/8fbd4761adf6e1cb00d46faf12eda591735416f3/rdd/docs/design/api_extensions.md#L20-L33">rdd/docs/design/api_extensions.md</a></div>
+      <pre data-start="20" data-line="25-28"><code class="language-markdown">  image: ghcr.io/rancher-sandbox/rancher-desktop/rdx-host-api-test
+status:
+  image: ghcr.io/rancher-sandbox/rancher-desktop/rdx-host-api-test:latest
+  metadata: {}
+  ui:
+    dashboardTab:
+      title: string
+      src: string
+      socket: true
+  labels:
+    org.opencontainers.image.title: &quot;openSUSE Leap 15.6 Base Container&quot;,
+  conditions:
+  - type: Installed
+    status: &quot;True&quot;</code></pre>
+    </div>
+    <div class="card card-suggestion" data-file="pkg/rancher-desktop/layouts/default.vue">
+      <div class="finding-title" id="S10">
+        <span class="finding-num">S10.</span> Code still expects the main window&#39;s <code>ddClient</code> <span class="pill pill-claude">Claude Opus 5.5</span> <span class="pill pill-codex">Codex GPT 6.3 Astra</span><a href="#S10" class="pilcrow">&#182;</a>
+      </div>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/8fbd4761adf6e1cb00d46faf12eda591735416f3/pkg/rancher-desktop/layouts/default.vue#L89-L99">pkg/rancher-desktop/layouts/default.vue</a></div>
+      <pre data-start="89" data-line="94"><code class="language-ts">    // it here again.
+    document.title ||= this.t(&#39;app.name&#39;, { productName: packageJson.productName });
+
+    this.fetch().catch(ex =&gt; console.error(ex));
+
+    initExtensions();
+    ipcRenderer.on(&#39;window/blur&#39;, (event, blur) =&gt; {
+      this.blur = blur;
+    });
+    ipcRenderer.on(&#39;backend-locked&#39;, (_event, action) =&gt; {
+      ipcRenderer.send(&#39;preferences-close&#39;);</code></pre>
+    <p>The app window no longer gets <code>ddClient</code>, so this call now does nothing. <a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/8fbd4761adf6e1cb00d46faf12eda591735416f3/pkg/rancher-desktop/typings/rdx.d.ts#L5"><code>typings/rdx.d.ts:5</code></a> still declares <code>window.ddClient</code>, <a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/8fbd4761adf6e1cb00d46faf12eda591735416f3/pkg/rancher-desktop/pages/volumes/files/_name.vue#L249-L289"><code>pages/volumes/files/_name.vue:249-289</code></a> still uses it and <code>rdListVolumes</code>, and the <code>fixme</code> e2e spec still fetches <code>.../ui/dashboard-tab/...</code> (<a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/8fbd4761adf6e1cb00d46faf12eda591735416f3/e2e/extensions.e2e.spec.ts#L139"><code>e2e/extensions.e2e.spec.ts:139</code></a>). None of these run today. Remove them, or leave a TODO that names the replacement.</p>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/8fbd4761adf6e1cb00d46faf12eda591735416f3/pkg/rancher-desktop/typings/rdx.d.ts#L1-L10">pkg/rancher-desktop/typings/rdx.d.ts</a></div>
+      <pre data-start="1" data-line="5"><code class="language-typescript">import type { RDXClient } from &#39;@pkg/preload/extensions&#39;;
+
+declare global {
+  interface Window {
+    ddClient: RDXClient;
+  }
+}
+
+declare module &#39;@docker/extension-api-client-types/dist/v1&#39; {
+  interface ExecOptions {</code></pre>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/8fbd4761adf6e1cb00d46faf12eda591735416f3/pkg/rancher-desktop/pages/volumes/files/_name.vue#L244-L294">pkg/rancher-desktop/pages/volumes/files/_name.vue</a></div>
+      <pre data-start="244" data-line="249-289"><code class="language-markup">  methods: {
+    async onSettingsRead() {
+      await this.initializeFileBrowser();
+    },
+    async initializeFileBrowser() {
+      if (window.ddClient &amp;&amp; this.settings) {
+        this.ddClient = window.ddClient;
+        await this.checkVolumeExists();
+        if (this.volumeExists) {
+          await this.listFiles();
+        }
+      }
+    },
+    async checkVolumeExists() {
+      try {
+        const volumes = await this.ddClient?.docker.rdListVolumes({ namespace: this.selectedNamespace });
+        this.volumeExists = volumes?.some(v =&gt; v.Name === this.volumeName) || false;
+
+        if (!this.volumeExists) {
+          this.error = { key: &#39;volumes.files.volumeNotFound&#39;, args: { name: this.volumeName } };
+        }
+      } catch (error) {
+        console.error(&#39;Error checking volume:&#39;, error);
+        this.volumeExists = false;
+        this.error = { key: &#39;volumes.files.checkError&#39; };
+      }
+    },
+    async listFiles() {
+      try {
+        this.error = null;
+        if (!this.ddClient) {
+          throw new Error(&#39;Client not configured&#39;);
+        }
+
+        const containerPath = `/volume${ this.currentPath }`;
+        const lsCommand = [
+          &#39;run&#39;, &#39;--rm&#39;, &#39;--quiet&#39;,
+          &#39;-v&#39;, `${ this.volumeName }:/volume:ro`,
+          &#39;busybox&#39;,
+          &#39;ls&#39;, &#39;-la&#39;, &#39;--full-time&#39;, &#39;--group-directories-first&#39;,
+          containerPath,
+        ];
+
+        let stdout = &#39;&#39;; let stderr = &#39;&#39;;
+        const latch = Latch();
+        this.process = this.ddClient.docker.cli.exec(
+          lsCommand[0],
+          lsCommand.slice(1),
+          {
+            cwd:       &#39;/&#39;,
+            namespace: this.selectedNamespace,</code></pre>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/8fbd4761adf6e1cb00d46faf12eda591735416f3/e2e/extensions.e2e.spec.ts#L134-L144">e2e/extensions.e2e.spec.ts</a></div>
+      <pre data-start="134" data-line="139"><code class="language-typescript">    }
+  });
+
+  test(&#39;use extension protocol handler&#39;, async() =&gt; {
+    const result = await page.evaluate(async() =&gt; {
+      const data = await fetch(&#39;x-rd-extension://72642f657874656e73696f6e2f65766572797468696e67/ui/dashboard-tab/ui/index.html&#39;);
+
+      return await data.text();
+    });
+
+    expect(result).toContain(&#39;ddClient&#39;);</code></pre>
+    </div>
+    <div class="card card-suggestion" data-file="pkg/rancher-desktop/utils/protocols.ts">
+      <div class="finding-title" id="S11">
+        <span class="finding-num">S11.</span> The discovery parsing repeats <code>usePassthroughURL</code> <span class="pill pill-claude">Claude Opus 5.5</span><a href="#S11" class="pilcrow">&#182;</a>
+      </div>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/8fbd4761adf6e1cb00d46faf12eda591735416f3/pkg/rancher-desktop/utils/protocols.ts#L139-L153">pkg/rancher-desktop/utils/protocols.ts</a></div>
+      <pre data-start="139" data-line="144-148"><code class="language-ts">        return JSON.parse(entry) as ControllerManagerInfo;
+      } catch {
+        return undefined;
+      }
+    });
+    const controllers = new Set(
+      infos.flatMap(info =&gt; Object.entries(info?.enabledPassthroughs ?? {})
+        .filter(([_, endpoints]) =&gt; endpoints.includes(&#39;extensions&#39;))
+        .map(([controllerName]) =&gt; controllerName)));
+    const controllerName = controllers.has(&#39;mock&#39;) ? &#39;mock&#39; : controllers.values().next().value;
+
+    if (!controllerName) {
+      throw new Error(&#39;No passthrough controller found for extensions endpoint&#39;);
+    }
+</code></pre>
+    <p>This repeats <a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/8fbd4761adf6e1cb00d46faf12eda591735416f3/pkg/rancher-desktop/composables/passthrough.ts#L42-L70"><code>composables/passthrough.ts:42-70</code></a>: the ConfigMap parsing, the <code>mock</code> preference and the URL. The copies already differ, since the composable merges entries with <code>Object.assign</code> and this one takes the union. Extract one pure helper that both call.</p>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/8fbd4761adf6e1cb00d46faf12eda591735416f3/pkg/rancher-desktop/composables/passthrough.ts#L37-L72">pkg/rancher-desktop/composables/passthrough.ts</a></div>
+      <pre data-start="37" data-line="42-70"><code class="language-typescript">  const kubeConfig = computed(() =&gt; store.state[&#39;rdd-connection&#39;].config);
+  const serverURL = computed(() =&gt;
+    (url =&gt; url ? new URL(url) : undefined)(kubeConfig.value?.getCurrentCluster()?.server));
+  const configMap = computed(() =&gt;
+    store.state.rdd.systemConfigMaps?.find(cm =&gt; cm.metadata?.name === &#39;rdd-controller-manager&#39;));
+  const info = computed(() =&gt; Object.values(configMap.value?.data ?? {})
+    .map(entry =&gt; {
+      try {
+        return JSON.parse(entry) as ControllerManagerInfo;
+      } catch (ex) {
+        return undefined;
+      }
+    }).map(info =&gt; info?.enabledPassthroughs ?? {}));
+  const passthroughs = computed(() =&gt; Object.assign({}, ...info.value) as typeof info.value[number]);
+  const controller = computed(() =&gt; {
+    // Find the controllers that have the endpoint enabled.
+    const controllers = new Set(
+      Object.entries(passthroughs.value ?? {})
+        .filter(([_, endpoints]) =&gt; endpoints.includes(endpoint))
+        .map(([controller, _]) =&gt; controller));
+
+    // If the mock controller is enabled, use it.
+    if (controllers.has(&#39;mock&#39;)) {
+      return &#39;mock&#39;;
+    }
+
+    // Otherwise, pick a random one.
+    return controllers.values().next().value;
+  });
+  return computed(() =&gt; {
+    if (!serverURL.value || !controller.value) {
+      return undefined;
+    }
+    return new URL(`/passthrough/${ controller.value }/${ endpoint }/`, serverURL.value).href;
+  });
+}</code></pre>
+    </div>
+    <hr>
+    <h2 id="design-observations" class="section-design">Design Observations <a href="#design-observations" class="pilcrow">&#182;</a></h2>
+
+    <div class="card card-design">
+    <h3 id="concerns">Concerns <a href="#concerns" class="pilcrow">&#182;</a></h3>
+    <ul>
+      <li><strong>(in-scope) Exec authentication and extension identity are one decision.</strong> Whatever lets the exec socket authenticate (I1) also decides which extension it speaks for, and the handler today takes that identity from the host, which the page picks (I2). A main-process proxy answers both; a token added in the partition needs the per-partition host check beside it. <span class="pill pill-claude">Claude Opus 5.5</span> <span class="pill pill-codex">Codex GPT 6.3 Astra</span> <span class="pill pill-gemini">Gemini 3.1 Pro</span></li>
+      <li><strong>(in-scope) Only unit tests reach this code.</strong> <code>extensions/open</code> has no handler, <code>extensions/register-protocol</code> has no caller, and no controller serves <code>extensions</code>. The <code>fixme</code> e2e spec is the only end-to-end check, so it should come back with the backend. <span class="pill pill-claude">Claude Opus 5.5</span> <span class="pill pill-codex">Codex GPT 6.3 Astra</span></li>
+      <li><strong>(future) Icon file name.</strong> <a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/8fbd4761adf6e1cb00d46faf12eda591735416f3/pkg/rancher-desktop/components/NavIconExtension.vue#L27"><code>components/NavIconExtension.vue:27</code></a> requests <code>icon.svg</code>, while the doc defines <code>icon.png</code>. Align them when the extension store comes back. <span class="pill pill-codex">Codex GPT 6.3 Astra</span></li>
+    </ul>
+    <h3 id="strengths">Strengths <a href="#strengths" class="pilcrow">&#182;</a></h3>
+    <ul>
+      <li>Neither cache keeps a failed discovery, and tests pin both cases (<a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/8fbd4761adf6e1cb00d46faf12eda591735416f3/pkg/rancher-desktop/utils/protocols.ts#L155-L158"><code>protocols.ts:155-158</code></a>, <code>extensions.ts:120-123</code>). <span class="pill pill-claude">Claude Opus 5.5</span> <span class="pill pill-codex">Codex GPT 6.3 Astra</span></li>
+      <li><code>close()</code> before the exec URL resolves cancels the socket before it exists, and a test covers it. <span class="pill pill-claude">Claude Opus 5.5</span> <span class="pill pill-codex">Codex GPT 6.3 Astra</span></li>
+      <li>The new specs drive the real exec state machine through a fake WebSocket instead of mocking the code under test. <span class="pill pill-claude">Claude Opus 5.5</span></li>
+    </ul>
+    </div>
+    <hr>
+    <h2 id="testing-assessment">Testing Assessment <a href="#testing-assessment" class="pilcrow">&#182;</a></h2>
+
+    <div class="card card-neutral">
+    <p>CI on the head is green. In the review worktree, the PR&#39;s two specs passed 26 of 26, and the full Jest suite with all three patches applied passed 724 tests (33 skipped) across 81 suites. Each patch&#39;s tests fail against the reviewed code and pass with the fix.</p>
+    <ul>
+      <li><strong>Required, I2 to I4:</strong> the patches add them.</li>
+      <li><strong>Required, S3:</strong> a failed command that resolves as a success is something a user sees, and deleting the check leaves the suite green.</li>
+      <li><strong>I1:</strong> Jest mocks <code>WebSocket</code>, so no unit test reaches it. The <code>fixme</code> e2e spec would, once a backend serves <code>/exec</code>.</li>
+    </ul>
+    </div>
+    <hr>
+    <h2 id="documentation-assessment">Documentation Assessment <a href="#documentation-assessment" class="pilcrow">&#182;</a></h2>
+
+    <div class="card card-neutral">
+    <p>S9 covers the design doc&#39;s wrong field and the undefined exec request. S4 covers the PR body.</p>
+    </div>
+    <hr>
+    <h2 id="acknowledged-limitations">Acknowledged Limitations <a href="#acknowledged-limitations" class="pilcrow">&#182;</a></h2>
+
+    <div class="card card-neutral">
+    <ul>
+      <li>The backend is deferred, as the PR says, and <code>api_extensions.md</code> marks the API as unimplemented.</li>
+      <li>The handler returns a real <code>http(s)</code> URL for <code>/exec</code> on purpose, because the WebSocket constructor rejects custom schemes (<a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/8fbd4761adf6e1cb00d46faf12eda591735416f3/pkg/rancher-desktop/utils/protocols.ts#L96-L102"><code>protocols.ts:96-102</code></a>). I1 is about the session the socket opens in.</li>
+      <li>Do not re-suggest that the main-process <code>Electron.net.fetch</code> calls (the discovery fetch and the proxied requests) go out without a token. The default session&#39;s hook adds it to them, as the I1 probe shows.</li>
+      <li>Do not re-suggest that <code>getExecEndpointURL</code> caches an HTTP error body as the URL. The <code>/exec</code> branch returns a 200 or throws, and when a <code>protocol.handle</code> handler throws, the page&#39;s <code>fetch</code> rejects (measured: <code>TypeError: Failed to fetch</code>), which clears the cache.</li>
+    </ul>
+    </div>
+    <hr>
+    <h2 id="agent-performance-retro">Agent Performance Retro <a href="#agent-performance-retro" class="pilcrow">&#182;</a></h2>
+
+    <div class="card card-neutral">
+    <h3 id="claude-opus-5-5"><span class="pill pill-claude">Claude Opus 5.5</span> <a href="#claude-opus-5-5" class="pilcrow">&#182;</a></h3>
+    <p>Claude found I1 and I2, ran a probe for I2, and proposed the experiment that settled I1. It marked I1 unproven, since the review barred it from running Electron. It also raised the name-versus-image mismatch (S2) at Important; that depends on how the nav gets ported, so it became a Suggestion. It missed the three <code>service.request()</code> defects and the cancel bug, all in a file it reviewed. It named the missing handler and the uncalled registration, which are why this report rates every finding as latent.</p>
+    <h3 id="codex-gpt-6-3-astra"><span class="pill pill-codex">Codex GPT 6.3 Astra</span> <a href="#codex-gpt-6-3-astra" class="pilcrow">&#182;</a></h3>
+    <p>Codex gave the broadest review and ran the most probes; the two I re-ran (cancel, and service requests) failed exactly as it quoted. Only Codex found the relative-path escape, the missing test for a failed command (S3), and the PR body&#39;s overstated coverage. It found the exec-authentication problem but rated it a Suggestion. <code>collect-metrics --commands</code> could list only its first exec call, because the later ones went through a stored JavaScript helper, so its other runs, such as the tsc comparison, stay unverified.</p>
+    <h3 id="gemini-3-1-pro"><span class="pill pill-gemini">Gemini 3.1 Pro</span> <a href="#gemini-3-1-pro" class="pilcrow">&#182;</a></h3>
+    <p>Gemini Pro&#39;s Critical claimed that every request to rdd lacks the token, including main&#39;s <code>net.fetch</code>. An Electron probe showed the default session adds it there, so only the WebSocket part held, and that part became I1. Its other Important (a cache that breaks when the API port changes) has the wrong mechanism, since the port is fixed per instance (<a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/8fbd4761adf6e1cb00d46faf12eda591735416f3/rdd/cmd/rdd/service.go#L200"><code>rdd/cmd/rdd/service.go:200</code></a>), and it became S8. It produced the fewest findings.</p>
+    <h3 id="gemini-3-5-flash"><span class="pill pill-gemini">Gemini 3.5 Flash</span> <a href="#gemini-3-5-flash" class="pilcrow">&#182;</a></h3>
+    <p>Flash matched Claude on the <code>..</code> escape and Codex on the cancel and content-type bugs. Its top Important, a cached HTTP error body, rested on a probe that retyped the function and fed it a 502 that the handler never returns, so it was dropped. It rated the pre-existing lost-output gap and the missing partition registration Important; both became Suggestions. The two Gemini models agreed only on S5.</p>
+    <h3 id="summary">Summary <a href="#summary" class="pilcrow">&#182;</a></h3>
+    <table class="retro-table">
+      <thead><tr><th></th><th><span class="pill pill-claude">Claude Opus 5.5</span></th><th><span class="pill pill-codex">Codex GPT 6.3 Astra</span></th><th><span class="pill pill-gemini">Gemini 3.1 Pro</span></th><th><span class="pill pill-gemini">Gemini 3.5 Flash</span></th></tr></thead>
+      <tbody>
+        <tr><td>Duration</td><td>7m 35s</td><td>9m 04s</td><td>9m 09s</td><td>15m 39s</td></tr>
+        <tr><td>Findings</td><td>2I 7S</td><td>3I 9S</td><td>1I 2S</td><td>3I 3S</td></tr>
+        <tr><td>Tool calls</td><td>57 (Bash 48, Read 9)</td><td>43 (exec 33, stdin 9, shell 1)</td><td>44 (run<em>shell</em>command 43, grep_search 1)</td><td>91 (read<em>file 32, run</em>shell<em>command 30, grep</em>search 27)</td></tr>
+        <tr><td>Design observations</td><td>4</td><td>8</td><td>1</td><td>2</td></tr>
+        <tr><td>False positives</td><td>0</td><td>0</td><td>1</td><td>1</td></tr>
+        <tr><td>Unique insights</td><td>2</td><td>3</td><td>0</td><td>0</td></tr>
+        <tr><td>Files reviewed</td><td>7</td><td>7</td><td>7</td><td>7</td></tr>
+        <tr><td>Coverage misses</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+        <tr><td><strong>Totals</strong></td><td><strong>2I 7S</strong></td><td><strong>3I 9S</strong></td><td><strong>1I 2S</strong></td><td><strong>3I 3S</strong></td></tr>
+        <tr><td>Downgraded</td><td>1</td><td>2</td><td>2</td><td>2</td></tr>
+        <tr><td>Dropped</td><td>0</td><td>0</td><td>0</td><td>1</td></tr>
+      </tbody>
+    </table>
+    <p>Codex gave the most value, with the most verified findings and runnable probes. Claude gave the clearest account of what is reachable and found the identity escape. Both Gemini models contributed to the merged findings but brought one false positive each.</p>
+    <p><strong>Reconciliation.</strong> Claude P1 name-versus-image: important → suggestion S2. Codex P1 exec authentication: suggestion → important I1; PR body: important → suggestion S4; exit-status test gap: important → suggestion S3. Gemini 3.1 Pro P1 C1: critical → important I1 (only the WebSocket part held); cache staleness: important → suggestion S8. Gemini 3.5 Flash P1 lost output: important → suggestion S5; partition registration: important → suggestion S1; cached error body: important → dropped as a false positive.</p>
+    </div>
+    <hr>
+    <h2 id="review-process-notes">Review Process Notes <a href="#review-process-notes" class="pilcrow">&#182;</a></h2>
+
+    <div class="card card-neutral">
+    <h3 id="skill-improvements">Skill improvements <a href="#skill-improvements" class="pilcrow">&#182;</a></h3>
+    <ul>
+      <li>[ ] When a PR builds the very path whose caller is still missing, as when a feature is ported in pieces, rate its defects by what happens once that wiring lands and mark each one latent, instead of capping them at Suggestion under the missing-caller rule. The cap exists for hypothetical callers; here the caller is the next step of the same work, and a capped report tells the author nothing blocks.</li>
+    </ul>
+    <h3 id="repo-context-updates">Repo context updates <a href="#repo-context-updates" class="pilcrow">&#182;</a></h3>
+    <ul>
+      <li>[ ] [repo] The Electron app authenticates to rdd&#39;s API through a <code>webRequest.onBeforeSendHeaders</code> hook on the default session (<code>main/networking/index.ts</code>), which also covers main-process <code>Electron.net.fetch</code>. A request from any other session, such as an extension view&#39;s <code>persist:rdx-*</code> partition, goes out without the token, and rdd answers 401. Before accepting a finding about authentication in either direction, check which session sends the request.</li>
+    </ul>
+    </div>
+  </main>
+  <script>window.Prism = window.Prism || {}; Prism.manual = true;</script>
+  <script>
+/**
+ * Minified by jsDelivr using Terser v5.39.0.
+ * Original file: /npm/prismjs@1.29.0/prism.js
+ *
+ * Do NOT use SRI with dynamically generated files! More information: https://www.jsdelivr.com/using-sri-with-dynamic-files
+ */
+var _self="undefined"!=typeof window?window:"undefined"!=typeof WorkerGlobalScope&&self instanceof WorkerGlobalScope?self:{},Prism=function(e){var t=/(?:^|\s)lang(?:uage)?-([\w-]+)(?=\s|$)/i,n=0,a={},r={manual:e.Prism&&e.Prism.manual,disableWorkerMessageHandler:e.Prism&&e.Prism.disableWorkerMessageHandler,util:{encode:function e(t){return t instanceof s?new s(t.type,e(t.content),t.alias):Array.isArray(t)?t.map(e):t.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/\u00a0/g," ")},type:function(e){return Object.prototype.toString.call(e).slice(8,-1)},objId:function(e){return e.__id||Object.defineProperty(e,"__id",{value:++n}),e.__id},clone:function e(t,n){var a,s;switch(n=n||{},r.util.type(t)){case"Object":if(s=r.util.objId(t),n[s])return n[s];for(var i in a={},n[s]=a,t)t.hasOwnProperty(i)&&(a[i]=e(t[i],n));return a;case"Array":return s=r.util.objId(t),n[s]?n[s]:(a=[],n[s]=a,t.forEach((function(t,r){a[r]=e(t,n)})),a);default:return t}},getLanguage:function(e){for(;e;){var n=t.exec(e.className);if(n)return n[1].toLowerCase();e=e.parentElement}return"none"},setLanguage:function(e,n){e.className=e.className.replace(RegExp(t,"gi"),""),e.classList.add("language-"+n)},currentScript:function(){if("undefined"==typeof document)return null;if("currentScript"in document)return document.currentScript;try{throw new Error}catch(a){var e=(/at [^(\r\n]*\((.*):[^:]+:[^:]+\)$/i.exec(a.stack)||[])[1];if(e){var t=document.getElementsByTagName("script");for(var n in t)if(t[n].src==e)return t[n]}return null}},isActive:function(e,t,n){for(var a="no-"+t;e;){var r=e.classList;if(r.contains(t))return!0;if(r.contains(a))return!1;e=e.parentElement}return!!n}},languages:{plain:a,plaintext:a,text:a,txt:a,extend:function(e,t){var n=r.util.clone(r.languages[e]);for(var a in t)n[a]=t[a];return n},insertBefore:function(e,t,n,a){var s=(a=a||r.languages)[e],i={};for(var o in s)if(s.hasOwnProperty(o)){if(o==t)for(var l in n)n.hasOwnProperty(l)&&(i[l]=n[l]);n.hasOwnProperty(o)||(i[o]=s[o])}var u=a[e];return a[e]=i,r.languages.DFS(r.languages,(function(t,n){n===u&&t!=e&&(this[t]=i)})),i},DFS:function e(t,n,a,s){s=s||{};var i=r.util.objId;for(var o in t)if(t.hasOwnProperty(o)){n.call(t,o,t[o],a||o);var l=t[o],u=r.util.type(l);"Object"!==u||s[i(l)]?"Array"!==u||s[i(l)]||(s[i(l)]=!0,e(l,n,o,s)):(s[i(l)]=!0,e(l,n,null,s))}}},plugins:{},highlightAll:function(e,t){r.highlightAllUnder(document,e,t)},highlightAllUnder:function(e,t,n){var a={callback:n,container:e,selector:'code[class*="language-"], [class*="language-"] code, code[class*="lang-"], [class*="lang-"] code'};r.hooks.run("before-highlightall",a),a.elements=Array.prototype.slice.apply(a.container.querySelectorAll(a.selector)),r.hooks.run("before-all-elements-highlight",a);for(var s,i=0;s=a.elements[i++];)r.highlightElement(s,!0===t,a.callback)},highlightElement:function(t,n,a){var s=r.util.getLanguage(t),i=r.languages[s];r.util.setLanguage(t,s);var o=t.parentElement;o&&"pre"===o.nodeName.toLowerCase()&&r.util.setLanguage(o,s);var l={element:t,language:s,grammar:i,code:t.textContent};function u(e){l.highlightedCode=e,r.hooks.run("before-insert",l),l.element.innerHTML=l.highlightedCode,r.hooks.run("after-highlight",l),r.hooks.run("complete",l),a&&a.call(l.element)}if(r.hooks.run("before-sanity-check",l),(o=l.element.parentElement)&&"pre"===o.nodeName.toLowerCase()&&!o.hasAttribute("tabindex")&&o.setAttribute("tabindex","0"),!l.code)return r.hooks.run("complete",l),void(a&&a.call(l.element));if(r.hooks.run("before-highlight",l),l.grammar)if(n&&e.Worker){var g=new Worker(r.filename);g.onmessage=function(e){u(e.data)},g.postMessage(JSON.stringify({language:l.language,code:l.code,immediateClose:!0}))}else u(r.highlight(l.code,l.grammar,l.language));else u(r.util.encode(l.code))},highlight:function(e,t,n){var a={code:e,grammar:t,language:n};if(r.hooks.run("before-tokenize",a),!a.grammar)throw new Error('The language "'+a.language+'" has no grammar.');return a.tokens=r.tokenize(a.code,a.grammar),r.hooks.run("after-tokenize",a),s.stringify(r.util.encode(a.tokens),a.language)},tokenize:function(e,t){var n=t.rest;if(n){for(var a in n)t[a]=n[a];delete t.rest}var r=new l;return u(r,r.head,e),o(e,r,t,r.head,0),function(e){var t=[],n=e.head.next;for(;n!==e.tail;)t.push(n.value),n=n.next;return t}(r)},hooks:{all:{},add:function(e,t){var n=r.hooks.all;n[e]=n[e]||[],n[e].push(t)},run:function(e,t){var n=r.hooks.all[e];if(n&&n.length)for(var a,s=0;a=n[s++];)a(t)}},Token:s};function s(e,t,n,a){this.type=e,this.content=t,this.alias=n,this.length=0|(a||"").length}function i(e,t,n,a){e.lastIndex=t;var r=e.exec(n);if(r&&a&&r[1]){var s=r[1].length;r.index+=s,r[0]=r[0].slice(s)}return r}function o(e,t,n,a,l,c){for(var d in n)if(n.hasOwnProperty(d)&&n[d]){var p=n[d];p=Array.isArray(p)?p:[p];for(var m=0;m<p.length;++m){if(c&&c.cause==d+","+m)return;var h=p[m],f=h.inside,v=!!h.lookbehind,b=!!h.greedy,y=h.alias;if(b&&!h.pattern.global){var F=h.pattern.toString().match(/[imsuy]*$/)[0];h.pattern=RegExp(h.pattern.source,F+"g")}for(var x=h.pattern||h,k=a.next,w=l;k!==t.tail&&!(c&&w>=c.reach);w+=k.value.length,k=k.next){var A=k.value;if(t.length>e.length)return;if(!(A instanceof s)){var P,$=1;if(b){if(!(P=i(x,w,e,v))||P.index>=e.length)break;var S=P.index,E=P.index+P[0].length,_=w;for(_+=k.value.length;S>=_;)_+=(k=k.next).value.length;if(w=_-=k.value.length,k.value instanceof s)continue;for(var j=k;j!==t.tail&&(_<E||"string"==typeof j.value);j=j.next)$++,_+=j.value.length;$--,A=e.slice(w,_),P.index-=w}else if(!(P=i(x,0,A,v)))continue;S=P.index;var C=P[0],L=A.slice(0,S),z=A.slice(S+C.length),O=w+A.length;c&&O>c.reach&&(c.reach=O);var T=k.prev;if(L&&(T=u(t,T,L),w+=L.length),g(t,T,$),k=u(t,T,new s(d,f?r.tokenize(C,f):C,y,C)),z&&u(t,k,z),$>1){var M={cause:d+","+m,reach:O};o(e,t,n,k.prev,w,M),c&&M.reach>c.reach&&(c.reach=M.reach)}}}}}}function l(){var e={value:null,prev:null,next:null},t={value:null,prev:e,next:null};e.next=t,this.head=e,this.tail=t,this.length=0}function u(e,t,n){var a=t.next,r={value:n,prev:t,next:a};return t.next=r,a.prev=r,e.length++,r}function g(e,t,n){for(var a=t.next,r=0;r<n&&a!==e.tail;r++)a=a.next;t.next=a,a.prev=t,e.length-=r}if(e.Prism=r,s.stringify=function e(t,n){if("string"==typeof t)return t;if(Array.isArray(t)){var a="";return t.forEach((function(t){a+=e(t,n)})),a}var s={type:t.type,content:e(t.content,n),tag:"span",classes:["token",t.type],attributes:{},language:n},i=t.alias;i&&(Array.isArray(i)?Array.prototype.push.apply(s.classes,i):s.classes.push(i)),r.hooks.run("wrap",s);var o="";for(var l in s.attributes)o+=" "+l+'="'+(s.attributes[l]||"").replace(/"/g,"&quot;")+'"';return"<"+s.tag+' class="'+s.classes.join(" ")+'"'+o+">"+s.content+"</"+s.tag+">"},!e.document)return e.addEventListener?(r.disableWorkerMessageHandler||e.addEventListener("message",(function(t){var n=JSON.parse(t.data),a=n.language,s=n.code,i=n.immediateClose;e.postMessage(r.highlight(s,r.languages[a],a)),i&&e.close()}),!1),r):r;var c=r.util.currentScript();function d(){r.manual||r.highlightAll()}if(c&&(r.filename=c.src,c.hasAttribute("data-manual")&&(r.manual=!0)),!r.manual){var p=document.readyState;"loading"===p||"interactive"===p&&c&&c.defer?document.addEventListener("DOMContentLoaded",d):window.requestAnimationFrame?window.requestAnimationFrame(d):window.setTimeout(d,16)}return r}(_self);
+/**
+ * Prism: Lightweight, robust, elegant syntax highlighting
+ *
+ * @license MIT <https://opensource.org/licenses/MIT>
+ * @author Lea Verou <https://lea.verou.me>
+ * @namespace
+ * @public
+ */"undefined"!=typeof module&&module.exports&&(module.exports=Prism),"undefined"!=typeof global&&(global.Prism=Prism),Prism.languages.markup={comment:{pattern:/<!--(?:(?!<!--)[\s\S])*?-->/,greedy:!0},prolog:{pattern:/<\?[\s\S]+?\?>/,greedy:!0},doctype:{pattern:/<!DOCTYPE(?:[^>"'[\]]|"[^"]*"|'[^']*')+(?:\[(?:[^<"'\]]|"[^"]*"|'[^']*'|<(?!!--)|<!--(?:[^-]|-(?!->))*-->)*\]\s*)?>/i,greedy:!0,inside:{"internal-subset":{pattern:/(^[^\[]*\[)[\s\S]+(?=\]>$)/,lookbehind:!0,greedy:!0,inside:null},string:{pattern:/"[^"]*"|'[^']*'/,greedy:!0},punctuation:/^<!|>$|[[\]]/,"doctype-tag":/^DOCTYPE/i,name:/[^\s<>'"]+/}},cdata:{pattern:/<!\[CDATA\[[\s\S]*?\]\]>/i,greedy:!0},tag:{pattern:/<\/?(?!\d)[^\s>\/=$<%]+(?:\s(?:\s*[^\s>\/=]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s'">=]+(?=[\s>]))|(?=[\s/>])))+)?\s*\/?>/,greedy:!0,inside:{tag:{pattern:/^<\/?[^\s>\/]+/,inside:{punctuation:/^<\/?/,namespace:/^[^\s>\/:]+:/}},"special-attr":[],"attr-value":{pattern:/=\s*(?:"[^"]*"|'[^']*'|[^\s'">=]+)/,inside:{punctuation:[{pattern:/^=/,alias:"attr-equals"},{pattern:/^(\s*)["']|["']$/,lookbehind:!0}]}},punctuation:/\/?>/,"attr-name":{pattern:/[^\s>\/]+/,inside:{namespace:/^[^\s>\/:]+:/}}}},entity:[{pattern:/&[\da-z]{1,8};/i,alias:"named-entity"},/&#x?[\da-f]{1,8};/i]},Prism.languages.markup.tag.inside["attr-value"].inside.entity=Prism.languages.markup.entity,Prism.languages.markup.doctype.inside["internal-subset"].inside=Prism.languages.markup,Prism.hooks.add("wrap",(function(e){"entity"===e.type&&(e.attributes.title=e.content.replace(/&amp;/,"&"))})),Object.defineProperty(Prism.languages.markup.tag,"addInlined",{value:function(e,t){var n={};n["language-"+t]={pattern:/(^<!\[CDATA\[)[\s\S]+?(?=\]\]>$)/i,lookbehind:!0,inside:Prism.languages[t]},n.cdata=/^<!\[CDATA\[|\]\]>$/i;var a={"included-cdata":{pattern:/<!\[CDATA\[[\s\S]*?\]\]>/i,inside:n}};a["language-"+t]={pattern:/[\s\S]+/,inside:Prism.languages[t]};var r={};r[e]={pattern:RegExp(/(<__[^>]*>)(?:<!\[CDATA\[(?:[^\]]|\](?!\]>))*\]\]>|(?!<!\[CDATA\[)[\s\S])*?(?=<\/__>)/.source.replace(/__/g,(function(){return e})),"i"),lookbehind:!0,greedy:!0,inside:a},Prism.languages.insertBefore("markup","cdata",r)}}),Object.defineProperty(Prism.languages.markup.tag,"addAttribute",{value:function(e,t){Prism.languages.markup.tag.inside["special-attr"].push({pattern:RegExp(/(^|["'\s])/.source+"(?:"+e+")"+/\s*=\s*(?:"[^"]*"|'[^']*'|[^\s'">=]+(?=[\s>]))/.source,"i"),lookbehind:!0,inside:{"attr-name":/^[^\s=]+/,"attr-value":{pattern:/=[\s\S]+/,inside:{value:{pattern:/(^=\s*(["']|(?!["'])))\S[\s\S]*(?=\2$)/,lookbehind:!0,alias:[t,"language-"+t],inside:Prism.languages[t]},punctuation:[{pattern:/^=/,alias:"attr-equals"},/"|'/]}}}})}}),Prism.languages.html=Prism.languages.markup,Prism.languages.mathml=Prism.languages.markup,Prism.languages.svg=Prism.languages.markup,Prism.languages.xml=Prism.languages.extend("markup",{}),Prism.languages.ssml=Prism.languages.xml,Prism.languages.atom=Prism.languages.xml,Prism.languages.rss=Prism.languages.xml,function(e){var t=/(?:"(?:\\(?:\r\n|[\s\S])|[^"\\\r\n])*"|'(?:\\(?:\r\n|[\s\S])|[^'\\\r\n])*')/;e.languages.css={comment:/\/\*[\s\S]*?\*\//,atrule:{pattern:RegExp("@[\\w-](?:"+/[^;{\s"']|\s+(?!\s)/.source+"|"+t.source+")*?"+/(?:;|(?=\s*\{))/.source),inside:{rule:/^@[\w-]+/,"selector-function-argument":{pattern:/(\bselector\s*\(\s*(?![\s)]))(?:[^()\s]|\s+(?![\s)])|\((?:[^()]|\([^()]*\))*\))+(?=\s*\))/,lookbehind:!0,alias:"selector"},keyword:{pattern:/(^|[^\w-])(?:and|not|only|or)(?![\w-])/,lookbehind:!0}}},url:{pattern:RegExp("\\burl\\((?:"+t.source+"|"+/(?:[^\\\r\n()"']|\\[\s\S])*/.source+")\\)","i"),greedy:!0,inside:{function:/^url/i,punctuation:/^\(|\)$/,string:{pattern:RegExp("^"+t.source+"$"),alias:"url"}}},selector:{pattern:RegExp("(^|[{}\\s])[^{}\\s](?:[^{};\"'\\s]|\\s+(?![\\s{])|"+t.source+")*(?=\\s*\\{)"),lookbehind:!0},string:{pattern:t,greedy:!0},property:{pattern:/(^|[^-\w\xA0-\uFFFF])(?!\s)[-_a-z\xA0-\uFFFF](?:(?!\s)[-\w\xA0-\uFFFF])*(?=\s*:)/i,lookbehind:!0},important:/!important\b/i,function:{pattern:/(^|[^-a-z0-9])[-a-z0-9]+(?=\()/i,lookbehind:!0},punctuation:/[(){};:,]/},e.languages.css.atrule.inside.rest=e.languages.css;var n=e.languages.markup;n&&(n.tag.addInlined("style","css"),n.tag.addAttribute("style","css"))}(Prism),Prism.languages.clike={comment:[{pattern:/(^|[^\\])\/\*[\s\S]*?(?:\*\/|$)/,lookbehind:!0,greedy:!0},{pattern:/(^|[^\\:])\/\/.*/,lookbehind:!0,greedy:!0}],string:{pattern:/(["'])(?:\\(?:\r\n|[\s\S])|(?!\1)[^\\\r\n])*\1/,greedy:!0},"class-name":{pattern:/(\b(?:class|extends|implements|instanceof|interface|new|trait)\s+|\bcatch\s+\()[\w.\\]+/i,lookbehind:!0,inside:{punctuation:/[.\\]/}},keyword:/\b(?:break|catch|continue|do|else|finally|for|function|if|in|instanceof|new|null|return|throw|try|while)\b/,boolean:/\b(?:false|true)\b/,function:/\b\w+(?=\()/,number:/\b0x[\da-f]+\b|(?:\b\d+(?:\.\d*)?|\B\.\d+)(?:e[+-]?\d+)?/i,operator:/[<>]=?|[!=]=?=?|--?|\+\+?|&&?|\|\|?|[?*/~^%]/,punctuation:/[{}[\];(),.:]/},Prism.languages.javascript=Prism.languages.extend("clike",{"class-name":[Prism.languages.clike["class-name"],{pattern:/(^|[^$\w\xA0-\uFFFF])(?!\s)[_$A-Z\xA0-\uFFFF](?:(?!\s)[$\w\xA0-\uFFFF])*(?=\.(?:constructor|prototype))/,lookbehind:!0}],keyword:[{pattern:/((?:^|\})\s*)catch\b/,lookbehind:!0},{pattern:/(^|[^.]|\.\.\.\s*)\b(?:as|assert(?=\s*\{)|async(?=\s*(?:function\b|\(|[$\w\xA0-\uFFFF]|$))|await|break|case|class|const|continue|debugger|default|delete|do|else|enum|export|extends|finally(?=\s*(?:\{|$))|for|from(?=\s*(?:['"]|$))|function|(?:get|set)(?=\s*(?:[#\[$\w\xA0-\uFFFF]|$))|if|implements|import|in|instanceof|interface|let|new|null|of|package|private|protected|public|return|static|super|switch|this|throw|try|typeof|undefined|var|void|while|with|yield)\b/,lookbehind:!0}],function:/#?(?!\s)[_$a-zA-Z\xA0-\uFFFF](?:(?!\s)[$\w\xA0-\uFFFF])*(?=\s*(?:\.\s*(?:apply|bind|call)\s*)?\()/,number:{pattern:RegExp(/(^|[^\w$])/.source+"(?:"+/NaN|Infinity/.source+"|"+/0[bB][01]+(?:_[01]+)*n?/.source+"|"+/0[oO][0-7]+(?:_[0-7]+)*n?/.source+"|"+/0[xX][\dA-Fa-f]+(?:_[\dA-Fa-f]+)*n?/.source+"|"+/\d+(?:_\d+)*n/.source+"|"+/(?:\d+(?:_\d+)*(?:\.(?:\d+(?:_\d+)*)?)?|\.\d+(?:_\d+)*)(?:[Ee][+-]?\d+(?:_\d+)*)?/.source+")"+/(?![\w$])/.source),lookbehind:!0},operator:/--|\+\+|\*\*=?|=>|&&=?|\|\|=?|[!=]==|<<=?|>>>?=?|[-+*/%&|^!=<>]=?|\.{3}|\?\?=?|\?\.?|[~:]/}),Prism.languages.javascript["class-name"][0].pattern=/(\b(?:class|extends|implements|instanceof|interface|new)\s+)[\w.\\]+/,Prism.languages.insertBefore("javascript","keyword",{regex:{pattern:RegExp(/((?:^|[^$\w\xA0-\uFFFF."'\])\s]|\b(?:return|yield))\s*)/.source+/\//.source+"(?:"+/(?:\[(?:[^\]\\\r\n]|\\.)*\]|\\.|[^/\\\[\r\n])+\/[dgimyus]{0,7}/.source+"|"+/(?:\[(?:[^[\]\\\r\n]|\\.|\[(?:[^[\]\\\r\n]|\\.|\[(?:[^[\]\\\r\n]|\\.)*\])*\])*\]|\\.|[^/\\\[\r\n])+\/[dgimyus]{0,7}v[dgimyus]{0,7}/.source+")"+/(?=(?:\s|\/\*(?:[^*]|\*(?!\/))*\*\/)*(?:$|[\r\n,.;:})\]]|\/\/))/.source),lookbehind:!0,greedy:!0,inside:{"regex-source":{pattern:/^(\/)[\s\S]+(?=\/[a-z]*$)/,lookbehind:!0,alias:"language-regex",inside:Prism.languages.regex},"regex-delimiter":/^\/|\/$/,"regex-flags":/^[a-z]+$/}},"function-variable":{pattern:/#?(?!\s)[_$a-zA-Z\xA0-\uFFFF](?:(?!\s)[$\w\xA0-\uFFFF])*(?=\s*[=:]\s*(?:async\s*)?(?:\bfunction\b|(?:\((?:[^()]|\([^()]*\))*\)|(?!\s)[_$a-zA-Z\xA0-\uFFFF](?:(?!\s)[$\w\xA0-\uFFFF])*)\s*=>))/,alias:"function"},parameter:[{pattern:/(function(?:\s+(?!\s)[_$a-zA-Z\xA0-\uFFFF](?:(?!\s)[$\w\xA0-\uFFFF])*)?\s*\(\s*)(?!\s)(?:[^()\s]|\s+(?![\s)])|\([^()]*\))+(?=\s*\))/,lookbehind:!0,inside:Prism.languages.javascript},{pattern:/(^|[^$\w\xA0-\uFFFF])(?!\s)[_$a-z\xA0-\uFFFF](?:(?!\s)[$\w\xA0-\uFFFF])*(?=\s*=>)/i,lookbehind:!0,inside:Prism.languages.javascript},{pattern:/(\(\s*)(?!\s)(?:[^()\s]|\s+(?![\s)])|\([^()]*\))+(?=\s*\)\s*=>)/,lookbehind:!0,inside:Prism.languages.javascript},{pattern:/((?:\b|\s|^)(?!(?:as|async|await|break|case|catch|class|const|continue|debugger|default|delete|do|else|enum|export|extends|finally|for|from|function|get|if|implements|import|in|instanceof|interface|let|new|null|of|package|private|protected|public|return|set|static|super|switch|this|throw|try|typeof|undefined|var|void|while|with|yield)(?![$\w\xA0-\uFFFF]))(?:(?!\s)[_$a-zA-Z\xA0-\uFFFF](?:(?!\s)[$\w\xA0-\uFFFF])*\s*)\(\s*|\]\s*\(\s*)(?!\s)(?:[^()\s]|\s+(?![\s)])|\([^()]*\))+(?=\s*\)\s*\{)/,lookbehind:!0,inside:Prism.languages.javascript}],constant:/\b[A-Z](?:[A-Z_]|\dx?)*\b/}),Prism.languages.insertBefore("javascript","string",{hashbang:{pattern:/^#!.*/,greedy:!0,alias:"comment"},"template-string":{pattern:/`(?:\\[\s\S]|\$\{(?:[^{}]|\{(?:[^{}]|\{[^}]*\})*\})+\}|(?!\$\{)[^\\`])*`/,greedy:!0,inside:{"template-punctuation":{pattern:/^`|`$/,alias:"string"},interpolation:{pattern:/((?:^|[^\\])(?:\\{2})*)\$\{(?:[^{}]|\{(?:[^{}]|\{[^}]*\})*\})+\}/,lookbehind:!0,inside:{"interpolation-punctuation":{pattern:/^\$\{|\}$/,alias:"punctuation"},rest:Prism.languages.javascript}},string:/[\s\S]+/}},"string-property":{pattern:/((?:^|[,{])[ \t]*)(["'])(?:\\(?:\r\n|[\s\S])|(?!\2)[^\\\r\n])*\2(?=\s*:)/m,lookbehind:!0,greedy:!0,alias:"property"}}),Prism.languages.insertBefore("javascript","operator",{"literal-property":{pattern:/((?:^|[,{])[ \t]*)(?!\s)[_$a-zA-Z\xA0-\uFFFF](?:(?!\s)[$\w\xA0-\uFFFF])*(?=\s*:)/m,lookbehind:!0,alias:"property"}}),Prism.languages.markup&&(Prism.languages.markup.tag.addInlined("script","javascript"),Prism.languages.markup.tag.addAttribute(/on(?:abort|blur|change|click|composition(?:end|start|update)|dblclick|error|focus(?:in|out)?|key(?:down|up)|load|mouse(?:down|enter|leave|move|out|over|up)|reset|resize|scroll|select|slotchange|submit|unload|wheel)/.source,"javascript")),Prism.languages.js=Prism.languages.javascript,function(){if(void 0!==Prism&&"undefined"!=typeof document){Element.prototype.matches||(Element.prototype.matches=Element.prototype.msMatchesSelector||Element.prototype.webkitMatchesSelector);var e={js:"javascript",py:"python",rb:"ruby",ps1:"powershell",psm1:"powershell",sh:"bash",bat:"batch",h:"c",tex:"latex"},t="data-src-status",n="loading",a="loaded",r="pre[data-src]:not(["+t+'="'+a+'"]):not(['+t+'="'+n+'"])';Prism.hooks.add("before-highlightall",(function(e){e.selector+=", "+r})),Prism.hooks.add("before-sanity-check",(function(s){var i=s.element;if(i.matches(r)){s.code="",i.setAttribute(t,n);var o=i.appendChild(document.createElement("CODE"));o.textContent="Loading…";var l=i.getAttribute("data-src"),u=s.language;if("none"===u){var g=(/\.(\w+)$/.exec(l)||[,"none"])[1];u=e[g]||g}Prism.util.setLanguage(o,u),Prism.util.setLanguage(i,u);var c=Prism.plugins.autoloader;c&&c.loadLanguages(u),function(e,t,n){var a=new XMLHttpRequest;a.open("GET",e,!0),a.onreadystatechange=function(){4==a.readyState&&(a.status<400&&a.responseText?t(a.responseText):a.status>=400?n("✖ Error "+a.status+" while fetching file: "+a.statusText):n("✖ Error: File does not exist or is empty"))},a.send(null)}(l,(function(e){i.setAttribute(t,a);var n=function(e){var t=/^\s*(\d+)\s*(?:(,)\s*(?:(\d+)\s*)?)?$/.exec(e||"");if(t){var n=Number(t[1]),a=t[2],r=t[3];return a?r?[n,Number(r)]:[n,void 0]:[n,n]}}(i.getAttribute("data-range"));if(n){var r=e.split(/\r\n?|\n/g),s=n[0],l=null==n[1]?r.length:n[1];s<0&&(s+=r.length),s=Math.max(0,Math.min(s-1,r.length)),l<0&&(l+=r.length),l=Math.max(0,Math.min(l,r.length)),e=r.slice(s,l).join("\n"),i.hasAttribute("data-start")||i.setAttribute("data-start",String(s+1))}o.textContent=e,Prism.highlightElement(o)}),(function(e){i.setAttribute(t,"failed"),o.textContent=e}))}})),Prism.plugins.fileHighlight={highlight:function(e){for(var t,n=(e||document).querySelectorAll(r),a=0;t=n[a++];)Prism.highlightElement(t)}};var s=!1;Prism.fileHighlight=function(){s||(console.warn("Prism.fileHighlight is deprecated. Use `Prism.plugins.fileHighlight.highlight` instead."),s=!0),Prism.plugins.fileHighlight.highlight.apply(this,arguments)}}}();
+//# sourceMappingURL=/sm/1f55244a569fc0911044b5e4725a97872b6d85b0662a3429a809bb62f713c381.map
+Prism.languages.go=Prism.languages.extend("clike",{string:{pattern:/(^|[^\\])"(?:\\.|[^"\\\r\n])*"|`[^`]*`/,lookbehind:!0,greedy:!0},keyword:/\b(?:break|case|chan|const|continue|default|defer|else|fallthrough|for|func|go(?:to)?|if|import|interface|map|package|range|return|select|struct|switch|type|var)\b/,boolean:/\b(?:_|false|iota|nil|true)\b/,number:[/\b0(?:b[01_]+|o[0-7_]+)i?\b/i,/\b0x(?:[a-f\d_]+(?:\.[a-f\d_]*)?|\.[a-f\d_]+)(?:p[+-]?\d+(?:_\d+)*)?i?(?!\w)/i,/(?:\b\d[\d_]*(?:\.[\d_]*)?|\B\.\d[\d_]*)(?:e[+-]?[\d_]+)?i?(?!\w)/i],operator:/[*\/%^!=]=?|\+[=+]?|-[=-]?|\|[=|]?|&(?:=|&|\^=?)?|>(?:>=?|=)?|<(?:<=?|=|-)?|:=|\.\.\./,builtin:/\b(?:append|bool|byte|cap|close|complex|complex(?:64|128)|copy|delete|error|float(?:32|64)|u?int(?:8|16|32|64)?|imag|len|make|new|panic|print(?:ln)?|real|recover|rune|string|uintptr)\b/}),Prism.languages.insertBefore("go","string",{char:{pattern:/'(?:\\.|[^'\\\r\n]){0,10}'/,greedy:!0}}),delete Prism.languages.go["class-name"];
+!function(e){e.languages.diff={coord:[/^(?:\*{3}|-{3}|\+{3}).*$/m,/^@@.*@@$/m,/^\d.*$/m]};var n={"deleted-sign":"-","deleted-arrow":"<","inserted-sign":"+","inserted-arrow":">",unchanged:" ",diff:"!"};Object.keys(n).forEach((function(a){var i=n[a],r=[];/^\w+$/.test(a)||r.push(/\w+/.exec(a)[0]),"diff"===a&&r.push("bold"),e.languages.diff[a]={pattern:RegExp("^(?:["+i+"].*(?:\r\n?|\n|(?![\\s\\S])))+","m"),alias:r,inside:{line:{pattern:/(.)(?=[\s\S]).*(?:\r\n?|\n)?/,lookbehind:!0},prefix:{pattern:/[\s\S]/,alias:/\w+/.exec(a)[0]}}}})),Object.defineProperty(e.languages.diff,"PREFIXES",{value:n})}(Prism);
+!function(e){e.languages.typescript=e.languages.extend("javascript",{"class-name":{pattern:/(\b(?:class|extends|implements|instanceof|interface|new|type)\s+)(?!keyof\b)(?!\s)[_$a-zA-Z\xA0-\uFFFF](?:(?!\s)[$\w\xA0-\uFFFF])*(?:\s*<(?:[^<>]|<(?:[^<>]|<[^<>]*>)*>)*>)?/,lookbehind:!0,greedy:!0,inside:null},builtin:/\b(?:Array|Function|Promise|any|boolean|console|never|number|string|symbol|unknown)\b/}),e.languages.typescript.keyword.push(/\b(?:abstract|declare|is|keyof|readonly|require)\b/,/\b(?:asserts|infer|interface|module|namespace|type)\b(?=\s*(?:[{_$a-zA-Z\xA0-\uFFFF]|$))/,/\btype\b(?=\s*(?:[\{*]|$))/),delete e.languages.typescript.parameter,delete e.languages.typescript["literal-property"];var s=e.languages.extend("typescript",{});delete s["class-name"],e.languages.typescript["class-name"].inside=s,e.languages.insertBefore("typescript","function",{decorator:{pattern:/@[$\w\xA0-\uFFFF]+/,inside:{at:{pattern:/^@/,alias:"operator"},function:/^[\s\S]+/}},"generic-function":{pattern:/#?(?!\s)[_$a-zA-Z\xA0-\uFFFF](?:(?!\s)[$\w\xA0-\uFFFF])*\s*<(?:[^<>]|<(?:[^<>]|<[^<>]*>)*>)*>(?=\s*\()/,greedy:!0,inside:{function:/^#?(?!\s)[_$a-zA-Z\xA0-\uFFFF](?:(?!\s)[$\w\xA0-\uFFFF])*/,generic:{pattern:/<[\s\S]+/,alias:"class-name",inside:s}}}}),e.languages.ts=e.languages.typescript}(Prism);
+!function(n){function e(n){return n=n.replace(/<inner>/g,(function(){return"(?:\\\\.|[^\\\\\n\r]|(?:\n|\r\n?)(?![\r\n]))"})),RegExp("((?:^|[^\\\\])(?:\\\\{2})*)(?:"+n+")")}var t="(?:\\\\.|``(?:[^`\r\n]|`(?!`))+``|`[^`\r\n]+`|[^\\\\|\r\n`])+",a="\\|?__(?:\\|__)+\\|?(?:(?:\n|\r\n?)|(?![^]))".replace(/__/g,(function(){return t})),i="\\|?[ \t]*:?-{3,}:?[ \t]*(?:\\|[ \t]*:?-{3,}:?[ \t]*)+\\|?(?:\n|\r\n?)";n.languages.markdown=n.languages.extend("markup",{}),n.languages.insertBefore("markdown","prolog",{"front-matter-block":{pattern:/(^(?:\s*[\r\n])?)---(?!.)[\s\S]*?[\r\n]---(?!.)/,lookbehind:!0,greedy:!0,inside:{punctuation:/^---|---$/,"front-matter":{pattern:/\S+(?:\s+\S+)*/,alias:["yaml","language-yaml"],inside:n.languages.yaml}}},blockquote:{pattern:/^>(?:[\t ]*>)*/m,alias:"punctuation"},table:{pattern:RegExp("^"+a+i+"(?:"+a+")*","m"),inside:{"table-data-rows":{pattern:RegExp("^("+a+i+")(?:"+a+")*$"),lookbehind:!0,inside:{"table-data":{pattern:RegExp(t),inside:n.languages.markdown},punctuation:/\|/}},"table-line":{pattern:RegExp("^("+a+")"+i+"$"),lookbehind:!0,inside:{punctuation:/\||:?-{3,}:?/}},"table-header-row":{pattern:RegExp("^"+a+"$"),inside:{"table-header":{pattern:RegExp(t),alias:"important",inside:n.languages.markdown},punctuation:/\|/}}}},code:[{pattern:/((?:^|\n)[ \t]*\n|(?:^|\r\n?)[ \t]*\r\n?)(?: {4}|\t).+(?:(?:\n|\r\n?)(?: {4}|\t).+)*/,lookbehind:!0,alias:"keyword"},{pattern:/^```[\s\S]*?^```$/m,greedy:!0,inside:{"code-block":{pattern:/^(```.*(?:\n|\r\n?))[\s\S]+?(?=(?:\n|\r\n?)^```$)/m,lookbehind:!0},"code-language":{pattern:/^(```).+/,lookbehind:!0},punctuation:/```/}}],title:[{pattern:/\S.*(?:\n|\r\n?)(?:==+|--+)(?=[ \t]*$)/m,alias:"important",inside:{punctuation:/==+$|--+$/}},{pattern:/(^\s*)#.+/m,lookbehind:!0,alias:"important",inside:{punctuation:/^#+|#+$/}}],hr:{pattern:/(^\s*)([*-])(?:[\t ]*\2){2,}(?=\s*$)/m,lookbehind:!0,alias:"punctuation"},list:{pattern:/(^\s*)(?:[*+-]|\d+\.)(?=[\t ].)/m,lookbehind:!0,alias:"punctuation"},"url-reference":{pattern:/!?\[[^\]]+\]:[\t ]+(?:\S+|<(?:\\.|[^>\\])+>)(?:[\t ]+(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\((?:\\.|[^)\\])*\)))?/,inside:{variable:{pattern:/^(!?\[)[^\]]+/,lookbehind:!0},string:/(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\((?:\\.|[^)\\])*\))$/,punctuation:/^[\[\]!:]|[<>]/},alias:"url"},bold:{pattern:e("\\b__(?:(?!_)<inner>|_(?:(?!_)<inner>)+_)+__\\b|\\*\\*(?:(?!\\*)<inner>|\\*(?:(?!\\*)<inner>)+\\*)+\\*\\*"),lookbehind:!0,greedy:!0,inside:{content:{pattern:/(^..)[\s\S]+(?=..$)/,lookbehind:!0,inside:{}},punctuation:/\*\*|__/}},italic:{pattern:e("\\b_(?:(?!_)<inner>|__(?:(?!_)<inner>)+__)+_\\b|\\*(?:(?!\\*)<inner>|\\*\\*(?:(?!\\*)<inner>)+\\*\\*)+\\*"),lookbehind:!0,greedy:!0,inside:{content:{pattern:/(^.)[\s\S]+(?=.$)/,lookbehind:!0,inside:{}},punctuation:/[*_]/}},strike:{pattern:e("(~~?)(?:(?!~)<inner>)+\\2"),lookbehind:!0,greedy:!0,inside:{content:{pattern:/(^~~?)[\s\S]+(?=\1$)/,lookbehind:!0,inside:{}},punctuation:/~~?/}},"code-snippet":{pattern:/(^|[^\\`])(?:``[^`\r\n]+(?:`[^`\r\n]+)*``(?!`)|`[^`\r\n]+`(?!`))/,lookbehind:!0,greedy:!0,alias:["code","keyword"]},url:{pattern:e('!?\\[(?:(?!\\])<inner>)+\\](?:\\([^\\s)]+(?:[\t ]+"(?:\\\\.|[^"\\\\])*")?\\)|[ \t]?\\[(?:(?!\\])<inner>)+\\])'),lookbehind:!0,greedy:!0,inside:{operator:/^!/,content:{pattern:/(^\[)[^\]]+(?=\])/,lookbehind:!0,inside:{}},variable:{pattern:/(^\][ \t]?\[)[^\]]+(?=\]$)/,lookbehind:!0},url:{pattern:/(^\]\()[^\s)]+/,lookbehind:!0},string:{pattern:/(^[ \t]+)"(?:\\.|[^"\\])*"(?=\)$)/,lookbehind:!0}}}}),["url","bold","italic","strike"].forEach((function(e){["url","bold","italic","strike","code-snippet"].forEach((function(t){e!==t&&(n.languages.markdown[e].inside.content.inside[t]=n.languages.markdown[t])}))})),n.hooks.add("after-tokenize",(function(n){"markdown"!==n.language&&"md"!==n.language||function n(e){if(e&&"string"!=typeof e)for(var t=0,a=e.length;t<a;t++){var i=e[t];if("code"===i.type){var r=i.content[1],o=i.content[3];if(r&&o&&"code-language"===r.type&&"code-block"===o.type&&"string"==typeof r.content){var l=r.content.replace(/\b#/g,"sharp").replace(/\b\+\+/g,"pp"),s="language-"+(l=(/[a-z][\w-]*/i.exec(l)||[""])[0].toLowerCase());o.alias?"string"==typeof o.alias?o.alias=[o.alias,s]:o.alias.push(s):o.alias=[s]}}else n(i.content)}}(n.tokens)})),n.hooks.add("wrap",(function(e){if("code-block"===e.type){for(var t="",a=0,i=e.classes.length;a<i;a++){var s=e.classes[a],d=/language-(.+)/.exec(s);if(d){t=d[1];break}}var p=n.languages[t];if(p)e.content=n.highlight(e.content.replace(r,"").replace(/&(\w{1,8}|#x?[\da-f]{1,8});/gi,(function(n,e){var t;return"#"===(e=e.toLowerCase())[0]?(t="x"===e[1]?parseInt(e.slice(2),16):Number(e.slice(1)),l(t)):o[e]||n})),p,t);else if(t&&"none"!==t&&n.plugins.autoloader){var u="md-"+(new Date).valueOf()+"-"+Math.floor(1e16*Math.random());e.attributes.id=u,n.plugins.autoloader.loadLanguages(t,(function(){var e=document.getElementById(u);e&&(e.innerHTML=n.highlight(e.textContent,n.languages[t],t))}))}}}));var r=RegExp(n.languages.markup.tag.pattern.source,"gi"),o={amp:"&",lt:"<",gt:">",quot:'"'},l=String.fromCodePoint||String.fromCharCode;n.languages.md=n.languages.markdown}(Prism);
+  </script>
+  <script>
+/* Deep Review — Prism initialization and line-number wrapping.
+ * Inlined into each generated HTML file by the beautify-review skill.
+ * Runs synchronously at the end of <body> — no event listeners.
+ *
+ * Prerequisite: a preceding <script> must set Prism.manual = true
+ * before the Prism core <script> loads.
+ */
+
+Prism.highlightAll();
+
+document.querySelectorAll('pre[data-start]').forEach(function(pre) {
+  var startLine = parseInt(pre.getAttribute('data-start'), 10) || 1;
+  var hlAttr = pre.getAttribute('data-line') || '';
+
+  /* Parse data-line into a Set of line numbers to highlight.
+   * Accepts comma-separated values: "75,76,77" or ranges: "75-84". */
+  var hlLines = new Set();
+  hlAttr.split(',').forEach(function(part) {
+    part = part.trim();
+    if (!part) return;
+    var m = part.match(/^(\d+)-(\d+)$/);
+    if (m) {
+      for (var i = parseInt(m[1], 10); i <= parseInt(m[2], 10); i++) hlLines.add(i);
+    } else {
+      hlLines.add(parseInt(part, 10));
+    }
+  });
+
+  var code = pre.querySelector('code');
+  if (!code) return;
+
+  var html = code.innerHTML;
+  var lines = html.split('\n');
+  /* Strip a trailing empty line that Prism sometimes leaves. */
+  if (lines.length > 0 && lines[lines.length - 1].trim() === '') lines.pop();
+
+  var wrapped = lines.map(function(line, idx) {
+    var lineNum = startLine + idx;
+    var cls = 'code-line' + (hlLines.has(lineNum) ? ' line-hl' : '');
+    return '<span class="' + cls + '">' + line + '</span>';
+  });
+
+  /* Join with '' (empty string) — NOT '\n'.
+   * Inside <pre>, newlines are literal whitespace. Since .code-line uses
+   * display: block, joining with '\n' produces double line spacing. */
+  code.innerHTML = wrapped.join('');
+  pre.style.counterReset = 'line ' + (startLine - 1);
+});
+
+/* GitHub reference tooltips — show title and state on hover for #N links.
+ * Links must have class="gh-ref" and data-title set by the generator. */
+document.querySelectorAll('a.gh-ref[data-title]').forEach(function(link) {
+  var tip = null;
+
+  link.addEventListener('mouseenter', function() {
+    if (tip) return;
+    tip = document.createElement('div');
+    tip.className = 'gh-tooltip';
+
+    var state = link.getAttribute('data-state') || '';
+    var type = link.getAttribute('data-type') || 'issue';
+    var label = state.charAt(0).toUpperCase() + state.slice(1).toLowerCase();
+
+    var pill = document.createElement('span');
+    pill.className = 'gh-tooltip-state gh-state-' + state;
+    pill.textContent = label + (type === 'pr' ? ' PR' : '');
+
+    var title = document.createElement('span');
+    title.className = 'gh-tooltip-title';
+    title.textContent = link.getAttribute('data-title');
+
+    tip.appendChild(pill);
+    tip.appendChild(title);
+    document.body.appendChild(tip);
+
+    var rect = link.getBoundingClientRect();
+    var tw = tip.offsetWidth;
+    var th = tip.offsetHeight;
+    var left = rect.left + window.scrollX;
+    var top = rect.top + window.scrollY - th - 8;
+
+    if (left + tw > window.innerWidth - 12) left = window.innerWidth - tw - 12;
+    if (left < 4) left = 4;
+    if (top < window.scrollY + 4) top = rect.bottom + window.scrollY + 8;
+
+    tip.style.left = left + 'px';
+    tip.style.top = top + 'px';
+    tip.style.opacity = '1';
+  });
+
+  link.addEventListener('mouseleave', function() {
+    if (tip) { tip.remove(); tip = null; }
+  });
+});
+
+  </script>
+</body>
+</html>
