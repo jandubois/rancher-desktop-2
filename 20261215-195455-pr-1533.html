@@ -1,0 +1,1160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Deep Review: 20261215-195455-pr-1533</title>
+  <style>
+code[class*=language-],pre[class*=language-]{color:#ccc;background:0 0;font-family:Consolas,Monaco,'Andale Mono','Ubuntu Mono',monospace;font-size:1em;text-align:left;white-space:pre;word-spacing:normal;word-break:normal;word-wrap:normal;line-height:1.5;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-hyphens:none;-moz-hyphens:none;-ms-hyphens:none;hyphens:none}pre[class*=language-]{padding:1em;margin:.5em 0;overflow:auto}:not(pre)>code[class*=language-],pre[class*=language-]{background:#2d2d2d}:not(pre)>code[class*=language-]{padding:.1em;border-radius:.3em;white-space:normal}.token.block-comment,.token.cdata,.token.comment,.token.doctype,.token.prolog{color:#999}.token.punctuation{color:#ccc}.token.attr-name,.token.deleted,.token.namespace,.token.tag{color:#e2777a}.token.function-name{color:#6196cc}.token.boolean,.token.function,.token.number{color:#f08d49}.token.class-name,.token.constant,.token.property,.token.symbol{color:#f8c555}.token.atrule,.token.builtin,.token.important,.token.keyword,.token.selector{color:#cc99cd}.token.attr-value,.token.char,.token.regex,.token.string,.token.variable{color:#7ec699}.token.entity,.token.operator,.token.url{color:#67cdcc}.token.bold,.token.important{font-weight:700}.token.italic{font-style:italic}.token.entity{cursor:help}.token.inserted{color:green}
+  </style>
+  <style>
+/* Deep Review — canonical stylesheet
+ * Inlined into each generated HTML file by the beautify-review skill.
+ * Edit this file to change the look of all future reviews.
+ */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  line-height: 1.6;
+  color: #1f2937;
+  background: #f8f9fb;
+  margin: 0;
+  padding: 2rem 1rem;
+}
+main { max-width: 900px; margin: 0 auto; }
+h1 { font-size: 1.6rem; margin-bottom: 0.5rem; color: #111827; }
+h2 { font-size: 1.35rem; margin-top: 2.5rem; margin-bottom: 1rem; color: #111827; border-bottom: 2px solid #e5e7eb; padding-bottom: 0.4rem; }
+h3 { font-size: 1.1rem; margin-top: 1.5rem; margin-bottom: 0.8rem; }
+hr { border: none; border-top: 2px solid #e5e7eb; margin: 2rem 0; }
+a { color: #2563eb; text-decoration: none; }
+a:hover { text-decoration: underline; }
+code { font-family: "SF Mono", "Fira Code", "Fira Mono", Menlo, Consolas, monospace; font-size: 0.85em; background: #f3f4f6; padding: 0.15em 0.35em; border-radius: 4px; }
+
+/* Code blocks — override Prism defaults */
+pre { margin: 0 !important; border-radius: 0 0 8px 8px !important; }
+pre[class*="language-"] { font-size: 0.78rem; line-height: 1.3; }
+pre code { background: none; padding: 0; }
+
+/* Report metadata table */
+.meta-table { width: 100%; border-collapse: collapse; margin-bottom: 1.5rem; }
+.meta-table td { padding: 0.35rem 0.6rem; border: 1px solid #e5e7eb; vertical-align: top; }
+.meta-table td:first-child { font-weight: 600; width: 140px; background: #f9fafb; white-space: nowrap; }
+
+/* Cards — every section and finding lives in a card */
+.card { border-radius: 10px; padding: 1.2rem 1.4rem; margin-bottom: 1.2rem; }
+.card-neutral { background: #f1f3f5; border: 1px solid #d5d9e0; }
+.card-critical { background: #ffeef0; border: 1px solid #f5c6cb; }
+.card-important { background: #fff0e0; border: 1px solid #f5d9a8; }
+.card-suggestion { background: #f0f6ff; border: 1px solid #c7d9f5; }
+.card-design { background: #f0faf4; border: 1px solid #b7e4c7; }
+
+/* Severity section headings — colored to match their cards */
+.section-critical { color: #9b1c1c; }
+.section-important { color: #92400e; }
+.section-suggestion { color: #1e40af; }
+.section-design { color: #065f46; }
+
+/* Agent attribution pills */
+.pill { display: inline-block; font-size: 0.72rem; font-weight: 600; padding: 0.15em 0.55em; border-radius: 999px; margin-right: 0.3em; vertical-align: middle; letter-spacing: 0.01em; }
+.pill-claude { background: #e9d5ff; color: #6b21a8; }
+.pill-codex { background: #d1fae5; color: #065f46; }
+.pill-gemini { background: #ffe4e6; color: #9f1239; }
+.pill-qwen { background: #fed7aa; color: #9a3412; }
+.pill-gemma { background: #fef9c3; color: #854d0e; }
+.pill-glm { background: #cffafe; color: #155e75; }
+
+/* Finding titles */
+.finding-title { font-weight: 700; font-size: 1rem; margin-bottom: 0.6rem; line-height: 1.4; }
+.finding-num { font-weight: 800; }
+.pass-tag, .title-note { font-weight: 400; color: #6b7280; }
+
+/* Code file header — dark bar above each source code block.
+ * The filename is a GitHub permalink to the displayed line range.
+ * Text color is light gray (#adbac7) for the bar, green (#7ee787)
+ * for the hyperlink — matching GitHub's dark-mode file header. */
+.code-file-header { background: #2d333b; color: #adbac7; font-family: "SF Mono", "Fira Code", Menlo, Consolas, monospace; font-size: 0.75rem; padding: 0.4rem 0.9rem; border-radius: 8px 8px 0 0; margin-top: 0.8rem; }
+.code-file-header a { color: #7ee787; }
+.code-file-header a:hover { text-decoration: underline; }
+
+/* Line numbers (CSS counters) and line highlighting */
+.code-line { display: block; }
+.code-line::before {
+  content: counter(line);
+  counter-increment: line;
+  display: inline-block;
+  width: 3em;
+  margin-right: 0.8em;
+  padding-right: 0.5em;
+  text-align: right;
+  color: #636e7b;
+  border-right: 1px solid #3d4556;
+  user-select: none;
+}
+.line-hl { background: rgba(255, 199, 0, 0.18); }
+
+/* Pilcrow anchor links — hidden until parent is hovered */
+.pilcrow { color: #d1d5db; text-decoration: none; font-weight: 400; margin-left: 0.4em; opacity: 0; transition: opacity 0.15s; }
+h2:hover .pilcrow, h3:hover .pilcrow, .finding-title:hover .pilcrow { opacity: 1; }
+.pilcrow:hover { color: #6b7280; text-decoration: none; }
+
+/* Tables written directly in a section body. parseTable classes only the
+ * Retro and Summary tables, so every other one arrives unclassed. */
+table:not([class]) { width: 100%; border-collapse: collapse; margin: 0.8rem 0; font-size: 0.9rem; }
+table:not([class]) th, table:not([class]) td { padding: 0.45rem 0.7rem; border: 1px solid #e5e7eb; text-align: left; vertical-align: top; }
+table:not([class]) th { background: #f3f4f6; font-weight: 600; }
+table:not([class]) tr:nth-child(even) { background: #f9fafb; }
+/* A long path or job name offers no break of its own, so one cell can push
+ * the whole page into a horizontal scroll. Let those tokens wrap. */
+table:not([class]) code { overflow-wrap: anywhere; }
+
+/* Collapsible folds, for the bulk detail a report keeps out of the way */
+details { margin: 0.8rem 0; }
+summary { cursor: pointer; font-weight: 600; }
+
+/* Agent retro summary table */
+.retro-table { width: 100%; border-collapse: collapse; margin-top: 0.8rem; font-size: 0.9rem; table-layout: fixed; }
+.retro-table th, .retro-table td { padding: 0.45rem 0.7rem; border: 1px solid #e5e7eb; text-align: left; }
+.retro-table th { background: #f3f4f6; font-weight: 600; }
+.retro-table tr:nth-child(even) { background: #f9fafb; }
+
+/* Supply-chain Summary table — first column gets breathing room,
+ * numeric middle columns center, header keeps its label on one line. */
+.summary-table { width: 100%; border-collapse: collapse; margin: 0.4rem 0 0.8rem; font-size: 0.92rem; }
+.summary-table th, .summary-table td {
+  padding: 0.4rem 0.7rem;
+  border: 1px solid #d5d9e0;
+  vertical-align: top;
+  text-align: left;
+}
+.summary-table th { background: rgba(255, 255, 255, 0.65); font-weight: 600; white-space: nowrap; }
+.summary-table td:first-child { min-width: 11rem; white-space: nowrap; }
+.summary-table th:not(:first-child):not(:last-child),
+.summary-table td:not(:first-child):not(:last-child) { text-align: center; }
+
+/* Lists and paragraphs inside cards */
+.card ul, .card ol { margin: 0.4rem 0; padding-left: 1.5rem; }
+.card li { margin-bottom: 0.3rem; }
+.card p { margin: 0.5rem 0; }
+.card p:first-child { margin-top: 0; }
+
+/* Supply-chain issue rows — used by issueList for bullets that
+ * uniformly start with a `file:line` reference. The location renders
+ * in a dark bar above the description so the eye picks up the path
+ * separately from the prose. */
+.issue-list { margin: 0.6rem 0; }
+.issue-row {
+  margin-bottom: 0.7rem;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 6px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.55);
+}
+.issue-loc {
+  background: #2d333b;
+  color: #adbac7;
+  padding: 0.3rem 0.7rem;
+  font-family: "SF Mono", "Fira Code", Menlo, Consolas, monospace;
+  font-size: 0.78rem;
+}
+.issue-loc a { color: #7ee787; text-decoration: none; }
+.issue-loc a:hover { text-decoration: underline; }
+.issue-loc code { background: none; padding: 0; color: inherit; font-size: 1em; }
+.issue-desc { padding: 0.55rem 0.8rem; }
+.issue-desc code { font-size: 0.85em; }
+
+/* Verdict highlight in metadata table */
+.verdict { font-weight: 700; }
+
+/* GitHub reference tooltips — shown on hover for #N links */
+.gh-tooltip {
+  position: absolute;
+  background: #1f2328;
+  color: #e6edf3;
+  padding: 0.55em 0.75em;
+  border-radius: 6px;
+  font-size: 0.82rem;
+  line-height: 1.4;
+  max-width: 380px;
+  z-index: 100;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s;
+  box-shadow: 0 3px 12px rgba(0,0,0,0.28);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+.gh-tooltip-state {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 0.15em 0.5em;
+  border-radius: 999px;
+  margin-right: 0.4em;
+  vertical-align: baseline;
+  white-space: nowrap;
+}
+.gh-state-open { background: #238636; color: #fff; }
+.gh-state-closed { background: #848d97; color: #fff; }
+.gh-state-merged { background: #8957e5; color: #fff; }
+.gh-tooltip-title { vertical-align: baseline; }
+
+/* Mobile */
+@media (max-width: 640px) {
+  body { padding: 1rem 0.5rem; }
+  .card { padding: 0.9rem 1rem; }
+  pre code { font-size: 0.72rem; }
+}
+
+/* Reproducers and patches, collapsed so a long block keeps the next finding on screen */
+details.fold { margin: 0.8rem 0; border: 1px solid #d0d7de; border-radius: 8px; overflow: hidden; }
+details.fold > summary { cursor: pointer; padding: 0.45rem 0.9rem; font-size: 0.8rem; font-weight: 600; color: #57606a; background: #f6f8fa; user-select: none; }
+details.fold > summary:hover { background: #eef1f4; }
+details.fold[open] > summary { border-bottom: 1px solid #d0d7de; }
+details.fold pre { border-radius: 0 !important; }
+details.fold .code-file-header { margin-top: 0; border-radius: 0; }
+
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Deep Review: 20261215-195455-pr-1533</h1>
+
+    <table class="meta-table">
+      <tr><td>Date</td><td>2026-12-15 19:54</td></tr>
+      <tr><td>Repo</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2">rancher-sandbox/rancher-desktop-2</a></td></tr>
+      <tr><td>Round</td><td>1</td></tr>
+      <tr><td>Author</td><td><a href="https://github.com/jandubois">@jandubois</a></td></tr>
+      <tr><td>PR</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/pull/1533" class="gh-ref" data-title="Copy docker&#39;s and nerdctl&#39;s images into Kubernetes&#39; image namespace" data-state="open" data-type="pr">#1533</a> — Copy docker&#39;s and nerdctl&#39;s images into Kubernetes&#39; image namespace</td></tr>
+      <tr><td>Branch</td><td><code>image-copier</code></td></tr>
+      <tr><td>Commits</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/179a4e85b"><code>179a4e85b</code></a> rdd: copy docker&#39;s and nerdctl&#39;s images into k8s.io<br><a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/43732beb5"><code>43732beb5</code></a> rdd: test the image copier with pods</td></tr>
+      <tr><td>Review SHA</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/43732beb5004c378545d4cb337f7df403d632162"><code>43732beb5004c378545d4cb337f7df403d632162</code></a></td></tr>
+      <tr><td>Reviewers</td><td><span class="pill pill-claude">Claude Opus 5.5</span> (effort: high), <span class="pill pill-codex">Codex GPT 6.3 Astra</span> (effort: high), <span class="pill pill-gemini">Gemini 3.1 Pro</span> (effort: default), <span class="pill pill-gemini">Gemini 3.5 Flash</span> (effort: default)</td></tr>
+      <tr><td>Verdict</td><td><span class="verdict">Merge with fixes</span> &mdash; a CRI pull drops the copier&#39;s ownership labels, and the PR turns <code>bats-app-engines</code> red on all three platforms</td></tr>
+      <tr><td>Human review</td><td><strong>Report triage</strong> — no hint check fires; the change is a guest service plus tests, and BATS boots the PR&#39;s guest image on all three platforms</td></tr>
+      <tr><td>Wall-clock time</td><td><code>28 min 17 s</code></td></tr>
+    </table>
+
+    <hr>
+
+    <hr>
+    <h2 id="executive-summary">Executive Summary <a href="#executive-summary" class="pilcrow">&#182;</a></h2>
+
+    <div class="card card-neutral">
+    <p>The PR adds <code>rd-image-copier</code>, a guest service that copies docker&#39;s and nerdctl&#39;s image records into <code>k8s.io</code> so pods can run them. The copier&#39;s tests pass on Linux and macOS, but the PR has three Important defects. A registry pull under <code>Always</code> replaces the copier&#39;s labels, so the next docker or nerdctl event on that name undoes the pull. Copies into <code>k8s.io</code> break an existing mirror test. On Windows, a path conversion breaks the copier&#39;s nerdctl-build test.</p>
+    </div>
+    <hr>
+    <h2 id="critical-issues" class="section-critical">Critical Issues <a href="#critical-issues" class="pilcrow">&#182;</a></h2>
+
+    <div class="card card-critical">
+    <p>None.</p>
+    </div>
+    <hr>
+    <h2 id="important-issues" class="section-important">Important Issues <a href="#important-issues" class="pilcrow">&#182;</a></h2>
+
+    <div class="card card-important" data-file="rdd/src/rd-image-copier/copier.go">
+      <div class="finding-title" id="I1">
+        <span class="finding-num">I1.</span> A CRI pull drops the copier&#39;s labels, so the next event undoes an <code>Always</code> pull <span class="pill pill-codex">Codex GPT 6.3 Astra</span><a href="#I1" class="pilcrow">&#182;</a>
+      </div>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/43732beb5004c378545d4cb337f7df403d632162/rdd/src/rd-image-copier/copier.go#L104-L116">rdd/src/rd-image-copier/copier.go</a></div>
+      <pre data-start="104" data-line="109-111"><code class="language-go">	case dst.Target.Digest == src.Target.Digest:
+		// Leave it alone, so an image CRI pulled itself stays CRI&#39;s.
+		return actionNone
+	case owned(*dst):
+		return actionCopy
+	case onEvent &amp;&amp; dst.Labels[labelCopiedTarget] != src.Target.Digest.String():
+		// docker or nerdctl moved the tag since the copier&#39;s last copy.
+		return actionCopy
+	default:
+		return actionNone
+	}
+}
+</code></pre>
+    <p><code>decide</code> assumes a CRI pull keeps <code>io.rancherdesktop.copied-target</code>, and the <code>owned</code> comment says so. CRI pulls through the transfer service unless its config forces a local pull (containerd v2.4.3 <code>internal/cri/server/images/image_pull.go:187-191</code>), and the guest&#39;s <code>config.toml</code> doesn&#39;t force one. The transfer store updates an existing record with no field mask (<code>core/transfer/image/imagestore.go:327-332</code>), which replaces every label. So after an <code>Always</code> pull, the next docker or nerdctl event on that name copies docker&#39;s unchanged image over the registry pull. The probe runs containerd&#39;s real metadata and transfer stores. Its control case updates only the target, as CRI&#39;s local pull does.</p>
+      <details class="fold">
+        <summary>Reproducer</summary>
+      <pre><code class="language-go">// Probe: does a CRI pull through the transfer service drop the copier&#39;s
+// labels, so that a later docker or nerdctl event undoes the pull?
+// Save as rdd/probe-i1/probe_test.go next to copies of the copier&#39;s main.go
+// and copier.go; run from rdd/: go test -count=1 -v ./probe-i1/
+package main
+
+import (
+	&quot;context&quot;
+	&quot;encoding/json&quot;
+	&quot;strings&quot;
+	&quot;testing&quot;
+
+	cd &quot;github.com/containerd/containerd/v2/client&quot;
+	&quot;github.com/containerd/containerd/v2/core/content&quot;
+	&quot;github.com/containerd/containerd/v2/core/images&quot;
+	&quot;github.com/containerd/containerd/v2/core/metadata&quot;
+	transfer &quot;github.com/containerd/containerd/v2/core/transfer/image&quot;
+	&quot;github.com/containerd/containerd/v2/pkg/namespaces&quot;
+	&quot;github.com/containerd/containerd/v2/plugins/content/local&quot;
+	&quot;github.com/containerd/platforms&quot;
+	&quot;github.com/opencontainers/go-digest&quot;
+	&quot;github.com/opencontainers/image-spec/specs-go&quot;
+	oci &quot;github.com/opencontainers/image-spec/specs-go/v1&quot;
+	bolt &quot;go.etcd.io/bbolt&quot;
+)
+
+const name = &quot;docker.io/library/hello-world:latest&quot;
+
+func TestAlwaysPullSurvivesEvent(t *testing.T) {
+	for _, pullPath := range []string{&quot;transfer service (CRI default)&quot;, &quot;local pull (target-only update)&quot;} {
+		t.Run(pullPath, func(t *testing.T) {
+			dir := t.TempDir()
+			db, err := bolt.Open(dir+&quot;/db&quot;, 0o600, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer db.Close()
+			cs0, err := local.NewStore(dir + &quot;/content&quot;)
+			if err != nil {
+				t.Fatal(err)
+			}
+			m := metadata.NewDB(db, cs0, nil)
+			ctx := context.Background()
+			if err := m.Init(ctx); err != nil {
+				t.Fatal(err)
+			}
+			is, cs := metadata.NewImageStore(m), m.ContentStore()
+			client, err := cd.New(&quot;&quot;, cd.WithServices(cd.WithImageStore(is), cd.WithContentStore(cs),
+				cd.WithLeasesService(metadata.NewLeaseManager(m)), cd.WithContainerStore(metadata.NewContainerStore(m))))
+			if err != nil {
+				t.Fatal(err)
+			}
+			c := newCopier(client)
+			put := func(ns context.Context, mt string, obj any) oci.Descriptor {
+				b, _ := json.Marshal(obj)
+				d := oci.Descriptor{Digest: digest.FromBytes(b), Size: int64(len(b)), MediaType: mt}
+				if err := content.WriteBlob(ns, cs, d.Digest.String(), strings.NewReader(string(b)), d); err != nil {
+					t.Fatal(err)
+				}
+				return d
+			}
+			manifest := func(ns context.Context, cmd string) oci.Descriptor {
+				cfg := oci.Image{Platform: platforms.DefaultSpec(), Config: oci.ImageConfig{Cmd: []string{cmd}},
+					RootFS: oci.RootFS{Type: &quot;layers&quot;, DiffIDs: []digest.Digest{digest.FromString(cmd)}}}
+				return put(ns, oci.MediaTypeImageManifest, oci.Manifest{Versioned: specs.Versioned{SchemaVersion: 2},
+					Config: put(ns, oci.MediaTypeImageConfig, cfg), Layers: []oci.Descriptor{put(ns, oci.MediaTypeImageLayer, cmd)}})
+			}
+			moby, k8s := namespaces.WithNamespace(ctx, &quot;moby&quot;), destContext(ctx)
+			docker := images.Image{Name: name, Target: manifest(moby, &quot;docker&#39;s local image&quot;)}
+			if _, err := is.Create(moby, docker); err != nil {
+				t.Fatal(err)
+			}
+			// docker tags the name: the copier copies it into k8s.io.
+			if err := c.reconcileName(ctx, name, true); err != nil {
+				t.Fatal(err)
+			}
+			// kubelet pulls the registry&#39;s image under Always.
+			registry := manifest(k8s, &quot;registry&#39;s image&quot;)
+			criLabels := map[string]string{labelCRIImage: &quot;managed&quot;}
+			if strings.HasPrefix(pullPath, &quot;transfer&quot;) {
+				if _, err := transfer.NewStore(name, transfer.WithImageLabels(criLabels)).Store(k8s, registry, is); err != nil {
+					t.Fatal(err)
+				}
+			} else if _, err := is.Update(k8s, images.Image{Name: name, Target: registry, Labels: criLabels}, &quot;target&quot;); err != nil {
+				t.Fatal(err)
+			}
+			pulled, _ := is.Get(k8s, name)
+			t.Logf(&quot;k8s.io labels after the pull: %v&quot;, pulled.Labels)
+			// Any later docker or nerdctl event on the name, docker&#39;s target unchanged.
+			if err := c.reconcileName(ctx, name, true); err != nil {
+				t.Fatal(err)
+			}
+			after, _ := is.Get(k8s, name)
+			switch after.Target.Digest {
+			case registry.Digest:
+				t.Logf(&quot;k8s.io still has the registry&#39;s image&quot;)
+			case docker.Target.Digest:
+				t.Errorf(&quot;the copier replaced the registry pull with docker&#39;s unchanged image&quot;)
+			}
+		})
+	}
+}</code></pre>
+      <pre><code class="language-text">$ go test -count=1 -v ./probe-i1/
+=== RUN   TestAlwaysPullSurvivesEvent
+=== RUN   TestAlwaysPullSurvivesEvent/transfer_service_(CRI_default)
+time=&quot;2026-12-15T20:09:55-07:00&quot; level=warning msg=&quot;failed check for fsverity support&quot; error=&quot;fsverity is only supported on Linux systems&quot; path=&quot;/var/folders/s2/9q03h0c11_s4fdw169wqz3qc0000gn/T/TestAlwaysPullSurvivesEventtransfer_service_(CRI_default)4057471404/001/content&quot;
+    probe_test.go:88: k8s.io labels after the pull: map[io.cri-containerd.image:managed]
+    probe_test.go:98: the copier replaced the registry pull with docker&#39;s unchanged image
+=== RUN   TestAlwaysPullSurvivesEvent/local_pull_(target-only_update)
+time=&quot;2026-12-15T20:09:56-07:00&quot; level=warning msg=&quot;failed check for fsverity support&quot; error=&quot;fsverity is only supported on Linux systems&quot; path=&quot;/var/folders/s2/9q03h0c11_s4fdw169wqz3qc0000gn/T/TestAlwaysPullSurvivesEventlocal_pull_(target-only_update)330365704/001/content&quot;
+    probe_test.go:88: k8s.io labels after the pull: map[io.cri-containerd.image:managed io.rancherdesktop.copied-from:moby io.rancherdesktop.copied-target:sha256:806d4bff9fb7ac2ed07123cb249d40f253f8aac5f7cced6ca8e739d20ef8afb0]
+    probe_test.go:96: k8s.io still has the registry&#39;s image
+--- FAIL: TestAlwaysPullSurvivesEvent (0.70s)
+    --- FAIL: TestAlwaysPullSurvivesEvent/transfer_service_(CRI_default) (0.39s)
+    --- PASS: TestAlwaysPullSurvivesEvent/local_pull_(target-only_update) (0.31s)
+FAIL
+FAIL	github.com/rancher-sandbox/rancher-desktop-daemon/probe-i1	1.012s
+FAIL</code></pre>
+      </details>
+    <p>Fix: keep the last copied source digest where a CRI pull can&#39;t overwrite it, or replace a CRI record only when the source record&#39;s <code>UpdatedAt</code> is newer. Add a BATS step that sends a nerdctl event on <code>hello-world</code> after the <code>Always</code> pull, and fix the <a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/43732beb5004c378545d4cb337f7df403d632162/rdd/src/rd-image-copier/copier_test.go#L66-L69"><code>copier_test.go:66-69</code></a> fixtures.</p>
+    <p>No patch: the fix changes the ownership rule that <a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/1521" class="gh-ref" data-title="Copy docker&#39;s and nerdctl&#39;s images into Kubernetes&#39; image namespace" data-state="open" data-type="issue">#1521</a> records, so the author has to pick one of the two rules first.</p>
+    </div>
+    <div class="card card-important" data-file="rdd/bats/tests/32-app-engines/engine-containerd.bats">
+      <div class="finding-title" id="I2">
+        <span class="finding-num">I2.</span> The copier fills <code>k8s.io</code> without Kubernetes, which breaks an existing Image-mirror test <span class="pill pill-codex">Codex GPT 6.3 Astra</span> <span class="pill pill-claude">Claude Opus 5.5</span><a href="#I2" class="pilcrow">&#182;</a>
+      </div>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/43732beb5004c378545d4cb337f7df403d632162/rdd/bats/tests/32-app-engines/engine-containerd.bats#L526-L541">rdd/bats/tests/32-app-engines/engine-containerd.bats</a></div>
+      <pre data-start="526" data-line="531-536"><code class="language-bash">    nerdctl tag busybox:latest busybox:delete-me
+    rdd ctl wait --for=create --namespace=&quot;${RDD_NAMESPACE}&quot; image \
+        --field-selector &quot;status.repoTag=docker.io/library/busybox:delete-me&quot; \
+        --timeout=30s
+
+    run -0 rdd ctl get image --namespace=&quot;${RDD_NAMESPACE}&quot; \
+        --field-selector &quot;status.repoTag=docker.io/library/busybox:delete-me&quot; -o name
+    assert_output
+    image_ref=${output}
+
+    rdd ctl delete &quot;${image_ref}&quot; --namespace=&quot;${RDD_NAMESPACE}&quot;
+    rdd ctl wait --for=delete --namespace=&quot;${RDD_NAMESPACE}&quot; \
+        &quot;${image_ref}&quot; --timeout=60s
+
+    run_e -1 nerdctl image inspect busybox:delete-me
+}</code></pre>
+    <p>The unit is bound to <code>containerd.service</code>, so the copier runs even when Kubernetes is off, as it is in <code>engine-containerd.bats</code>. It copied nerdctl&#39;s <code>busybox:delete-me</code> into <code>k8s.io</code>. rdd&#39;s containerd watcher mirrors every namespace, so the tag got two Image objects. The selector returned both names, and <code>rdd ctl delete</code> rejected the two-line argument. In CI, test 30 fails on Linux, macOS and Windows at the head, and it passed on Linux at the merge-base.</p>
+      <details class="fold">
+        <summary>Reproducer</summary>
+      <pre><code class="language-bash"># The CI command for this file; the output below comes from #1533&#39;s CI job logs and artifacts.
+RDD_INSTANCE=bats make -C rdd/bats bats-file FILE=tests/32-app-engines/engine-containerd.bats</code></pre>
+      <pre><code class="language-text">$ RDD_INSTANCE=bats make -C rdd/bats bats-file FILE=tests/32-app-engines/engine-containerd.bats
+# PR head 43732beb5, CI job 153109700506 (ubuntu-latest, bats-app-engines):
+not ok 30 deleting Image mirror removes the containerd image in 490ms
+# (from function `rdd&#39; in file helpers/commands.bash, line 103,
+#  in test file tests/32-app-engines/engine-containerd.bats, line 536)
+#   `rdd ctl delete &quot;${image_ref}&quot; --namespace=&quot;${RDD_NAMESPACE}&quot;&#39; failed
+# error: arguments in resource/name form may not have more than one slash
+# image.containers.rancherdesktop.io/img-38b4b0d4c1eb4e3ea279333b59b57b93a15009873bd0629e22dd018224bc1e72 condition met
+# image.containers.rancherdesktop.io/img-6d3ef0d13c12b10a46ba3c667b36d7ef8ddc82160f7c576d986a4874cf7b0b34 condition met
+# The same test fails on macOS (job 153109700507) and Windows (job 153109700619):
+not ok 30 deleting Image mirror removes the containerd image in 1203ms
+not ok 30 deleting Image mirror removes the containerd image in 1843ms
+# Guest log guest-rd-image-copier.log and rdd log from the Linux job:
+2026-12-16T02:53:08+00:00 lima-rd rd-image-copier[910]: 2026/12/16 02:53:08 INFO copied image name=docker.io/library/busybox:delete-me digest=sha256:850f8d5ddea5167d5818f023fbbf809d9dcffc9d3c844e597e26b27b401ab
+I1216 02:53:08.112887    6082 containerd_watcher.go:271] &quot;Image created&quot; namespace=&quot;default&quot; name=&quot;docker.io/library/busybox:delete-me&quot;
+I1216 02:53:08.143822    6082 containerd_watcher.go:271] &quot;Image created&quot; namespace=&quot;k8s.io&quot; name=&quot;docker.io/library/busybox:delete-me&quot;
+# Merge-base 38889779c, CI job 152975012791 (ubuntu-latest, bats-app-engines):
+ok 30 deleting Image mirror removes the containerd image in 954ms</code></pre>
+      </details>
+    <p>Fix: scope the file&#39;s tag selectors to <code>status.namespace=default</code> (the CRD declares both fields selectable). That fixes CI but leaves a duplicate of every image in a <code>k8s.io</code> namespace in the GUI when Kubernetes is off (Design Observations). Not run: the patched file needs a VM.</p>
+      <details class="fold">
+        <summary>Patch</summary>
+      <pre><code class="language-diff">diff --git a/rdd/bats/tests/32-app-engines/engine-containerd.bats b/rdd/bats/tests/32-app-engines/engine-containerd.bats
+index 164a89dfc..7d2bf6842 100644
+--- a/rdd/bats/tests/32-app-engines/engine-containerd.bats
++++ b/rdd/bats/tests/32-app-engines/engine-containerd.bats
+@@ -147,17 +147,17 @@ assert_containerd_socket_open() {
+     # busybox was pulled by the container tests above. containerd records
+     # store full references, unlike Docker&#39;s short form.
+     rdd ctl wait --for=create --namespace=&quot;${RDD_NAMESPACE}&quot; image \
+-        --field-selector &quot;status.repoTag=docker.io/library/busybox:latest&quot; \
++        --field-selector &quot;status.namespace=default,status.repoTag=docker.io/library/busybox:latest&quot; \
+         --timeout=30s
+ 
+     run -0 rdd ctl get image --namespace=&quot;${RDD_NAMESPACE}&quot; \
+-        --field-selector &quot;status.repoTag=docker.io/library/busybox:latest&quot; \
++        --field-selector &quot;status.namespace=default,status.repoTag=docker.io/library/busybox:latest&quot; \
+         -o jsonpath=&#39;{.items[0].status.namespace}&#39;
+     assert_output &quot;default&quot;
+ 
+     # A zero size would mean the content-store walk silently failed.
+     run -0 rdd ctl get image --namespace=&quot;${RDD_NAMESPACE}&quot; \
+-        --field-selector &quot;status.repoTag=docker.io/library/busybox:latest&quot; \
++        --field-selector &quot;status.namespace=default,status.repoTag=docker.io/library/busybox:latest&quot; \
+         -o jsonpath=&#39;{.items[0].status.size}&#39;
+     assert [ &quot;${output}&quot; -gt 0 ]
+ }
+@@ -166,12 +166,12 @@ assert_containerd_socket_open() {
+     nerdctl tag busybox:latest busybox:mirror-alias
+ 
+     rdd ctl wait --for=create --namespace=&quot;${RDD_NAMESPACE}&quot; image \
+-        --field-selector &quot;status.repoTag=docker.io/library/busybox:mirror-alias&quot; \
++        --field-selector &quot;status.namespace=default,status.repoTag=docker.io/library/busybox:mirror-alias&quot; \
+         --timeout=30s
+ 
+     # The original tag keeps its own mirror.
+     run -0 rdd ctl get image --namespace=&quot;${RDD_NAMESPACE}&quot; \
+-        --field-selector &quot;status.repoTag=docker.io/library/busybox:latest&quot; -o name
++        --field-selector &quot;status.namespace=default,status.repoTag=docker.io/library/busybox:latest&quot; -o name
+     assert_output
+ }
+ 
+@@ -181,17 +181,17 @@ assert_containerd_socket_open() {
+     # wait --for=delete passes immediately for a mirror that never existed,
+     # so prove this one is there before removing the tag.
+     run -0 rdd ctl get image --namespace=&quot;${RDD_NAMESPACE}&quot; \
+-        --field-selector &quot;status.repoTag=docker.io/library/busybox:mirror-alias&quot; -o name
++        --field-selector &quot;status.namespace=default,status.repoTag=docker.io/library/busybox:mirror-alias&quot; -o name
+     assert_output
+ 
+     nerdctl rmi busybox:mirror-alias
+ 
+     rdd ctl wait --for=delete --namespace=&quot;${RDD_NAMESPACE}&quot; image \
+-        --field-selector &quot;status.repoTag=docker.io/library/busybox:mirror-alias&quot; \
++        --field-selector &quot;status.namespace=default,status.repoTag=docker.io/library/busybox:mirror-alias&quot; \
+         --timeout=30s
+ 
+     run -0 rdd ctl get image --namespace=&quot;${RDD_NAMESPACE}&quot; \
+-        --field-selector &quot;status.repoTag=docker.io/library/busybox:latest&quot; -o name
++        --field-selector &quot;status.namespace=default,status.repoTag=docker.io/library/busybox:latest&quot; -o name
+     assert_output
+ }
+ 
+@@ -244,7 +244,7 @@ assert_containerd_socket_open() {
+     image_id=${output}
+ 
+     run -0 rdd ctl get image --namespace=&quot;${RDD_NAMESPACE}&quot; \
+-        --field-selector &quot;status.repoTag=docker.io/library/busybox:latest&quot; \
++        --field-selector &quot;status.namespace=default,status.repoTag=docker.io/library/busybox:latest&quot; \
+         -o jsonpath=&#39;{.items[0].status.id}&#39;
+     assert_output &quot;${image_id}&quot;
+ 
+@@ -525,11 +525,11 @@ assert_container_pid_changed() { # &lt;container&gt; &lt;previous-pid&gt;
+ @test &quot;deleting Image mirror removes the containerd image&quot; {
+     nerdctl tag busybox:latest busybox:delete-me
+     rdd ctl wait --for=create --namespace=&quot;${RDD_NAMESPACE}&quot; image \
+-        --field-selector &quot;status.repoTag=docker.io/library/busybox:delete-me&quot; \
++        --field-selector &quot;status.namespace=default,status.repoTag=docker.io/library/busybox:delete-me&quot; \
+         --timeout=30s
+ 
+     run -0 rdd ctl get image --namespace=&quot;${RDD_NAMESPACE}&quot; \
+-        --field-selector &quot;status.repoTag=docker.io/library/busybox:delete-me&quot; -o name
++        --field-selector &quot;status.namespace=default,status.repoTag=docker.io/library/busybox:delete-me&quot; -o name
+     assert_output
+     image_ref=${output}
+ 
+@@ -570,7 +570,7 @@ RUN echo built &gt; /marker&#39;
+     # nerdctl 2.3 and later load through containerd&#39;s Transfer service; the
+     # mirror proves the watcher still sees the image.
+     rdd ctl wait --for=create --namespace=&quot;${RDD_NAMESPACE}&quot; image \
+-        --field-selector &quot;status.repoTag=docker.io/library/busybox:load-source&quot; \
++        --field-selector &quot;status.namespace=default,status.repoTag=docker.io/library/busybox:load-source&quot; \
+         --timeout=30s
+     nerdctl rmi busybox:load-source
+ }</code></pre>
+      </details>
+    </div>
+    <div class="card card-important" data-file="rdd/bats/tests/32-app-engines/image-copier.bats">
+      <div class="finding-title" id="I3">
+        <span class="finding-num">I3.</span> On Windows, the bats wrapper rewrites the nerdctl-build test&#39;s <code>/tmp</code> path <span class="pill pill-codex">Codex GPT 6.3 Astra</span><a href="#I3" class="pilcrow">&#182;</a>
+      </div>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/43732beb5004c378545d4cb337f7df403d632162/rdd/bats/tests/32-app-engines/image-copier.bats#L283-L296">rdd/bats/tests/32-app-engines/image-copier.bats</a></div>
+      <pre data-start="283" data-line="288-291"><code class="language-bash"># switches because buildkitd runs only under the containerd engine.
+@test &quot;a pod runs an image built by nerdctl&quot; {
+    rdd set containerEngine.name=containerd
+    rdd ctl wait --for=condition=KubernetesReady app/&quot;${APP_NAME}&quot; --timeout=900s
+
+    build_dir=/tmp/rd-copier-test-build
+    guest mkdir -p &quot;${build_dir}&quot;
+    guest sh -c &quot;printf &#39;FROM busybox\nRUN echo nerdctl-built &gt;/marker\n&#39; &gt;${build_dir}/Dockerfile&quot;
+    guest nerdctl build --tag rd-copier-test/nerdctl-built:v1 &quot;${build_dir}&quot;
+    wait_for_copy default docker.io/rd-copier-test/nerdctl-built:v1
+
+    run_pod nerdctl-built rd-copier-test/nerdctl-built:v1 Never cat /marker
+    wait_for_pod_succeeded nerdctl-built
+    assert_pod_log nerdctl-built &quot;nerdctl-built&quot;</code></pre>
+    <p>Under MSYS2, the <code>rdd()</code> wrapper converts each standalone argument that matches <code>^/tmp(/|$)</code> with <code>cygpath -w</code> (<a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/43732beb5004c378545d4cb337f7df403d632162/rdd/bats/helpers/commands.bash#L67-L70"><code>rdd/bats/helpers/commands.bash:67-70</code></a>). So <code>mkdir</code> creates <code>C:\msys64\tmp\...</code> in the guest, while the redirect inside the <code>sh -c</code> string still names <code>/tmp/...</code>. Windows CI job 153109700619 failed test 121 with <code>sh: line 1: /tmp/rd-copier-test-build/Dockerfile: No such file or directory</code>, and test 121 passed on Linux and macOS. The probe runs the real wrapper with a stub <code>cygpath</code> and a fake <code>rdd</code> that prints its arguments. It covers the test&#39;s first two calls, then the fixed form.</p>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/43732beb5004c378545d4cb337f7df403d632162/rdd/bats/helpers/commands.bash#L62-L75">rdd/bats/helpers/commands.bash</a></div>
+      <pre data-start="62" data-line="67-70"><code class="language-bash">        if is_msys; then
+            # MSYS_NO_PATHCONV is set globally to protect URL-like paths
+            # (e.g. /passthrough/demo/hello), so convert filesystem paths
+            # to Windows format manually.
+            for arg in &quot;$@&quot;; do
+                if [[ &quot;${arg}&quot; =~ ^/([a-zA-Z]/|tmp(/|$)) ]]; then
+                    # Drive-letter mounts (/c/...) and /tmp are always
+                    # filesystem paths; convert without existence check.
+                    args+=(&quot;$(cygpath -w &quot;${arg}&quot;)&quot;)
+                elif [[ &quot;${arg}&quot; == /* ]] &amp;&amp; [[ -e &quot;${arg}&quot; ]]; then
+                    args+=(&quot;$(cygpath -w &quot;${arg}&quot;)&quot;)
+                else
+                    args+=(&quot;${arg}&quot;)
+                fi</code></pre>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/43732beb5004c378545d4cb337f7df403d632162/rdd/bats/tests/32-app-engines/image-copier.bats#L1-L6">rdd/bats/tests/32-app-engines/image-copier.bats</a></div>
+      <pre data-start="1" data-line="1"><code class="language-bash"># SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: SUSE LLC
+# SPDX-FileCopyrightText: The Rancher Desktop Authors
+
+load &#39;../../helpers/load&#39;
+</code></pre>
+      <details class="fold">
+        <summary>Reproducer</summary>
+      <pre><code class="language-bash"># Save as probe-msys.bash; run from anywhere: bash probe-msys.bash &lt;repo-root&gt;
+# Runs the bats rdd() wrapper as MSYS2 runs it, with a stub cygpath and a
+# fake rdd that prints its arguments, on the test&#39;s calls before and after
+# the fix.
+fake=$(mktemp -d)
+mkdir &quot;$fake/bin&quot;
+printf &#39;#!/bin/sh\nfor a; do printf &quot;[%%s] &quot; &quot;$a&quot;; done; echo\n&#39; &gt;&quot;$fake/bin/rdd&quot;
+chmod +x &quot;$fake/bin/rdd&quot;
+is_windows() { return 0; }
+is_msys() { return 0; }
+cygpath() { printf &#39;C:\\msys64%s\n&#39; &quot;${2//\//\\}&quot;; }
+PATH_REPO_ROOT=$fake EXE=
+eval &quot;$(sed -n &#39;/^rdd() {/,/^}/p&#39; &quot;$1/rdd/bats/helpers/commands.bash&quot;)&quot;
+VM_NAME=rd
+eval &quot;$(sed -n &#39;/^guest() {/,/^}/p&#39; &quot;$1/rdd/bats/tests/32-app-engines/image-copier.bats&quot;)&quot;
+echo &#39;# Before the fix: the first two guest calls of the test&#39;
+build_dir=/tmp/rd-copier-test-build
+guest mkdir -p &quot;${build_dir}&quot;
+guest sh -c &quot;printf &#39;FROM busybox&#39; &gt;${build_dir}/Dockerfile&quot;
+echo &#39;# After the fix: one guest script&#39;
+guest sh -ec &#39;
+    mkdir -p /tmp/rd-copier-test-build
+&#39;
+rm -r &quot;${fake:?}&quot;</code></pre>
+      <pre><code class="language-text">$ bash probe-msys.bash &lt;repo-root&gt;
+# Before the fix: the first two guest calls of the test
+[limavm] [shell] [rd] [sudo] [mkdir] [-p] [C:\msys64\tmp\rd-copier-test-build] 
+[limavm] [shell] [rd] [sudo] [sh] [-c] [printf &#39;FROM busybox&#39; &gt;/tmp/rd-copier-test-build/Dockerfile] 
+# After the fix: one guest script
+[limavm] [shell] [rd] [sudo] [sh] [-ec] [
+    mkdir -p /tmp/rd-copier-test-build
+] </code></pre>
+      </details>
+    <p>Fix: build the image with one guest script, so the wrapper never sees a standalone <code>/tmp</code> argument. The probe shows the fixed call passes through unchanged. The patched test was not run in a VM.</p>
+      <details class="fold">
+        <summary>Patch</summary>
+      <pre><code class="language-diff">diff --git a/rdd/bats/tests/32-app-engines/image-copier.bats b/rdd/bats/tests/32-app-engines/image-copier.bats
+index 5967a0de3..7937d7c5f 100644
+--- a/rdd/bats/tests/32-app-engines/image-copier.bats
++++ b/rdd/bats/tests/32-app-engines/image-copier.bats
+@@ -285,10 +285,14 @@ DISTRO_CHECK=&#39;if [ -e /etc/alpine-release ]; then echo alpine; else echo busybox
+     rdd set containerEngine.name=containerd
+     rdd ctl wait --for=condition=KubernetesReady app/&quot;${APP_NAME}&quot; --timeout=900s
+ 
+-    build_dir=/tmp/rd-copier-test-build
+-    guest mkdir -p &quot;${build_dir}&quot;
+-    guest sh -c &quot;printf &#39;FROM busybox\nRUN echo nerdctl-built &gt;/marker\n&#39; &gt;${build_dir}/Dockerfile&quot;
+-    guest nerdctl build --tag rd-copier-test/nerdctl-built:v1 &quot;${build_dir}&quot;
++    # One guest script, because on Windows the rdd() wrapper converts a
++    # standalone /tmp/... argument into a Windows path.
++    guest sh -ec &#39;
++        mkdir -p /tmp/rd-copier-test-build
++        cd /tmp/rd-copier-test-build
++        printf &quot;FROM busybox\nRUN echo nerdctl-built &gt;/marker\n&quot; &gt;Dockerfile
++        nerdctl build --tag rd-copier-test/nerdctl-built:v1 .
++    &#39;
+     wait_for_copy default docker.io/rd-copier-test/nerdctl-built:v1
+ 
+     run_pod nerdctl-built rd-copier-test/nerdctl-built:v1 Never cat /marker</code></pre>
+      </details>
+    </div>
+    <hr>
+    <h2 id="suggestions" class="section-suggestion">Suggestions <a href="#suggestions" class="pilcrow">&#182;</a></h2>
+
+    <div class="card card-suggestion" data-file="rdd/bats/tests/32-app-engines/image-copier.bats">
+      <div class="finding-title" id="S1">
+        <span class="finding-num">S1.</span> The <code>docker rmi</code> test checks <code>k8s.io</code> before the copier has handled the delete <span class="pill pill-claude">Claude Opus 5.5</span> <span class="pill pill-codex">Codex GPT 6.3 Astra</span><a href="#S1" class="pilcrow">&#182;</a>
+      </div>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/43732beb5004c378545d4cb337f7df403d632162/rdd/bats/tests/32-app-engines/image-copier.bats#L235-L248">rdd/bats/tests/32-app-engines/image-copier.bats</a></div>
+      <pre data-start="235" data-line="240-243"><code class="language-bash">    run_e -0 crictl inspecti --output go-template --template &#39;{{.status.id}}&#39; \
+        docker.io/rd-copier-test/rmi:v1
+    assert_output
+    image_id=${output}
+
+    docker rmi rd-copier-test/rmi:v1
+    run_e -0 kube get pod/rmi --output=jsonpath=&#39;{.status.phase}&#39;
+    assert_output &quot;Running&quot;
+    crictl inspecti docker.io/rd-copier-test/rmi:v1
+
+    kube delete pod/rmi
+    # kubelet removes a deleted pod&#39;s containers in its periodic garbage
+    # collection; the copier deletes the image after that.
+    try --max 36 --delay 5 -- assert_cri_image_gone &quot;${image_id}&quot;</code></pre>
+    <p>The test doesn&#39;t wait for the copier to handle the <code>moby</code> delete event, so <code>crictl inspecti</code> can pass before the copier has decided to defer. A broken deferral would then fail only when the copier wins the race. The <code>Running</code> check doesn&#39;t test the copier, because a running pod keeps running without its image record.</p>
+    <p>Fix: use the ordering barrier from the foreign-platform test (lines 200-203). Tag another name after the <code>rmi</code>, <code>wait_for_copy</code> it, then run <code>crictl inspecti</code>.</p>
+    </div>
+    <div class="card card-suggestion" data-file="rdd/src/rd-image-copier/copier.go">
+      <div class="finding-title" id="S2">
+        <span class="finding-num">S2.</span> <code>retryPending</code> drops a name or digest whose retry fails <span class="pill pill-gemini">Gemini 3.1 Pro</span> <span class="pill pill-codex">Codex GPT 6.3 Astra</span> <span class="pill pill-gemini">Gemini 3.5 Flash</span><a href="#S2" class="pilcrow">&#182;</a>
+      </div>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/43732beb5004c378545d4cb337f7df403d632162/rdd/src/rd-image-copier/copier.go#L404-L421">rdd/src/rd-image-copier/copier.go</a></div>
+      <pre data-start="404" data-line="409-416"><code class="language-go">	return false, nil
+}
+
+// retryPending retries the deletions put off while a container used the image.
+func (c *copier) retryPending(ctx context.Context) {
+	names, digests := c.pendingNames, c.pendingDigests
+	c.pendingNames = map[string]struct{}{}
+	c.pendingDigests = map[digest.Digest]struct{}{}
+	for name := range names {
+		if err := c.reconcileName(ctx, name, false); err != nil {
+			slog.ErrorContext(ctx, &quot;failed to reconcile image&quot;, &quot;name&quot;, name, &quot;error&quot;, err)
+		}
+	}
+	for d := range digests {
+		if err := c.deleteIDRecords(ctx, d); err != nil {
+			slog.ErrorContext(ctx, &quot;failed to delete image ID records&quot;, &quot;digest&quot;, d, &quot;error&quot;, err)
+		}
+	}</code></pre>
+    <p>A transient containerd error logs the failure and forgets the item. The deferred deletion then waits for the next startup pass.</p>
+    <p>Fix: put a failed name or digest back into its pending map.</p>
+    </div>
+    <div class="card card-suggestion" data-file="rdd/src/rd-image-copier/copier.go">
+      <div class="finding-title" id="S3">
+        <span class="finding-num">S3.</span> <code>inUse</code> matches any image with the same layers <span class="pill pill-claude">Claude Opus 5.5</span> <span class="pill pill-codex">Codex GPT 6.3 Astra</span> <span class="pill pill-gemini">Gemini 3.5 Flash</span><a href="#S3" class="pilcrow">&#182;</a>
+      </div>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/43732beb5004c378545d4cb337f7df403d632162/rdd/src/rd-image-copier/copier.go#L395-L407">rdd/src/rd-image-copier/copier.go</a></div>
+      <pre data-start="395" data-line="400-402"><code class="language-go">			continue
+		}
+		if err != nil {
+			return false, fmt.Errorf(&quot;stat snapshot %s of container %s: %w&quot;, ctr.SnapshotKey, ctr.ID, err)
+		}
+		if info.Parent == chainID {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
+// retryPending retries the deletions put off while a container used the image.</code></pre>
+    <p>The chain ID depends only on the layer diffIDs. Two images that differ only in their config, such as a <code>FROM busybox</code> build with a new <code>CMD</code> and the registry&#39;s <code>busybox</code>, share it. A pod on one then defers deleting the other, and a <code>Never</code> pod can still run the deleted tag meanwhile. Images with no layers all get the chain ID <code>&quot;&quot;</code> and match every parentless snapshot. The docstring promises &quot;the image with this target&quot;. CRI does record the exact image in its container metadata extension (<code>container_create.go:329</code>).</p>
+    <p>Fix: say in the docstring that the check matches by layers and can defer longer than needed, or match CRI&#39;s recorded image first.</p>
+    </div>
+    <div class="card card-suggestion" data-file="rdd/src/rd-image-copier/copier.go">
+      <div class="finding-title" id="S4">
+        <span class="finding-num">S4.</span> A foreign single-platform manifest passes <code>runnable</code> <span class="pill pill-codex">Codex GPT 6.3 Astra</span><a href="#S4" class="pilcrow">&#182;</a>
+      </div>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/43732beb5004c378545d4cb337f7df403d632162/rdd/src/rd-image-copier/copier.go#L264-L274">rdd/src/rd-image-copier/copier.go</a></div>
+      <pre data-start="264" data-line="269"><code class="language-go">// runnable reports whether namespace ns has the config of img for the guest&#39;s
+// platform. CRI fails to load an image without one. It retries the failed
+// event with a backoff that grows to 5 minutes, and it holds every later event
+// for the name until a retry succeeds.
+func (c *copier) runnable(ctx context.Context, ns string, img images.Image) (bool, error) {
+	_, err := images.Config(namespaces.WithNamespace(ctx, ns), c.client.ContentStore(), img.Target, platforms.Default())
+	if errdefs.IsNotFound(err) {
+		return false, nil
+	}
+	if err != nil {
+		return false, fmt.Errorf(&quot;read config of %s in %s: %w&quot;, img.Name, ns, err)</code></pre>
+    <p>containerd checks the platform only for a manifest it reaches through an index (<code>core/images/image.go:176</code>), never for the root. So a foreign image whose target is a bare manifest gets copied, and it wins over a runnable nerdctl image with the same name. The check exists to keep CRI out of a pull-retry loop on a foreign image. CRI accepts a bare foreign manifest, so that loop doesn&#39;t happen, but the pod fails at exec. A root manifest whose config blob is missing also passes.</p>
+    <p>Fix: read the config with <code>images.ConfigPlatform</code> and match it against <code>platforms.Default()</code>, treating a missing blob as not runnable.</p>
+    </div>
+    <div class="card card-suggestion" data-file="rdd/src/rd-image-copier/copier.go">
+      <div class="finding-title" id="S5">
+        <span class="finding-num">S5.</span> <code>deleteIDRecords</code> deletes pinned ID records <span class="pill pill-codex">Codex GPT 6.3 Astra</span><a href="#S5" class="pilcrow">&#182;</a>
+      </div>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/43732beb5004c378545d4cb337f7df403d632162/rdd/src/rd-image-copier/copier.go#L339-L352">rdd/src/rd-image-copier/copier.go</a></div>
+      <pre data-start="339" data-line="344-347"><code class="language-go">	var ids []images.Image
+	for _, img := range all {
+		if img.Target.Digest != d {
+			continue
+		}
+		if !strings.HasPrefix(img.Name, idPrefix) {
+			return nil
+		}
+		ids = append(ids, img)
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	busy, err := c.inUse(ctx, ids[0].Target)</code></pre>
+    <p>CRI puts the same labels, pinned included, on a pulled image&#39;s ID record and its name records (<code>image_pull.go:207-211,442</code>). <code>decide</code> never touches a pinned record, but the orphan sweep and retargets delete a pinned ID record after the last name record with its target goes away.</p>
+    <p>Fix: skip records labelled <code>io.cri-containerd.pinned=pinned</code> in that loop.</p>
+    </div>
+    <div class="card card-suggestion" data-file="rdd/src/rd-image-copier/copier.go">
+      <div class="finding-title" id="S6">
+        <span class="finding-num">S6.</span> Deletes and the create fallback don&#39;t check that the record is unchanged <span class="pill pill-codex">Codex GPT 6.3 Astra</span><a href="#S6" class="pilcrow">&#182;</a>
+      </div>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/43732beb5004c378545d4cb337f7df403d632162/rdd/src/rd-image-copier/copier.go#L317-L327">rdd/src/rd-image-copier/copier.go</a></div>
+      <pre data-start="317" data-line="322"><code class="language-go">	if busy {
+		slog.InfoContext(ctx, &quot;deferring deletion of image in use&quot;, &quot;name&quot;, dst.Name, &quot;digest&quot;, dst.Target.Digest)
+		c.pendingNames[dst.Name] = struct{}{}
+		return nil
+	}
+	if err := c.client.ImageService().Delete(destContext(ctx), dst.Name); err != nil &amp;&amp; !errdefs.IsNotFound(err) {
+		return fmt.Errorf(&quot;delete %s: %w&quot;, dst.Name, err)
+	}
+	slog.InfoContext(ctx, &quot;deleted image&quot;, &quot;name&quot;, dst.Name, &quot;digest&quot;, dst.Target.Digest)
+	return c.deleteIDRecords(ctx, dst.Target.Digest)
+}</code></pre>
+    <p><code>deleteName</code> deletes by name after <code>inUse</code> lists containers and stats snapshots, and the loop at line 362 does the same for ID records. A CRI pull that finishes in between gets deleted. In <code>writeRecord</code>, a create that hits <code>AlreadyExists</code> falls through to an update without reading the record first.</p>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/43732beb5004c378545d4cb337f7df403d632162/rdd/src/rd-image-copier/copier.go#L357-L367">rdd/src/rd-image-copier/copier.go</a></div>
+      <pre data-start="357" data-line="362"><code class="language-go">		slog.InfoContext(ctx, &quot;deferring deletion of image ID records in use&quot;, &quot;digest&quot;, d)
+		c.pendingDigests[d] = struct{}{}
+		return nil
+	}
+	for _, img := range ids {
+		if err := is.Delete(dstCtx, img.Name); err != nil &amp;&amp; !errdefs.IsNotFound(err) {
+			return fmt.Errorf(&quot;delete %s: %w&quot;, img.Name, err)
+		}
+		slog.InfoContext(ctx, &quot;deleted image ID record&quot;, &quot;name&quot;, img.Name, &quot;digest&quot;, d)
+	}
+	return nil</code></pre>
+    <p>Fix: pass <code>images.DeleteTarget(&amp;dst.Target)</code> to both deletes (it exists in v2.4.3), and re-read the record after an <code>AlreadyExists</code> before updating it.</p>
+    </div>
+    <div class="card card-suggestion" data-file="rdd/src/rd-image-copier/copier.go">
+      <div class="finding-title" id="S7">
+        <span class="finding-num">S7.</span> The tests never run the branch that deletes CRI&#39;s ID records <span class="pill pill-claude">Claude Opus 5.5</span><a href="#S7" class="pilcrow">&#182;</a>
+      </div>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/43732beb5004c378545d4cb337f7df403d632162/rdd/src/rd-image-copier/copier.go#L356-L371">rdd/src/rd-image-copier/copier.go</a></div>
+      <pre data-start="356" data-line="361-366"><code class="language-go">	if busy {
+		slog.InfoContext(ctx, &quot;deferring deletion of image ID records in use&quot;, &quot;digest&quot;, d)
+		c.pendingDigests[d] = struct{}{}
+		return nil
+	}
+	for _, img := range ids {
+		if err := is.Delete(dstCtx, img.Name); err != nil &amp;&amp; !errdefs.IsNotFound(err) {
+			return fmt.Errorf(&quot;delete %s: %w&quot;, img.Name, err)
+		}
+		slog.InfoContext(ctx, &quot;deleted image ID record&quot;, &quot;name&quot;, img.Name, &quot;digest&quot;, d)
+	}
+	return nil
+}
+
+// inUse reports whether a k8s.io container, running or stopped, uses the image
+// with this target.</code></pre>
+    <p>Copies don&#39;t have ID records, so every BATS path into <code>deleteIDRecords</code> finds an empty list. Only a docker retag over a CRI-pulled record, or the orphan sweep, reaches this loop, and the tests do neither.</p>
+    <p>Fix: after the <code>Always</code> test&#39;s restart check, record the pulled image ID, retag <code>hello-world</code> in docker, and wait for <code>assert_cri_image_gone</code>. The prune test then has to pull <code>hello-world</code> again.</p>
+    </div>
+    <div class="card card-suggestion" data-file="rdd/bats/tests/32-app-engines/image-copier.bats">
+      <div class="finding-title" id="S8">
+        <span class="finding-num">S8.</span> The no-claim check passes trivially if <code>inspecti</code> prints nothing <span class="pill pill-claude">Claude Opus 5.5</span><a href="#S8" class="pilcrow">&#182;</a>
+      </div>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/43732beb5004c378545d4cb337f7df403d632162/rdd/bats/tests/32-app-engines/image-copier.bats#L149-L163">rdd/bats/tests/32-app-engines/image-copier.bats</a></div>
+      <pre data-start="149" data-line="154-158"><code class="language-bash">    assert_pod_log docker-only &quot;docker-only&quot;
+
+    # CRI creates a sha256: ID record for a copied record only when it claims
+    # the record. The copier labels its copies as CRI&#39;s, so k8s.io doesn&#39;t
+    # have an ID record for this image.
+    run_e -0 crictl inspecti --output go-template --template &#39;{{.status.id}}&#39; \
+        docker.io/rd-copier-test/docker-only:v1
+    image_id=${output}
+    run_e -0 guest ctr --namespace k8s.io images ls --quiet
+    refute_line &quot;${image_id}&quot;
+}
+
+@test &quot;the copier restores a copy deleted from k8s.io&quot; {
+    docker tag busybox rd-copier-test/restore:v1
+    wait_for_copy moby docker.io/rd-copier-test/restore:v1</code></pre>
+    <p>This is the guard that replaced the write-back repair. bats drops empty lines from <code>lines</code>, so <code>refute_line &quot;&quot;</code> always passes. The same call at line 237 is followed by <code>assert_output</code>.</p>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/43732beb5004c378545d4cb337f7df403d632162/rdd/bats/tests/32-app-engines/image-copier.bats#L232-L242">rdd/bats/tests/32-app-engines/image-copier.bats</a></div>
+      <pre data-start="232" data-line="237"><code class="language-bash">    wait_for_pod_ready rmi
+
+    # crictl images --quiet ignores its image argument and lists every ID.
+    run_e -0 crictl inspecti --output go-template --template &#39;{{.status.id}}&#39; \
+        docker.io/rd-copier-test/rmi:v1
+    assert_output
+    image_id=${output}
+
+    docker rmi rd-copier-test/rmi:v1
+    run_e -0 kube get pod/rmi --output=jsonpath=&#39;{.status.phase}&#39;
+    assert_output &quot;Running&quot;</code></pre>
+    <p>Fix: add <code>assert_output</code> before <code>image_id=${output}</code>.</p>
+    </div>
+    <div class="card card-suggestion" data-file="rdd/bats/tests/32-app-engines/image-copier.bats">
+      <div class="finding-title" id="S9">
+        <span class="finding-num">S9.</span> The prune test can pass after the copier deletes CRI&#39;s record <span class="pill pill-codex">Codex GPT 6.3 Astra</span><a href="#S9" class="pilcrow">&#182;</a>
+      </div>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/43732beb5004c378545d4cb337f7df403d632162/rdd/bats/tests/32-app-engines/image-copier.bats#L271-L284">rdd/bats/tests/32-app-engines/image-copier.bats</a></div>
+      <pre data-start="271" data-line="276-279"><code class="language-bash">
+@test &quot;a pod starts after docker system prune&quot; {
+    # The prune removes only docker&#39;s images. In k8s.io, CRI has owned the
+    # hello-world record since the previous test&#39;s pull, so the copier leaves
+    # it alone, and the copier never touches k3s&#39;s pause image.
+    docker system prune --all --force
+    run_pod after-prune hello-world IfNotPresent
+    wait_for_pod_succeeded after-prune
+    assert_pod_log after-prune --partial &quot;Hello from Docker!&quot;
+}
+
+# This test runs last because switching the engine restarts the VM. It
+# switches because buildkitd runs only under the containerd engine.
+@test &quot;a pod runs an image built by nerdctl&quot; {</code></pre>
+    <p>If the copier wrongly deleted CRI&#39;s <code>hello-world</code> record, the <code>IfNotPresent</code> pod would just pull it again, so the test doesn&#39;t show what its comment says.</p>
+    <p>Fix: save the <code>k8s.io</code> target before the prune, put a later copier event behind it as a barrier, then assert the target is unchanged.</p>
+    </div>
+    <div class="card card-suggestion" data-file="rdd/src/rd-image-copier/main.go">
+      <div class="finding-title" id="S10">
+        <span class="finding-num">S10.</span> <code>notifyReady</code> duplicates go-systemd&#39;s <code>SdNotify</code> <span class="pill pill-codex">Codex GPT 6.3 Astra</span><a href="#S10" class="pilcrow">&#182;</a>
+      </div>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/43732beb5004c378545d4cb337f7df403d632162/rdd/src/rd-image-copier/main.go#L67-L83">rdd/src/rd-image-copier/main.go</a></div>
+      <pre data-start="67" data-line="72-78"><code class="language-go">func notifyReady() error {
+	addr := os.Getenv(&quot;NOTIFY_SOCKET&quot;)
+	if addr == &quot;&quot; {
+		return nil
+	}
+	conn, err := net.DialUnix(&quot;unixgram&quot;, nil, &amp;net.UnixAddr{Name: addr, Net: &quot;unixgram&quot;})
+	if err != nil {
+		return err
+	}
+	defer conn.Close()
+	_, err = conn.Write([]byte(&quot;READY=1&quot;))
+	return err
+}
+
+func run(ctx context.Context, address string) error {
+	client, err := containerd.New(address)
+	if err != nil {</code></pre>
+    <p><code>rd-init</code> already calls <code>daemon.SdNotify</code> (<a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/43732beb5004c378545d4cb337f7df403d632162/rdd/src/rd-init/main.go#L67"><code>rdd/src/rd-init/main.go:67</code></a>), which also handles an unset socket.</p>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/43732beb5004c378545d4cb337f7df403d632162/rdd/src/rd-init/main.go#L62-L72">rdd/src/rd-init/main.go</a></div>
+      <pre data-start="62" data-line="67"><code class="language-go">		return fmt.Errorf(&quot;failed to rename network devices: %w&quot;, err)
+	}
+
+	// Notify ready before we reload the other units; otherwise we end up
+	// blocking startup due to a loop with systemd-networkd.
+	if _, err := daemon.SdNotify(true, daemon.SdNotifyReady); err != nil {
+		return fmt.Errorf(&quot;failed to notify systemd: %w&quot;, err)
+	}
+
+	seenUnits := make(map[string]bool)
+	for _, unit := range units {</code></pre>
+    <p>Fix: use <code>daemon.SdNotify(false, daemon.SdNotifyReady)</code> and add go-systemd to the module.</p>
+    </div>
+    <div class="card card-suggestion" data-file="rdd/bats/tests/32-app-engines/image-copier.bats">
+      <div class="finding-title" id="S11">
+        <span class="finding-num">S11.</span> The test setup runs <code>cygpath</code> and assumes a named pipe on any Windows host <span class="pill pill-codex">Codex GPT 6.3 Astra</span><a href="#S11" class="pilcrow">&#182;</a>
+      </div>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/43732beb5004c378545d4cb337f7df403d632162/rdd/bats/tests/32-app-engines/image-copier.bats#L18-L30">rdd/bats/tests/32-app-engines/image-copier.bats</a></div>
+      <pre data-start="18" data-line="23-25"><code class="language-bash">CONTEXT_NAME=&quot;rancher-desktop-${RDD_INSTANCE}&quot;
+
+local_setup_file() {
+    # Isolate the Docker config and the kubeconfig from the developer&#39;s real
+    # ones; see engine-docker.bats and kube-context.bats for the Windows paths.
+    if is_windows; then
+        run -0 cygpath -m &quot;${BATS_FILE_TMPDIR}/docker-config&quot;
+        DOCKER_CONFIG=${output}
+    else
+        DOCKER_CONFIG=&quot;${BATS_FILE_TMPDIR}/docker-config&quot;
+    fi
+    export DOCKER_CONFIG
+    mkdir -p &quot;${DOCKER_CONFIG}&quot;</code></pre>
+    <p><code>is_windows</code> is true under a WSL-hosted bats too, which doesn&#39;t have <code>cygpath</code>, and line 49&#39;s <code>npipe://</code> endpoint is native-Windows only. The kubeconfig block below already tells MSYS2 and WSL apart. CI runs only MSYS2, so this is latent. <code>engine-docker.bats</code> repeats it.</p>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/43732beb5004c378545d4cb337f7df403d632162/rdd/bats/tests/32-app-engines/image-copier.bats#L44-L54">rdd/bats/tests/32-app-engines/image-copier.bats</a></div>
+      <pre data-start="44" data-line="49"><code class="language-bash">    rdd svc delete
+    rdd set --wait=false running=true kubernetes.enabled=true kubernetes.version=&quot;${K3S_VERSION}&quot;
+    rdd ctl wait --for=condition=KubernetesReady app/&quot;${APP_NAME}&quot; --timeout=900s
+
+    if is_windows; then
+        export DOCKER_HOST=&quot;npipe:////./pipe/docker_engine&quot;
+    else
+        run_e -0 rdd svc paths docker_socket
+        export DOCKER_HOST=&quot;unix://${output}&quot;
+    fi
+}</code></pre>
+    <p>Fix: gate the <code>cygpath</code> and <code>npipe</code> lines on <code>is_msys</code>.</p>
+    </div>
+    <div class="card card-suggestion" data-file="rdd/overlay/manifest.yaml">
+      <div class="finding-title" id="S12">
+        <span class="finding-num">S12.</span> The PR body doesn&#39;t say an existing VM needs a reset <span class="pill pill-codex">Codex GPT 6.3 Astra</span><a href="#S12" class="pilcrow">&#182;</a>
+      </div>
+    <p>The copier arrives through the overlay, and an existing VM keeps the overlay of the build that created it. A developer VM made before this PR doesn&#39;t get the copier, and its pods still miss docker&#39;s images.</p>
+    <p>Fix: add a line to the PR body&#39;s Testing section saying an existing VM needs a factory reset.</p>
+    </div>
+    <hr>
+    <h2 id="design-observations" class="section-design">Design Observations <a href="#design-observations" class="pilcrow">&#182;</a></h2>
+
+    <div class="card card-design">
+    <h3 id="concerns">Concerns <a href="#concerns" class="pilcrow">&#182;</a></h3>
+    <ul>
+      <li><em></em>(in-scope) The copier writes into <code>k8s.io</code> whenever containerd runs, Kubernetes or not.<em></em> The GUI&#39;s containerd image list offers a <code>k8s.io</code> namespace holding a duplicate of every docker and nerdctl image, and deleting one there brings it back. <a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/1520" class="gh-ref" data-title="Run the moby and containerd watchers together" data-state="open" data-type="issue">#1520</a> plans to run the containerd watcher whenever the VM runs, so this would then reach every user. Running the copier only while k3s runs would remove the duplicates and I2&#39;s cause together. Hiding records labelled <code>io.rancherdesktop.copied-from</code> in the watcher is the other option. <span class="pill pill-claude">Claude Opus 5.5</span></li>
+      <li><strong>(in-scope) Ownership rests on labels that another writer replaces.</strong> I1 is one instance. If the copier keeps state in a <code>k8s.io</code> record&#39;s labels, that state lasts only until CRI&#39;s next pull of that name. <span class="pill pill-codex">Codex GPT 6.3 Astra</span></li>
+      <li><strong>(future) Cleanup lists every container and stats its snapshot once per pending item.</strong> Group a retry pass around one container listing if a populated VM shows the cost. <span class="pill pill-codex">Codex GPT 6.3 Astra</span></li>
+    </ul>
+    <h3 id="strengths">Strengths <a href="#strengths" class="pilcrow">&#182;</a></h3>
+    <ul>
+      <li><strong>(in-scope)</strong> Reconciling by name through a pure <code>decide</code> keeps every policy choice in one table-tested function. <span class="pill pill-claude">Claude Opus 5.5</span></li>
+      <li><strong>(in-scope)</strong> The <code>k8s.io</code> delete watch can&#39;t loop. The copier deletes a name only when no source has it, so the reconcile that its own delete triggers doesn&#39;t change anything, and <code>copyable</code> filters out its <code>sha256:</code> ID-record deletes. <span class="pill pill-claude">Claude Opus 5.5</span></li>
+      <li><strong>(in-scope)</strong> Subscribing before the startup pass and notifying systemd after it lets the restart test assert without polling. <span class="pill pill-claude">Claude Opus 5.5</span></li>
+      <li><strong>(in-scope)</strong> Committing blobs without writing data records them in <code>k8s.io</code> without copying bytes, under a lease held until the record exists. <span class="pill pill-codex">Codex GPT 6.3 Astra</span> <span class="pill pill-gemini">Gemini 3.1 Pro</span> <span class="pill pill-gemini">Gemini 3.5 Flash</span></li>
+    </ul>
+    </div>
+    <hr>
+    <h2 id="testing-assessment">Testing Assessment <a href="#testing-assessment" class="pilcrow">&#182;</a></h2>
+
+    <div class="card card-neutral">
+    <p><code>image-copier.bats</code> covers the pull policies, docker-over-nerdctl precedence, the foreign-platform skip, deferral under a running pod, the restore after a <code>k8s.io</code> delete and the restart after a pull. In CI, all ten of its tests passed on Linux and macOS, and nine on Windows (I3). <code>TestDecide</code> and <code>TestCopyable</code> cover the policy table. <code>go test ./...</code> and <code>GOOS=linux go vet ./...</code> passed in the lead worktree. On the head, <code>bats-app-engines</code> failed on all three platforms, at I2&#39;s test 30 and, on Windows, also at I3&#39;s test 121. Every other BATS job passed.</p>
+    <p>Required: a BATS step for I1 (an event on a name after an <code>Always</code> pull).</p>
+    <p>Optional: S7&#39;s ID-record deletion test, and unit tests for <code>eventFilters</code> and <code>imageName</code> <span class="pill pill-gemini">Gemini 3.5 Flash</span>. S1, S8 and S9 tighten existing tests that can pass on broken code.</p>
+    </div>
+    <hr>
+    <h2 id="documentation-assessment">Documentation Assessment <a href="#documentation-assessment" class="pilcrow">&#182;</a></h2>
+
+    <div class="card card-neutral">
+    <p>The comments in <code>copier.go</code> match containerd v2.4.3&#39;s CRI source, with two exceptions. The <code>owned</code> comment&#39;s claim that a CRI pull &quot;leaves the copier&#39;s labels alone&quot; holds only for local pulls (I1), and the <code>inUse</code> docstring overstates what it matches (S3). The PR body lacks the VM-reset note (S12).</p>
+    </div>
+    <hr>
+    <h2 id="acknowledged-limitations">Acknowledged Limitations <a href="#acknowledged-limitations" class="pilcrow">&#182;</a></h2>
+
+    <div class="card card-neutral">
+    <ul>
+      <li><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/43732beb5004c378545d4cb337f7df403d632162/rdd/src/rd-image-copier/copier.go#L457-L461"><code>copier.go:457-461</code></a>: the orphan sweep can race a CRI pull in progress. The code documents this, and <a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/1521" class="gh-ref" data-title="Copy docker&#39;s and nerdctl&#39;s images into Kubernetes&#39; image namespace" data-state="open" data-type="issue">#1521</a> accepts it.</li>
+      <li><code>main.go:120-123</code>: a copy deleted from <code>k8s.io</code> while docker or nerdctl still has it comes back, so <code>crictl rmi</code> of a copy doesn&#39;t stick. This is <a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/1521" class="gh-ref" data-title="Copy docker&#39;s and nerdctl&#39;s images into Kubernetes&#39; image namespace" data-state="open" data-type="issue">#1521</a>&#39;s design.</li>
+      <li>A tag docker moves while the copier is down stays stale in <code>k8s.io</code> until the next event on that name, because startup never replaces a record it doesn&#39;t own.</li>
+      <li>Do not re-suggest the write-back repair. It cannot tell a CRI claim from a real <code>Always</code> pull. I1&#39;s fix is about a pull replacing the copier&#39;s labels, which is a different mechanism.</li>
+    </ul>
+    </div>
+    <hr>
+    <h2 id="agent-performance-retro">Agent Performance Retro <a href="#agent-performance-retro" class="pilcrow">&#182;</a></h2>
+
+    <div class="card card-neutral">
+    <h3 id="claude-opus-5-5"><span class="pill pill-claude">Claude Opus 5.5</span> <a href="#claude-opus-5-5" class="pilcrow">&#182;</a></h3>
+    <p>Claude found three weak spots in the copier&#39;s tests, the racy <code>rmi</code> check (S1), the trivially passing no-claim guard (S8) and the untested ID-record deletion (S7). It raised the <code>k8s.io</code>-without-Kubernetes duplicates as a future design concern, and the head&#39;s CI showed the same mechanism already failing a test (I2). It missed the label replacement in I1. It read CRI&#39;s local-pull path (<code>createOrUpdateImageReference</code>) and concluded that the comments match the source.</p>
+    <h3 id="codex-gpt-6-3-astra"><span class="pill pill-codex">Codex GPT 6.3 Astra</span> <a href="#codex-gpt-6-3-astra" class="pilcrow">&#182;</a></h3>
+    <p>Codex found all three Important defects. It reproduced I1 against containerd&#39;s real transfer store and predicted I3&#39;s Windows failure from the wrapper&#39;s source without reading any CI log. Its severities ran high, and five of its eight Importants became Suggestions. One sub-claim in its I5, that CRI sets the container&#39;s <code>Image</code> field, is wrong (CRI never calls <code>WithImageName</code>), though the finding stands. Its MSYS probe ran the wrapper with <code>PATH_REPO_ROOT</code> unset, so the wrapper&#39;s <code>rdd</code> call pointed at a path that doesn&#39;t exist, and no VM command ran.</p>
+    <h3 id="gemini-3-1-pro"><span class="pill pill-gemini">Gemini 3.1 Pro</span> <a href="#gemini-3-1-pro" class="pilcrow">&#182;</a></h3>
+    <p>Gemini Pro wrote a short review whose only finding (S2) two other agents also raised. Policy refused three of its 28 shell calls, and the review doesn&#39;t cite any command that it ran. It marked <code>image-copier.bats</code> &quot;Reviewed, no issues&quot; although it holds I3.</p>
+    <h3 id="gemini-3-5-flash"><span class="pill pill-gemini">Gemini 3.5 Flash</span> <a href="#gemini-3-5-flash" class="pilcrow">&#182;</a></h3>
+    <p>Flash added the zero-layer corner of S3 and the optional unit tests for <code>eventFilters</code> and <code>imageName</code>. Like Gemini Pro it marked <code>image-copier.bats</code> clean, missing I3, and two of its shell calls were refused. The two Gemini reviewers agreed on S2 and on calling the suite thorough. They share a model family, so their agreement counts as one opinion.</p>
+    <h3 id="summary">Summary <a href="#summary" class="pilcrow">&#182;</a></h3>
+    <table class="retro-table">
+      <thead><tr><th></th><th><span class="pill pill-claude">Claude Opus 5.5</span></th><th><span class="pill pill-codex">Codex GPT 6.3 Astra</span></th><th><span class="pill pill-gemini">Gemini 3.1 Pro</span></th><th><span class="pill pill-gemini">Gemini 3.5 Flash</span></th></tr></thead>
+      <tbody>
+        <tr><td>Duration</td><td>9m 47s</td><td>12m 05s</td><td>8m 48s</td><td>16m 26s</td></tr>
+        <tr><td>Findings</td><td>1I 4S</td><td>3I 10S</td><td>1S</td><td>2S</td></tr>
+        <tr><td>Tool calls</td><td>51 (Bash 47, Read 4)</td><td>49 (shell 41, stdin 8)</td><td>29 (run<em>shell</em>command 28, read_file 1)</td><td>74 (run<em>shell</em>command 52, grep<em>search 11, read</em>file 10)</td></tr>
+        <tr><td>Design observations</td><td>4</td><td>3</td><td>1</td><td>1</td></tr>
+        <tr><td>False positives</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+        <tr><td>Unique insights</td><td>2</td><td>9</td><td>0</td><td>1</td></tr>
+        <tr><td>Files reviewed</td><td>13</td><td>13</td><td>13</td><td>13</td></tr>
+        <tr><td>Coverage misses</td><td>0</td><td>0</td><td>1</td><td>1</td></tr>
+        <tr><td><strong>Totals</strong></td><td><strong>1I 4S</strong></td><td><strong>3I 10S</strong></td><td><strong>1S</strong></td><td><strong>2S</strong></td></tr>
+        <tr><td>Downgraded</td><td>0</td><td>5</td><td>0</td><td>0</td></tr>
+        <tr><td>Dropped</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+      </tbody>
+    </table>
+    <p>Codex gave the most value: every Important finding started with it, and its probes ran real containerd code. Claude added the test-strength findings and the design concern that CI turned into I2.</p>
+    <p>Reconciliation: Codex pass 1 I2 (foreign manifest) important → suggestion S4; I3 (pinned ID records) important → suggestion S5; I4 (check-then-act races) important → suggestion S6; I5 (shared layers) important → suggestion S3; I8 (<code>rmi</code> test race) important → suggestion S1.</p>
+    </div>
+    <hr>
+    <h2 id="review-process-notes">Review Process Notes <a href="#review-process-notes" class="pilcrow">&#182;</a></h2>
+
+    <div class="card card-neutral">
+    <h3 id="skill-improvements">Skill improvements <a href="#skill-improvements" class="pilcrow">&#182;</a></h3>
+    <ul>
+      <li>When code relies on another component keeping metadata (labels, annotations, extension fields) on a record both of them write, trace every write path that component has, including alternate implementations a config default selects, and check whether each path updates with a field mask or replaces the whole record. One path that preserves the metadata does not show that the default path does.</li>
+    </ul>
+    <h3 id="repo-context-updates">Repo context updates <a href="#repo-context-updates" class="pilcrow">&#182;</a></h3>
+    <ul>
+      <li>[repo] The guest&#39;s containerd CRI pulls through the transfer service. <code>config.toml</code> doesn&#39;t set anything that forces a local pull, and Linux&#39;s default <code>DisableSnapshotAnnotations: true</code> keeps the transfer path. The transfer image store updates an existing record without a field mask, so a CRI pull replaces every label on a <code>k8s.io</code> image record. Flag code that keeps state in <code>k8s.io</code> image labels and expects it to stay after a pull.</li>
+      <li>[repo] rdd&#39;s containerd watcher mirrors every containerd namespace, <code>k8s.io</code> included, into Image and Container objects. A guest service that writes into <code>k8s.io</code> therefore changes what an Image field selector on <code>status.repoTag</code> alone matches in BATS, and what the GUI lists. Flag such a service unless the affected selectors add <code>status.namespace</code>.</li>
+      <li>[repo] Under MSYS2, the bats <code>rdd()</code> wrapper converts every standalone argument that matches <code>^/tmp(/|$)</code> or <code>^/[a-zA-Z]/</code> with <code>cygpath -w</code>, including arguments meant for the guest through <code>rdd limavm shell</code>. Flag a test that passes a guest <code>/tmp/...</code> path as its own argument; the path has to stay inside one guest script string.</li>
+      <li>[repo] UPDATE the entry saying the guest&#39;s dockerd &quot;talks to its own managed containerd (namespace <code>moby</code>)&quot;: dockerd now uses the guest&#39;s <code>/run/containerd/containerd.sock</code> (<code>docker.service</code> and its WSL drop-in), so docker, nerdctl and k3s share one containerd.</li>
+    </ul>
+    </div>
+  </main>
+  <script>window.Prism = window.Prism || {}; Prism.manual = true;</script>
+  <script>
+/**
+ * Minified by jsDelivr using Terser v5.39.0.
+ * Original file: /npm/prismjs@1.29.0/prism.js
+ *
+ * Do NOT use SRI with dynamically generated files! More information: https://www.jsdelivr.com/using-sri-with-dynamic-files
+ */
+var _self="undefined"!=typeof window?window:"undefined"!=typeof WorkerGlobalScope&&self instanceof WorkerGlobalScope?self:{},Prism=function(e){var t=/(?:^|\s)lang(?:uage)?-([\w-]+)(?=\s|$)/i,n=0,a={},r={manual:e.Prism&&e.Prism.manual,disableWorkerMessageHandler:e.Prism&&e.Prism.disableWorkerMessageHandler,util:{encode:function e(t){return t instanceof s?new s(t.type,e(t.content),t.alias):Array.isArray(t)?t.map(e):t.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/\u00a0/g," ")},type:function(e){return Object.prototype.toString.call(e).slice(8,-1)},objId:function(e){return e.__id||Object.defineProperty(e,"__id",{value:++n}),e.__id},clone:function e(t,n){var a,s;switch(n=n||{},r.util.type(t)){case"Object":if(s=r.util.objId(t),n[s])return n[s];for(var i in a={},n[s]=a,t)t.hasOwnProperty(i)&&(a[i]=e(t[i],n));return a;case"Array":return s=r.util.objId(t),n[s]?n[s]:(a=[],n[s]=a,t.forEach((function(t,r){a[r]=e(t,n)})),a);default:return t}},getLanguage:function(e){for(;e;){var n=t.exec(e.className);if(n)return n[1].toLowerCase();e=e.parentElement}return"none"},setLanguage:function(e,n){e.className=e.className.replace(RegExp(t,"gi"),""),e.classList.add("language-"+n)},currentScript:function(){if("undefined"==typeof document)return null;if("currentScript"in document)return document.currentScript;try{throw new Error}catch(a){var e=(/at [^(\r\n]*\((.*):[^:]+:[^:]+\)$/i.exec(a.stack)||[])[1];if(e){var t=document.getElementsByTagName("script");for(var n in t)if(t[n].src==e)return t[n]}return null}},isActive:function(e,t,n){for(var a="no-"+t;e;){var r=e.classList;if(r.contains(t))return!0;if(r.contains(a))return!1;e=e.parentElement}return!!n}},languages:{plain:a,plaintext:a,text:a,txt:a,extend:function(e,t){var n=r.util.clone(r.languages[e]);for(var a in t)n[a]=t[a];return n},insertBefore:function(e,t,n,a){var s=(a=a||r.languages)[e],i={};for(var o in s)if(s.hasOwnProperty(o)){if(o==t)for(var l in n)n.hasOwnProperty(l)&&(i[l]=n[l]);n.hasOwnProperty(o)||(i[o]=s[o])}var u=a[e];return a[e]=i,r.languages.DFS(r.languages,(function(t,n){n===u&&t!=e&&(this[t]=i)})),i},DFS:function e(t,n,a,s){s=s||{};var i=r.util.objId;for(var o in t)if(t.hasOwnProperty(o)){n.call(t,o,t[o],a||o);var l=t[o],u=r.util.type(l);"Object"!==u||s[i(l)]?"Array"!==u||s[i(l)]||(s[i(l)]=!0,e(l,n,o,s)):(s[i(l)]=!0,e(l,n,null,s))}}},plugins:{},highlightAll:function(e,t){r.highlightAllUnder(document,e,t)},highlightAllUnder:function(e,t,n){var a={callback:n,container:e,selector:'code[class*="language-"], [class*="language-"] code, code[class*="lang-"], [class*="lang-"] code'};r.hooks.run("before-highlightall",a),a.elements=Array.prototype.slice.apply(a.container.querySelectorAll(a.selector)),r.hooks.run("before-all-elements-highlight",a);for(var s,i=0;s=a.elements[i++];)r.highlightElement(s,!0===t,a.callback)},highlightElement:function(t,n,a){var s=r.util.getLanguage(t),i=r.languages[s];r.util.setLanguage(t,s);var o=t.parentElement;o&&"pre"===o.nodeName.toLowerCase()&&r.util.setLanguage(o,s);var l={element:t,language:s,grammar:i,code:t.textContent};function u(e){l.highlightedCode=e,r.hooks.run("before-insert",l),l.element.innerHTML=l.highlightedCode,r.hooks.run("after-highlight",l),r.hooks.run("complete",l),a&&a.call(l.element)}if(r.hooks.run("before-sanity-check",l),(o=l.element.parentElement)&&"pre"===o.nodeName.toLowerCase()&&!o.hasAttribute("tabindex")&&o.setAttribute("tabindex","0"),!l.code)return r.hooks.run("complete",l),void(a&&a.call(l.element));if(r.hooks.run("before-highlight",l),l.grammar)if(n&&e.Worker){var g=new Worker(r.filename);g.onmessage=function(e){u(e.data)},g.postMessage(JSON.stringify({language:l.language,code:l.code,immediateClose:!0}))}else u(r.highlight(l.code,l.grammar,l.language));else u(r.util.encode(l.code))},highlight:function(e,t,n){var a={code:e,grammar:t,language:n};if(r.hooks.run("before-tokenize",a),!a.grammar)throw new Error('The language "'+a.language+'" has no grammar.');return a.tokens=r.tokenize(a.code,a.grammar),r.hooks.run("after-tokenize",a),s.stringify(r.util.encode(a.tokens),a.language)},tokenize:function(e,t){var n=t.rest;if(n){for(var a in n)t[a]=n[a];delete t.rest}var r=new l;return u(r,r.head,e),o(e,r,t,r.head,0),function(e){var t=[],n=e.head.next;for(;n!==e.tail;)t.push(n.value),n=n.next;return t}(r)},hooks:{all:{},add:function(e,t){var n=r.hooks.all;n[e]=n[e]||[],n[e].push(t)},run:function(e,t){var n=r.hooks.all[e];if(n&&n.length)for(var a,s=0;a=n[s++];)a(t)}},Token:s};function s(e,t,n,a){this.type=e,this.content=t,this.alias=n,this.length=0|(a||"").length}function i(e,t,n,a){e.lastIndex=t;var r=e.exec(n);if(r&&a&&r[1]){var s=r[1].length;r.index+=s,r[0]=r[0].slice(s)}return r}function o(e,t,n,a,l,c){for(var d in n)if(n.hasOwnProperty(d)&&n[d]){var p=n[d];p=Array.isArray(p)?p:[p];for(var m=0;m<p.length;++m){if(c&&c.cause==d+","+m)return;var h=p[m],f=h.inside,v=!!h.lookbehind,b=!!h.greedy,y=h.alias;if(b&&!h.pattern.global){var F=h.pattern.toString().match(/[imsuy]*$/)[0];h.pattern=RegExp(h.pattern.source,F+"g")}for(var x=h.pattern||h,k=a.next,w=l;k!==t.tail&&!(c&&w>=c.reach);w+=k.value.length,k=k.next){var A=k.value;if(t.length>e.length)return;if(!(A instanceof s)){var P,$=1;if(b){if(!(P=i(x,w,e,v))||P.index>=e.length)break;var S=P.index,E=P.index+P[0].length,_=w;for(_+=k.value.length;S>=_;)_+=(k=k.next).value.length;if(w=_-=k.value.length,k.value instanceof s)continue;for(var j=k;j!==t.tail&&(_<E||"string"==typeof j.value);j=j.next)$++,_+=j.value.length;$--,A=e.slice(w,_),P.index-=w}else if(!(P=i(x,0,A,v)))continue;S=P.index;var C=P[0],L=A.slice(0,S),z=A.slice(S+C.length),O=w+A.length;c&&O>c.reach&&(c.reach=O);var T=k.prev;if(L&&(T=u(t,T,L),w+=L.length),g(t,T,$),k=u(t,T,new s(d,f?r.tokenize(C,f):C,y,C)),z&&u(t,k,z),$>1){var M={cause:d+","+m,reach:O};o(e,t,n,k.prev,w,M),c&&M.reach>c.reach&&(c.reach=M.reach)}}}}}}function l(){var e={value:null,prev:null,next:null},t={value:null,prev:e,next:null};e.next=t,this.head=e,this.tail=t,this.length=0}function u(e,t,n){var a=t.next,r={value:n,prev:t,next:a};return t.next=r,a.prev=r,e.length++,r}function g(e,t,n){for(var a=t.next,r=0;r<n&&a!==e.tail;r++)a=a.next;t.next=a,a.prev=t,e.length-=r}if(e.Prism=r,s.stringify=function e(t,n){if("string"==typeof t)return t;if(Array.isArray(t)){var a="";return t.forEach((function(t){a+=e(t,n)})),a}var s={type:t.type,content:e(t.content,n),tag:"span",classes:["token",t.type],attributes:{},language:n},i=t.alias;i&&(Array.isArray(i)?Array.prototype.push.apply(s.classes,i):s.classes.push(i)),r.hooks.run("wrap",s);var o="";for(var l in s.attributes)o+=" "+l+'="'+(s.attributes[l]||"").replace(/"/g,"&quot;")+'"';return"<"+s.tag+' class="'+s.classes.join(" ")+'"'+o+">"+s.content+"</"+s.tag+">"},!e.document)return e.addEventListener?(r.disableWorkerMessageHandler||e.addEventListener("message",(function(t){var n=JSON.parse(t.data),a=n.language,s=n.code,i=n.immediateClose;e.postMessage(r.highlight(s,r.languages[a],a)),i&&e.close()}),!1),r):r;var c=r.util.currentScript();function d(){r.manual||r.highlightAll()}if(c&&(r.filename=c.src,c.hasAttribute("data-manual")&&(r.manual=!0)),!r.manual){var p=document.readyState;"loading"===p||"interactive"===p&&c&&c.defer?document.addEventListener("DOMContentLoaded",d):window.requestAnimationFrame?window.requestAnimationFrame(d):window.setTimeout(d,16)}return r}(_self);
+/**
+ * Prism: Lightweight, robust, elegant syntax highlighting
+ *
+ * @license MIT <https://opensource.org/licenses/MIT>
+ * @author Lea Verou <https://lea.verou.me>
+ * @namespace
+ * @public
+ */"undefined"!=typeof module&&module.exports&&(module.exports=Prism),"undefined"!=typeof global&&(global.Prism=Prism),Prism.languages.markup={comment:{pattern:/<!--(?:(?!<!--)[\s\S])*?-->/,greedy:!0},prolog:{pattern:/<\?[\s\S]+?\?>/,greedy:!0},doctype:{pattern:/<!DOCTYPE(?:[^>"'[\]]|"[^"]*"|'[^']*')+(?:\[(?:[^<"'\]]|"[^"]*"|'[^']*'|<(?!!--)|<!--(?:[^-]|-(?!->))*-->)*\]\s*)?>/i,greedy:!0,inside:{"internal-subset":{pattern:/(^[^\[]*\[)[\s\S]+(?=\]>$)/,lookbehind:!0,greedy:!0,inside:null},string:{pattern:/"[^"]*"|'[^']*'/,greedy:!0},punctuation:/^<!|>$|[[\]]/,"doctype-tag":/^DOCTYPE/i,name:/[^\s<>'"]+/}},cdata:{pattern:/<!\[CDATA\[[\s\S]*?\]\]>/i,greedy:!0},tag:{pattern:/<\/?(?!\d)[^\s>\/=$<%]+(?:\s(?:\s*[^\s>\/=]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s'">=]+(?=[\s>]))|(?=[\s/>])))+)?\s*\/?>/,greedy:!0,inside:{tag:{pattern:/^<\/?[^\s>\/]+/,inside:{punctuation:/^<\/?/,namespace:/^[^\s>\/:]+:/}},"special-attr":[],"attr-value":{pattern:/=\s*(?:"[^"]*"|'[^']*'|[^\s'">=]+)/,inside:{punctuation:[{pattern:/^=/,alias:"attr-equals"},{pattern:/^(\s*)["']|["']$/,lookbehind:!0}]}},punctuation:/\/?>/,"attr-name":{pattern:/[^\s>\/]+/,inside:{namespace:/^[^\s>\/:]+:/}}}},entity:[{pattern:/&[\da-z]{1,8};/i,alias:"named-entity"},/&#x?[\da-f]{1,8};/i]},Prism.languages.markup.tag.inside["attr-value"].inside.entity=Prism.languages.markup.entity,Prism.languages.markup.doctype.inside["internal-subset"].inside=Prism.languages.markup,Prism.hooks.add("wrap",(function(e){"entity"===e.type&&(e.attributes.title=e.content.replace(/&amp;/,"&"))})),Object.defineProperty(Prism.languages.markup.tag,"addInlined",{value:function(e,t){var n={};n["language-"+t]={pattern:/(^<!\[CDATA\[)[\s\S]+?(?=\]\]>$)/i,lookbehind:!0,inside:Prism.languages[t]},n.cdata=/^<!\[CDATA\[|\]\]>$/i;var a={"included-cdata":{pattern:/<!\[CDATA\[[\s\S]*?\]\]>/i,inside:n}};a["language-"+t]={pattern:/[\s\S]+/,inside:Prism.languages[t]};var r={};r[e]={pattern:RegExp(/(<__[^>]*>)(?:<!\[CDATA\[(?:[^\]]|\](?!\]>))*\]\]>|(?!<!\[CDATA\[)[\s\S])*?(?=<\/__>)/.source.replace(/__/g,(function(){return e})),"i"),lookbehind:!0,greedy:!0,inside:a},Prism.languages.insertBefore("markup","cdata",r)}}),Object.defineProperty(Prism.languages.markup.tag,"addAttribute",{value:function(e,t){Prism.languages.markup.tag.inside["special-attr"].push({pattern:RegExp(/(^|["'\s])/.source+"(?:"+e+")"+/\s*=\s*(?:"[^"]*"|'[^']*'|[^\s'">=]+(?=[\s>]))/.source,"i"),lookbehind:!0,inside:{"attr-name":/^[^\s=]+/,"attr-value":{pattern:/=[\s\S]+/,inside:{value:{pattern:/(^=\s*(["']|(?!["'])))\S[\s\S]*(?=\2$)/,lookbehind:!0,alias:[t,"language-"+t],inside:Prism.languages[t]},punctuation:[{pattern:/^=/,alias:"attr-equals"},/"|'/]}}}})}}),Prism.languages.html=Prism.languages.markup,Prism.languages.mathml=Prism.languages.markup,Prism.languages.svg=Prism.languages.markup,Prism.languages.xml=Prism.languages.extend("markup",{}),Prism.languages.ssml=Prism.languages.xml,Prism.languages.atom=Prism.languages.xml,Prism.languages.rss=Prism.languages.xml,function(e){var t=/(?:"(?:\\(?:\r\n|[\s\S])|[^"\\\r\n])*"|'(?:\\(?:\r\n|[\s\S])|[^'\\\r\n])*')/;e.languages.css={comment:/\/\*[\s\S]*?\*\//,atrule:{pattern:RegExp("@[\\w-](?:"+/[^;{\s"']|\s+(?!\s)/.source+"|"+t.source+")*?"+/(?:;|(?=\s*\{))/.source),inside:{rule:/^@[\w-]+/,"selector-function-argument":{pattern:/(\bselector\s*\(\s*(?![\s)]))(?:[^()\s]|\s+(?![\s)])|\((?:[^()]|\([^()]*\))*\))+(?=\s*\))/,lookbehind:!0,alias:"selector"},keyword:{pattern:/(^|[^\w-])(?:and|not|only|or)(?![\w-])/,lookbehind:!0}}},url:{pattern:RegExp("\\burl\\((?:"+t.source+"|"+/(?:[^\\\r\n()"']|\\[\s\S])*/.source+")\\)","i"),greedy:!0,inside:{function:/^url/i,punctuation:/^\(|\)$/,string:{pattern:RegExp("^"+t.source+"$"),alias:"url"}}},selector:{pattern:RegExp("(^|[{}\\s])[^{}\\s](?:[^{};\"'\\s]|\\s+(?![\\s{])|"+t.source+")*(?=\\s*\\{)"),lookbehind:!0},string:{pattern:t,greedy:!0},property:{pattern:/(^|[^-\w\xA0-\uFFFF])(?!\s)[-_a-z\xA0-\uFFFF](?:(?!\s)[-\w\xA0-\uFFFF])*(?=\s*:)/i,lookbehind:!0},important:/!important\b/i,function:{pattern:/(^|[^-a-z0-9])[-a-z0-9]+(?=\()/i,lookbehind:!0},punctuation:/[(){};:,]/},e.languages.css.atrule.inside.rest=e.languages.css;var n=e.languages.markup;n&&(n.tag.addInlined("style","css"),n.tag.addAttribute("style","css"))}(Prism),Prism.languages.clike={comment:[{pattern:/(^|[^\\])\/\*[\s\S]*?(?:\*\/|$)/,lookbehind:!0,greedy:!0},{pattern:/(^|[^\\:])\/\/.*/,lookbehind:!0,greedy:!0}],string:{pattern:/(["'])(?:\\(?:\r\n|[\s\S])|(?!\1)[^\\\r\n])*\1/,greedy:!0},"class-name":{pattern:/(\b(?:class|extends|implements|instanceof|interface|new|trait)\s+|\bcatch\s+\()[\w.\\]+/i,lookbehind:!0,inside:{punctuation:/[.\\]/}},keyword:/\b(?:break|catch|continue|do|else|finally|for|function|if|in|instanceof|new|null|return|throw|try|while)\b/,boolean:/\b(?:false|true)\b/,function:/\b\w+(?=\()/,number:/\b0x[\da-f]+\b|(?:\b\d+(?:\.\d*)?|\B\.\d+)(?:e[+-]?\d+)?/i,operator:/[<>]=?|[!=]=?=?|--?|\+\+?|&&?|\|\|?|[?*/~^%]/,punctuation:/[{}[\];(),.:]/},Prism.languages.javascript=Prism.languages.extend("clike",{"class-name":[Prism.languages.clike["class-name"],{pattern:/(^|[^$\w\xA0-\uFFFF])(?!\s)[_$A-Z\xA0-\uFFFF](?:(?!\s)[$\w\xA0-\uFFFF])*(?=\.(?:constructor|prototype))/,lookbehind:!0}],keyword:[{pattern:/((?:^|\})\s*)catch\b/,lookbehind:!0},{pattern:/(^|[^.]|\.\.\.\s*)\b(?:as|assert(?=\s*\{)|async(?=\s*(?:function\b|\(|[$\w\xA0-\uFFFF]|$))|await|break|case|class|const|continue|debugger|default|delete|do|else|enum|export|extends|finally(?=\s*(?:\{|$))|for|from(?=\s*(?:['"]|$))|function|(?:get|set)(?=\s*(?:[#\[$\w\xA0-\uFFFF]|$))|if|implements|import|in|instanceof|interface|let|new|null|of|package|private|protected|public|return|static|super|switch|this|throw|try|typeof|undefined|var|void|while|with|yield)\b/,lookbehind:!0}],function:/#?(?!\s)[_$a-zA-Z\xA0-\uFFFF](?:(?!\s)[$\w\xA0-\uFFFF])*(?=\s*(?:\.\s*(?:apply|bind|call)\s*)?\()/,number:{pattern:RegExp(/(^|[^\w$])/.source+"(?:"+/NaN|Infinity/.source+"|"+/0[bB][01]+(?:_[01]+)*n?/.source+"|"+/0[oO][0-7]+(?:_[0-7]+)*n?/.source+"|"+/0[xX][\dA-Fa-f]+(?:_[\dA-Fa-f]+)*n?/.source+"|"+/\d+(?:_\d+)*n/.source+"|"+/(?:\d+(?:_\d+)*(?:\.(?:\d+(?:_\d+)*)?)?|\.\d+(?:_\d+)*)(?:[Ee][+-]?\d+(?:_\d+)*)?/.source+")"+/(?![\w$])/.source),lookbehind:!0},operator:/--|\+\+|\*\*=?|=>|&&=?|\|\|=?|[!=]==|<<=?|>>>?=?|[-+*/%&|^!=<>]=?|\.{3}|\?\?=?|\?\.?|[~:]/}),Prism.languages.javascript["class-name"][0].pattern=/(\b(?:class|extends|implements|instanceof|interface|new)\s+)[\w.\\]+/,Prism.languages.insertBefore("javascript","keyword",{regex:{pattern:RegExp(/((?:^|[^$\w\xA0-\uFFFF."'\])\s]|\b(?:return|yield))\s*)/.source+/\//.source+"(?:"+/(?:\[(?:[^\]\\\r\n]|\\.)*\]|\\.|[^/\\\[\r\n])+\/[dgimyus]{0,7}/.source+"|"+/(?:\[(?:[^[\]\\\r\n]|\\.|\[(?:[^[\]\\\r\n]|\\.|\[(?:[^[\]\\\r\n]|\\.)*\])*\])*\]|\\.|[^/\\\[\r\n])+\/[dgimyus]{0,7}v[dgimyus]{0,7}/.source+")"+/(?=(?:\s|\/\*(?:[^*]|\*(?!\/))*\*\/)*(?:$|[\r\n,.;:})\]]|\/\/))/.source),lookbehind:!0,greedy:!0,inside:{"regex-source":{pattern:/^(\/)[\s\S]+(?=\/[a-z]*$)/,lookbehind:!0,alias:"language-regex",inside:Prism.languages.regex},"regex-delimiter":/^\/|\/$/,"regex-flags":/^[a-z]+$/}},"function-variable":{pattern:/#?(?!\s)[_$a-zA-Z\xA0-\uFFFF](?:(?!\s)[$\w\xA0-\uFFFF])*(?=\s*[=:]\s*(?:async\s*)?(?:\bfunction\b|(?:\((?:[^()]|\([^()]*\))*\)|(?!\s)[_$a-zA-Z\xA0-\uFFFF](?:(?!\s)[$\w\xA0-\uFFFF])*)\s*=>))/,alias:"function"},parameter:[{pattern:/(function(?:\s+(?!\s)[_$a-zA-Z\xA0-\uFFFF](?:(?!\s)[$\w\xA0-\uFFFF])*)?\s*\(\s*)(?!\s)(?:[^()\s]|\s+(?![\s)])|\([^()]*\))+(?=\s*\))/,lookbehind:!0,inside:Prism.languages.javascript},{pattern:/(^|[^$\w\xA0-\uFFFF])(?!\s)[_$a-z\xA0-\uFFFF](?:(?!\s)[$\w\xA0-\uFFFF])*(?=\s*=>)/i,lookbehind:!0,inside:Prism.languages.javascript},{pattern:/(\(\s*)(?!\s)(?:[^()\s]|\s+(?![\s)])|\([^()]*\))+(?=\s*\)\s*=>)/,lookbehind:!0,inside:Prism.languages.javascript},{pattern:/((?:\b|\s|^)(?!(?:as|async|await|break|case|catch|class|const|continue|debugger|default|delete|do|else|enum|export|extends|finally|for|from|function|get|if|implements|import|in|instanceof|interface|let|new|null|of|package|private|protected|public|return|set|static|super|switch|this|throw|try|typeof|undefined|var|void|while|with|yield)(?![$\w\xA0-\uFFFF]))(?:(?!\s)[_$a-zA-Z\xA0-\uFFFF](?:(?!\s)[$\w\xA0-\uFFFF])*\s*)\(\s*|\]\s*\(\s*)(?!\s)(?:[^()\s]|\s+(?![\s)])|\([^()]*\))+(?=\s*\)\s*\{)/,lookbehind:!0,inside:Prism.languages.javascript}],constant:/\b[A-Z](?:[A-Z_]|\dx?)*\b/}),Prism.languages.insertBefore("javascript","string",{hashbang:{pattern:/^#!.*/,greedy:!0,alias:"comment"},"template-string":{pattern:/`(?:\\[\s\S]|\$\{(?:[^{}]|\{(?:[^{}]|\{[^}]*\})*\})+\}|(?!\$\{)[^\\`])*`/,greedy:!0,inside:{"template-punctuation":{pattern:/^`|`$/,alias:"string"},interpolation:{pattern:/((?:^|[^\\])(?:\\{2})*)\$\{(?:[^{}]|\{(?:[^{}]|\{[^}]*\})*\})+\}/,lookbehind:!0,inside:{"interpolation-punctuation":{pattern:/^\$\{|\}$/,alias:"punctuation"},rest:Prism.languages.javascript}},string:/[\s\S]+/}},"string-property":{pattern:/((?:^|[,{])[ \t]*)(["'])(?:\\(?:\r\n|[\s\S])|(?!\2)[^\\\r\n])*\2(?=\s*:)/m,lookbehind:!0,greedy:!0,alias:"property"}}),Prism.languages.insertBefore("javascript","operator",{"literal-property":{pattern:/((?:^|[,{])[ \t]*)(?!\s)[_$a-zA-Z\xA0-\uFFFF](?:(?!\s)[$\w\xA0-\uFFFF])*(?=\s*:)/m,lookbehind:!0,alias:"property"}}),Prism.languages.markup&&(Prism.languages.markup.tag.addInlined("script","javascript"),Prism.languages.markup.tag.addAttribute(/on(?:abort|blur|change|click|composition(?:end|start|update)|dblclick|error|focus(?:in|out)?|key(?:down|up)|load|mouse(?:down|enter|leave|move|out|over|up)|reset|resize|scroll|select|slotchange|submit|unload|wheel)/.source,"javascript")),Prism.languages.js=Prism.languages.javascript,function(){if(void 0!==Prism&&"undefined"!=typeof document){Element.prototype.matches||(Element.prototype.matches=Element.prototype.msMatchesSelector||Element.prototype.webkitMatchesSelector);var e={js:"javascript",py:"python",rb:"ruby",ps1:"powershell",psm1:"powershell",sh:"bash",bat:"batch",h:"c",tex:"latex"},t="data-src-status",n="loading",a="loaded",r="pre[data-src]:not(["+t+'="'+a+'"]):not(['+t+'="'+n+'"])';Prism.hooks.add("before-highlightall",(function(e){e.selector+=", "+r})),Prism.hooks.add("before-sanity-check",(function(s){var i=s.element;if(i.matches(r)){s.code="",i.setAttribute(t,n);var o=i.appendChild(document.createElement("CODE"));o.textContent="Loading…";var l=i.getAttribute("data-src"),u=s.language;if("none"===u){var g=(/\.(\w+)$/.exec(l)||[,"none"])[1];u=e[g]||g}Prism.util.setLanguage(o,u),Prism.util.setLanguage(i,u);var c=Prism.plugins.autoloader;c&&c.loadLanguages(u),function(e,t,n){var a=new XMLHttpRequest;a.open("GET",e,!0),a.onreadystatechange=function(){4==a.readyState&&(a.status<400&&a.responseText?t(a.responseText):a.status>=400?n("✖ Error "+a.status+" while fetching file: "+a.statusText):n("✖ Error: File does not exist or is empty"))},a.send(null)}(l,(function(e){i.setAttribute(t,a);var n=function(e){var t=/^\s*(\d+)\s*(?:(,)\s*(?:(\d+)\s*)?)?$/.exec(e||"");if(t){var n=Number(t[1]),a=t[2],r=t[3];return a?r?[n,Number(r)]:[n,void 0]:[n,n]}}(i.getAttribute("data-range"));if(n){var r=e.split(/\r\n?|\n/g),s=n[0],l=null==n[1]?r.length:n[1];s<0&&(s+=r.length),s=Math.max(0,Math.min(s-1,r.length)),l<0&&(l+=r.length),l=Math.max(0,Math.min(l,r.length)),e=r.slice(s,l).join("\n"),i.hasAttribute("data-start")||i.setAttribute("data-start",String(s+1))}o.textContent=e,Prism.highlightElement(o)}),(function(e){i.setAttribute(t,"failed"),o.textContent=e}))}})),Prism.plugins.fileHighlight={highlight:function(e){for(var t,n=(e||document).querySelectorAll(r),a=0;t=n[a++];)Prism.highlightElement(t)}};var s=!1;Prism.fileHighlight=function(){s||(console.warn("Prism.fileHighlight is deprecated. Use `Prism.plugins.fileHighlight.highlight` instead."),s=!0),Prism.plugins.fileHighlight.highlight.apply(this,arguments)}}}();
+//# sourceMappingURL=/sm/1f55244a569fc0911044b5e4725a97872b6d85b0662a3429a809bb62f713c381.map
+Prism.languages.go=Prism.languages.extend("clike",{string:{pattern:/(^|[^\\])"(?:\\.|[^"\\\r\n])*"|`[^`]*`/,lookbehind:!0,greedy:!0},keyword:/\b(?:break|case|chan|const|continue|default|defer|else|fallthrough|for|func|go(?:to)?|if|import|interface|map|package|range|return|select|struct|switch|type|var)\b/,boolean:/\b(?:_|false|iota|nil|true)\b/,number:[/\b0(?:b[01_]+|o[0-7_]+)i?\b/i,/\b0x(?:[a-f\d_]+(?:\.[a-f\d_]*)?|\.[a-f\d_]+)(?:p[+-]?\d+(?:_\d+)*)?i?(?!\w)/i,/(?:\b\d[\d_]*(?:\.[\d_]*)?|\B\.\d[\d_]*)(?:e[+-]?[\d_]+)?i?(?!\w)/i],operator:/[*\/%^!=]=?|\+[=+]?|-[=-]?|\|[=|]?|&(?:=|&|\^=?)?|>(?:>=?|=)?|<(?:<=?|=|-)?|:=|\.\.\./,builtin:/\b(?:append|bool|byte|cap|close|complex|complex(?:64|128)|copy|delete|error|float(?:32|64)|u?int(?:8|16|32|64)?|imag|len|make|new|panic|print(?:ln)?|real|recover|rune|string|uintptr)\b/}),Prism.languages.insertBefore("go","string",{char:{pattern:/'(?:\\.|[^'\\\r\n]){0,10}'/,greedy:!0}}),delete Prism.languages.go["class-name"];
+!function(e){var t="\\b(?:BASH|BASHOPTS|BASH_ALIASES|BASH_ARGC|BASH_ARGV|BASH_CMDS|BASH_COMPLETION_COMPAT_DIR|BASH_LINENO|BASH_REMATCH|BASH_SOURCE|BASH_VERSINFO|BASH_VERSION|COLORTERM|COLUMNS|COMP_WORDBREAKS|DBUS_SESSION_BUS_ADDRESS|DEFAULTS_PATH|DESKTOP_SESSION|DIRSTACK|DISPLAY|EUID|GDMSESSION|GDM_LANG|GNOME_KEYRING_CONTROL|GNOME_KEYRING_PID|GPG_AGENT_INFO|GROUPS|HISTCONTROL|HISTFILE|HISTFILESIZE|HISTSIZE|HOME|HOSTNAME|HOSTTYPE|IFS|INSTANCE|JOB|LANG|LANGUAGE|LC_ADDRESS|LC_ALL|LC_IDENTIFICATION|LC_MEASUREMENT|LC_MONETARY|LC_NAME|LC_NUMERIC|LC_PAPER|LC_TELEPHONE|LC_TIME|LESSCLOSE|LESSOPEN|LINES|LOGNAME|LS_COLORS|MACHTYPE|MAILCHECK|MANDATORY_PATH|NO_AT_BRIDGE|OLDPWD|OPTERR|OPTIND|ORBIT_SOCKETDIR|OSTYPE|PAPERSIZE|PATH|PIPESTATUS|PPID|PS1|PS2|PS3|PS4|PWD|RANDOM|REPLY|SECONDS|SELINUX_INIT|SESSION|SESSIONTYPE|SESSION_MANAGER|SHELL|SHELLOPTS|SHLVL|SSH_AUTH_SOCK|TERM|UID|UPSTART_EVENTS|UPSTART_INSTANCE|UPSTART_JOB|UPSTART_SESSION|USER|WINDOWID|XAUTHORITY|XDG_CONFIG_DIRS|XDG_CURRENT_DESKTOP|XDG_DATA_DIRS|XDG_GREETER_DATA_DIR|XDG_MENU_PREFIX|XDG_RUNTIME_DIR|XDG_SEAT|XDG_SEAT_PATH|XDG_SESSION_DESKTOP|XDG_SESSION_ID|XDG_SESSION_PATH|XDG_SESSION_TYPE|XDG_VTNR|XMODIFIERS)\\b",a={pattern:/(^(["']?)\w+\2)[ \t]+\S.*/,lookbehind:!0,alias:"punctuation",inside:null},n={bash:a,environment:{pattern:RegExp("\\$"+t),alias:"constant"},variable:[{pattern:/\$?\(\([\s\S]+?\)\)/,greedy:!0,inside:{variable:[{pattern:/(^\$\(\([\s\S]+)\)\)/,lookbehind:!0},/^\$\(\(/],number:/\b0x[\dA-Fa-f]+\b|(?:\b\d+(?:\.\d*)?|\B\.\d+)(?:[Ee]-?\d+)?/,operator:/--|\+\+|\*\*=?|<<=?|>>=?|&&|\|\||[=!+\-*/%<>^&|]=?|[?~:]/,punctuation:/\(\(?|\)\)?|,|;/}},{pattern:/\$\((?:\([^)]+\)|[^()])+\)|`[^`]+`/,greedy:!0,inside:{variable:/^\$\(|^`|\)$|`$/}},{pattern:/\$\{[^}]+\}/,greedy:!0,inside:{operator:/:[-=?+]?|[!\/]|##?|%%?|\^\^?|,,?/,punctuation:/[\[\]]/,environment:{pattern:RegExp("(\\{)"+t),lookbehind:!0,alias:"constant"}}},/\$(?:\w+|[#?*!@$])/],entity:/\\(?:[abceEfnrtv\\"]|O?[0-7]{1,3}|U[0-9a-fA-F]{8}|u[0-9a-fA-F]{4}|x[0-9a-fA-F]{1,2})/};e.languages.bash={shebang:{pattern:/^#!\s*\/.*/,alias:"important"},comment:{pattern:/(^|[^"{\\$])#.*/,lookbehind:!0},"function-name":[{pattern:/(\bfunction\s+)[\w-]+(?=(?:\s*\(?:\s*\))?\s*\{)/,lookbehind:!0,alias:"function"},{pattern:/\b[\w-]+(?=\s*\(\s*\)\s*\{)/,alias:"function"}],"for-or-select":{pattern:/(\b(?:for|select)\s+)\w+(?=\s+in\s)/,alias:"variable",lookbehind:!0},"assign-left":{pattern:/(^|[\s;|&]|[<>]\()\w+(?:\.\w+)*(?=\+?=)/,inside:{environment:{pattern:RegExp("(^|[\\s;|&]|[<>]\\()"+t),lookbehind:!0,alias:"constant"}},alias:"variable",lookbehind:!0},parameter:{pattern:/(^|\s)-{1,2}(?:\w+:[+-]?)?\w+(?:\.\w+)*(?=[=\s]|$)/,alias:"variable",lookbehind:!0},string:[{pattern:/((?:^|[^<])<<-?\s*)(\w+)\s[\s\S]*?(?:\r?\n|\r)\2/,lookbehind:!0,greedy:!0,inside:n},{pattern:/((?:^|[^<])<<-?\s*)(["'])(\w+)\2\s[\s\S]*?(?:\r?\n|\r)\3/,lookbehind:!0,greedy:!0,inside:{bash:a}},{pattern:/(^|[^\\](?:\\\\)*)"(?:\\[\s\S]|\$\([^)]+\)|\$(?!\()|`[^`]+`|[^"\\`$])*"/,lookbehind:!0,greedy:!0,inside:n},{pattern:/(^|[^$\\])'[^']*'/,lookbehind:!0,greedy:!0},{pattern:/\$'(?:[^'\\]|\\[\s\S])*'/,greedy:!0,inside:{entity:n.entity}}],environment:{pattern:RegExp("\\$?"+t),alias:"constant"},variable:n.variable,function:{pattern:/(^|[\s;|&]|[<>]\()(?:add|apropos|apt|apt-cache|apt-get|aptitude|aspell|automysqlbackup|awk|basename|bash|bc|bconsole|bg|bzip2|cal|cargo|cat|cfdisk|chgrp|chkconfig|chmod|chown|chroot|cksum|clear|cmp|column|comm|composer|cp|cron|crontab|csplit|curl|cut|date|dc|dd|ddrescue|debootstrap|df|diff|diff3|dig|dir|dircolors|dirname|dirs|dmesg|docker|docker-compose|du|egrep|eject|env|ethtool|expand|expect|expr|fdformat|fdisk|fg|fgrep|file|find|fmt|fold|format|free|fsck|ftp|fuser|gawk|git|gparted|grep|groupadd|groupdel|groupmod|groups|grub-mkconfig|gzip|halt|head|hg|history|host|hostname|htop|iconv|id|ifconfig|ifdown|ifup|import|install|ip|java|jobs|join|kill|killall|less|link|ln|locate|logname|logrotate|look|lpc|lpr|lprint|lprintd|lprintq|lprm|ls|lsof|lynx|make|man|mc|mdadm|mkconfig|mkdir|mke2fs|mkfifo|mkfs|mkisofs|mknod|mkswap|mmv|more|most|mount|mtools|mtr|mutt|mv|nano|nc|netstat|nice|nl|node|nohup|notify-send|npm|nslookup|op|open|parted|passwd|paste|pathchk|ping|pkill|pnpm|podman|podman-compose|popd|pr|printcap|printenv|ps|pushd|pv|quota|quotacheck|quotactl|ram|rar|rcp|reboot|remsync|rename|renice|rev|rm|rmdir|rpm|rsync|scp|screen|sdiff|sed|sendmail|seq|service|sftp|sh|shellcheck|shuf|shutdown|sleep|slocate|sort|split|ssh|stat|strace|su|sudo|sum|suspend|swapon|sync|sysctl|tac|tail|tar|tee|time|timeout|top|touch|tr|traceroute|tsort|tty|umount|uname|unexpand|uniq|units|unrar|unshar|unzip|update-grub|uptime|useradd|userdel|usermod|users|uudecode|uuencode|v|vcpkg|vdir|vi|vim|virsh|vmstat|wait|watch|wc|wget|whereis|which|who|whoami|write|xargs|xdg-open|yarn|yes|zenity|zip|zsh|zypper)(?=$|[)\s;|&])/,lookbehind:!0},keyword:{pattern:/(^|[\s;|&]|[<>]\()(?:case|do|done|elif|else|esac|fi|for|function|if|in|select|then|until|while)(?=$|[)\s;|&])/,lookbehind:!0},builtin:{pattern:/(^|[\s;|&]|[<>]\()(?:\.|:|alias|bind|break|builtin|caller|cd|command|continue|declare|echo|enable|eval|exec|exit|export|getopts|hash|help|let|local|logout|mapfile|printf|pwd|read|readarray|readonly|return|set|shift|shopt|source|test|times|trap|type|typeset|ulimit|umask|unalias|unset)(?=$|[)\s;|&])/,lookbehind:!0,alias:"class-name"},boolean:{pattern:/(^|[\s;|&]|[<>]\()(?:false|true)(?=$|[)\s;|&])/,lookbehind:!0},"file-descriptor":{pattern:/\B&\d\b/,alias:"important"},operator:{pattern:/\d?<>|>\||\+=|=[=~]?|!=?|<<[<-]?|[&\d]?>>|\d[<>]&?|[<>][&=]?|&[>&]?|\|[&|]?/,inside:{"file-descriptor":{pattern:/^\d/,alias:"important"}}},punctuation:/\$?\(\(?|\)\)?|\.\.|[{}[\];\\]/,number:{pattern:/(^|\s)(?:[1-9]\d*|0)(?:[.,]\d+)?\b/,lookbehind:!0}},a.inside=e.languages.bash;for(var s=["comment","function-name","for-or-select","assign-left","parameter","string","environment","function","keyword","builtin","boolean","file-descriptor","operator","punctuation","number"],o=n.variable[1].inside,i=0;i<s.length;i++)o[s[i]]=e.languages.bash[s[i]];e.languages.sh=e.languages.bash,e.languages.shell=e.languages.bash}(Prism);
+!function(e){e.languages.diff={coord:[/^(?:\*{3}|-{3}|\+{3}).*$/m,/^@@.*@@$/m,/^\d.*$/m]};var n={"deleted-sign":"-","deleted-arrow":"<","inserted-sign":"+","inserted-arrow":">",unchanged:" ",diff:"!"};Object.keys(n).forEach((function(a){var i=n[a],r=[];/^\w+$/.test(a)||r.push(/\w+/.exec(a)[0]),"diff"===a&&r.push("bold"),e.languages.diff[a]={pattern:RegExp("^(?:["+i+"].*(?:\r\n?|\n|(?![\\s\\S])))+","m"),alias:r,inside:{line:{pattern:/(.)(?=[\s\S]).*(?:\r\n?|\n)?/,lookbehind:!0},prefix:{pattern:/[\s\S]/,alias:/\w+/.exec(a)[0]}}}})),Object.defineProperty(e.languages.diff,"PREFIXES",{value:n})}(Prism);
+  </script>
+  <script>
+/* Deep Review — Prism initialization and line-number wrapping.
+ * Inlined into each generated HTML file by the beautify-review skill.
+ * Runs synchronously at the end of <body> — no event listeners.
+ *
+ * Prerequisite: a preceding <script> must set Prism.manual = true
+ * before the Prism core <script> loads.
+ */
+
+Prism.highlightAll();
+
+document.querySelectorAll('pre[data-start]').forEach(function(pre) {
+  var startLine = parseInt(pre.getAttribute('data-start'), 10) || 1;
+  var hlAttr = pre.getAttribute('data-line') || '';
+
+  /* Parse data-line into a Set of line numbers to highlight.
+   * Accepts comma-separated values: "75,76,77" or ranges: "75-84". */
+  var hlLines = new Set();
+  hlAttr.split(',').forEach(function(part) {
+    part = part.trim();
+    if (!part) return;
+    var m = part.match(/^(\d+)-(\d+)$/);
+    if (m) {
+      for (var i = parseInt(m[1], 10); i <= parseInt(m[2], 10); i++) hlLines.add(i);
+    } else {
+      hlLines.add(parseInt(part, 10));
+    }
+  });
+
+  var code = pre.querySelector('code');
+  if (!code) return;
+
+  var html = code.innerHTML;
+  var lines = html.split('\n');
+  /* Strip a trailing empty line that Prism sometimes leaves. */
+  if (lines.length > 0 && lines[lines.length - 1].trim() === '') lines.pop();
+
+  var wrapped = lines.map(function(line, idx) {
+    var lineNum = startLine + idx;
+    var cls = 'code-line' + (hlLines.has(lineNum) ? ' line-hl' : '');
+    return '<span class="' + cls + '">' + line + '</span>';
+  });
+
+  /* Join with '' (empty string) — NOT '\n'.
+   * Inside <pre>, newlines are literal whitespace. Since .code-line uses
+   * display: block, joining with '\n' produces double line spacing. */
+  code.innerHTML = wrapped.join('');
+  pre.style.counterReset = 'line ' + (startLine - 1);
+});
+
+/* GitHub reference tooltips — show title and state on hover for #N links.
+ * Links must have class="gh-ref" and data-title set by the generator. */
+document.querySelectorAll('a.gh-ref[data-title]').forEach(function(link) {
+  var tip = null;
+
+  link.addEventListener('mouseenter', function() {
+    if (tip) return;
+    tip = document.createElement('div');
+    tip.className = 'gh-tooltip';
+
+    var state = link.getAttribute('data-state') || '';
+    var type = link.getAttribute('data-type') || 'issue';
+    var label = state.charAt(0).toUpperCase() + state.slice(1).toLowerCase();
+
+    var pill = document.createElement('span');
+    pill.className = 'gh-tooltip-state gh-state-' + state;
+    pill.textContent = label + (type === 'pr' ? ' PR' : '');
+
+    var title = document.createElement('span');
+    title.className = 'gh-tooltip-title';
+    title.textContent = link.getAttribute('data-title');
+
+    tip.appendChild(pill);
+    tip.appendChild(title);
+    document.body.appendChild(tip);
+
+    var rect = link.getBoundingClientRect();
+    var tw = tip.offsetWidth;
+    var th = tip.offsetHeight;
+    var left = rect.left + window.scrollX;
+    var top = rect.top + window.scrollY - th - 8;
+
+    if (left + tw > window.innerWidth - 12) left = window.innerWidth - tw - 12;
+    if (left < 4) left = 4;
+    if (top < window.scrollY + 4) top = rect.bottom + window.scrollY + 8;
+
+    tip.style.left = left + 'px';
+    tip.style.top = top + 'px';
+    tip.style.opacity = '1';
+  });
+
+  link.addEventListener('mouseleave', function() {
+    if (tip) { tip.remove(); tip = null; }
+  });
+});
+
+  </script>
+</body>
+</html>
