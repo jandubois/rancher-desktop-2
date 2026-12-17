@@ -532,7 +532,7 @@ index e9cb9267b..cfedc0117 100644
  			}
  		}</code></pre>
       </details>
-    <p><strong>Outcome:</strong> Fixed in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/8d5119222"><code>8d5119222</code></a>: the startup gate (<code>onEvent</code>) is gone, so the <code>UpdatedAt</code> rule applies at startup too, and <code>decide</code>&#39;s comment names the guest-clock assumption. The commit message and the <a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/1521" class="gh-ref" data-title="Copy docker&#39;s and nerdctl&#39;s images into Kubernetes&#39; image namespace" data-state="open" data-type="issue">#1521</a> issue body now state the rule.</p>
+    <p><strong>Outcome:</strong> Fixed in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/f20b348e8"><code>f20b348e8</code></a>: the startup gate (<code>onEvent</code>) is gone, so the <code>UpdatedAt</code> rule applies at startup too, and <code>decide</code>&#39;s comment names the guest-clock assumption. The commit message and the <a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/1521" class="gh-ref" data-title="Copy docker&#39;s and nerdctl&#39;s images into Kubernetes&#39; image namespace" data-state="open" data-type="issue">#1521</a> issue body now state the rule.</p>
     </div>
     <div class="card card-important" data-file="rdd/Makefile">
       <div class="finding-title" id="I2">
@@ -589,7 +589,7 @@ index fa324394c..e7efe38d9 100644
  
  lint-bats:</code></pre>
       </details>
-    <p><strong>Outcome:</strong> Fixed in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/8d5119222"><code>8d5119222</code></a>: rdd&#39;s <code>make test</code> runs the copier module&#39;s tests. A CI job for every <code>rdd/src</code> module, lint included, stays pending work.</p>
+    <p><strong>Outcome:</strong> Fixed in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/f20b348e8"><code>f20b348e8</code></a>: rdd&#39;s <code>make test</code> runs the copier module&#39;s tests. A CI job for every <code>rdd/src</code> module, lint included, stays pending work.</p>
     </div>
     <div class="card card-important" data-file="rdd/src/rd-image-copier/copier.go">
       <div class="finding-title" id="I3">
@@ -724,7 +724,7 @@ index 505f88f93..1ec75c987 100644
 +	assert.Check(t, is.Equal(got.Target.Digest, pulled.Target.Digest))
 +}</code></pre>
       </details>
-    <p><strong>Outcome:</strong> Test written in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/8d5119222"><code>8d5119222</code></a>: a table-driven <code>TestStaleRecord</code> (9 subtests) covers all three guards. <code>TestConcurrentWriter</code> adds <code>removeCopies</code>&#39; re-read and <code>deleteName</code>&#39;s <code>DeleteTarget</code> through a store wrapper.</p>
+    <p><strong>Outcome:</strong> Test written in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/f20b348e8"><code>f20b348e8</code></a>: a table-driven <code>TestStaleRecord</code> (9 subtests) covers all three guards. <code>TestConcurrentWriter</code> adds <code>removeCopies</code>&#39; re-read and <code>deleteName</code>&#39;s <code>DeleteTarget</code> through a store wrapper.</p>
     </div>
     <hr>
     <h2 id="suggestions" class="section-suggestion">Suggestions <a href="#suggestions" class="pilcrow">&#182;</a></h2>
@@ -756,7 +756,7 @@ index 505f88f93..1ec75c987 100644
 // records.</code></pre>
     <p><code>removeCopies</code> logs a failed delete and goes on, and <code>sweepOrphans</code> always returns nil. So <code>run</code> reports ready and the copier exits 0. <code>Restart=on-failure</code> then doesn&#39;t retry, and the copy stays in <code>k8s.io</code>, a duplicate in the image list, until the VM next starts. Codex&#39;s probe made one <code>Delete</code> fail and got a nil return. Only a containerd error fails a delete here, so this is rare.</p>
     <p>Fix: collect the errors with <code>errors.Join</code> and return them after the sweep, so systemd retries in 5 seconds. Keep <code>NotFound</code> benign.</p>
-    <p><strong>Outcome:</strong> Fixed in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/8d5119222"><code>8d5119222</code></a>: <code>removeCopies</code> returns the errors of failed copy deletions, so the copier exits 1 and systemd restarts it. A failed orphan-sweep deletion is still only logged, so an unreadable image doesn&#39;t restart the copier every 5 seconds.</p>
+    <p><strong>Outcome:</strong> Fixed in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/f20b348e8"><code>f20b348e8</code></a>: <code>removeCopies</code> returns the errors of failed copy deletions, so the copier exits 1 and systemd restarts it. A failed orphan-sweep deletion is still only logged, so an unreadable image doesn&#39;t restart the copier every 5 seconds.</p>
     </div>
     <div class="card card-suggestion" data-file="rdd/src/rd-image-copier/copier.go">
       <div class="finding-title" id="S2">
@@ -780,7 +780,7 @@ index 505f88f93..1ec75c987 100644
 		default:</code></pre>
     <p><code>removeCopies</code> checks ownership and the pin against the list it read at the start, then deletes with <code>DeleteTarget</code>. A write that keeps the target, such as a pin or a CRI pull of the same digest, passes <code>DeleteTarget</code>, so the copier can delete a record that is no longer its own. This is the part of round 1&#39;s S6 that the fix didn&#39;t reach. With Kubernetes off, only <code>ctr</code> or <code>nerdctl --namespace k8s.io</code> could write in that window.</p>
     <p>Fix: call <code>unchanged</code> before each delete, as <code>deleteName</code> does.</p>
-    <p><strong>Outcome:</strong> Fixed in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/8d5119222"><code>8d5119222</code></a>: <code>removeCopies</code> calls <code>unchanged</code> before each deletion. <code>TestConcurrentWriter</code> covers it.</p>
+    <p><strong>Outcome:</strong> Fixed in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/f20b348e8"><code>f20b348e8</code></a>: <code>removeCopies</code> calls <code>unchanged</code> before each deletion. <code>TestConcurrentWriter</code> covers it.</p>
     </div>
     <div class="card card-suggestion" data-file="rdd/src/rd-image-copier/copier.go">
       <div class="finding-title" id="S3">
@@ -804,7 +804,7 @@ func (c *copier) retryPending(ctx context.Context) {
 			c.pendingDigests[d] = struct{}{}</code></pre>
     <p>When <code>deleteName</code> deletes the name and <code>deleteIDRecords</code> then fails, <code>retryPending</code> puts the name back, but not the old digest. On the next retry, neither a source nor <code>k8s.io</code> has the name, so <code>decide</code> returns <code>actionNone</code>, and the name leaves the pending map too. The ID record then waits for the next startup sweep or kubelet&#39;s image GC. Codex&#39;s two-pass probe ended with both maps empty and the orphan still there.</p>
     <p>Fix: when the name delete or retarget succeeds and the ID delete fails, add the old digest to <code>pendingDigests</code>.</p>
-    <p><strong>Outcome:</strong> Fixed in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/8d5119222"><code>8d5119222</code></a>: <code>deleteIDRecordsOrRetry</code> keeps the old digest pending when the ID-record deletion fails after a name deletion or retarget.</p>
+    <p><strong>Outcome:</strong> Fixed in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/f20b348e8"><code>f20b348e8</code></a>: <code>deleteIDRecordsOrRetry</code> keeps the old digest pending when the ID-record deletion fails after a name deletion or retarget.</p>
     </div>
     <div class="card card-suggestion" data-file="rdd/src/rd-image-copier/copier.go">
       <div class="finding-title" id="S4">
@@ -828,7 +828,7 @@ func (c *copier) sweepOrphans(ctx context.Context) error {
 	}</code></pre>
     <p>Both CRI pull paths write the name record before the ID record. The transfer path reads the stored name back with <code>GetImage(ctx, ref)</code> (containerd v2.4.3 <code>internal/cri/server/images/image_pull.go:349</code>), and <code>PullImage</code> writes the ID only after that returns. So a pull in progress never looks like an orphan, and round 1&#39;s limitation &quot;the orphan sweep can race a CRI pull&quot; doesn&#39;t hold as stated. The re-list in <code>deleteIDRecords</code> still covers another writer that adds a name for the target during the sweep.</p>
     <p>Fix: say that instead, for example &quot;deleteIDRecords lists the records again because another writer may have added a name for the target since the sweep began.&quot;</p>
-    <p><strong>Outcome:</strong> Fixed in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/8d5119222"><code>8d5119222</code></a>: the <code>sweepOrphans</code> comment says another writer may have added a name for the target, with no claim about CRI&#39;s write order.</p>
+    <p><strong>Outcome:</strong> Fixed in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/f20b348e8"><code>f20b348e8</code></a>: the <code>sweepOrphans</code> comment says another writer may have added a name for the target, with no claim about CRI&#39;s write order.</p>
     </div>
     <div class="card card-suggestion" data-file="rdd/src/rd-image-copier/copier.go">
       <div class="finding-title" id="S5">
@@ -863,7 +863,7 @@ func (c *copier) sweepOrphans(ctx context.Context) error {
 	}
 	if len(ids) == 0 {</code></pre>
     <p>Fix: replace the three prefix tests with one helper that requires <code>digest.Parse(name)</code> to succeed with SHA-256.</p>
-    <p><strong>Outcome:</strong> Fixed in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/8d5119222"><code>8d5119222</code></a>: <code>isIDRecord</code> requires a name that parses as a SHA-256 digest, and the three prefix tests use it.</p>
+    <p><strong>Outcome:</strong> Fixed in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/f20b348e8"><code>f20b348e8</code></a>: <code>isIDRecord</code> requires a name that parses as a SHA-256 digest, and the three prefix tests use it.</p>
     </div>
     <div class="card card-suggestion" data-file="rdd/src/rd-image-copier/copier.go">
       <div class="finding-title" id="S6">
@@ -885,7 +885,7 @@ func owned(img images.Image) bool {
 // reconcile. Only then does the copier replace a record it doesn&#39;t own, and</code></pre>
     <p><code>owned</code> checks only that the target matches <code>copied-target</code>. <code>ctr --namespace k8s.io images tag --local</code> creates the alias from the source record with all its labels (containerd v2.4.3 <code>cmd/ctr/commands/images/tag.go</code>). So an alias of a copy counts as owned, and the copier deletes it when Kubernetes goes off or when no source has the alias. Only a user who tags inside <code>k8s.io</code> with <code>ctr</code> gets there.</p>
     <p>Fix: write the record&#39;s name into a label as well, and require it in <code>owned</code>.</p>
-    <p><strong>Outcome:</strong> Fixed in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/8d5119222"><code>8d5119222</code></a>: the copier writes <code>io.rancherdesktop.copied-name</code>, and <code>owned</code> requires it to match the record&#39;s name. <code>TestDecide</code> and <code>TestRemoveCopies</code> have alias rows.</p>
+    <p><strong>Outcome:</strong> Fixed in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/f20b348e8"><code>f20b348e8</code></a>: the copier writes <code>io.rancherdesktop.copied-name</code>, and <code>owned</code> requires it to match the record&#39;s name. <code>TestDecide</code> and <code>TestRemoveCopies</code> have alias rows.</p>
     </div>
     <div class="card card-suggestion" data-file="rdd/src/rd-image-copier/copier.go">
       <div class="finding-title" id="S7">
@@ -934,7 +934,7 @@ func owned(img images.Image) bool {
     try --max 36 --delay 5 -- assert_cri_image_gone &quot;${image_id}&quot;</code></pre>
     <p><code>crictl inspecti</code> answers from CRI&#39;s in-memory image store, which follows containerd&#39;s events on its own schedule. If the copier wrongly deleted <code>rmi:v1</code>, the lookup could still succeed for a moment, and the test would pass. Round 1&#39;s S1 fix added the barrier, so this lookup is now the step that can pass on the bug.</p>
     <p>Fix: save the record&#39;s target before <code>docker rmi</code>, and after the barrier also run <code>assert_k8s_target docker.io/rd-copier-test/rmi:v1 &quot;${digest}&quot;</code>.</p>
-    <p><strong>Outcome:</strong> Fixed in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/674e02822"><code>674e02822</code></a>: the <code>docker rmi</code> test saves the record&#39;s target and checks it with <code>assert_k8s_target</code> after the barrier.</p>
+    <p><strong>Outcome:</strong> Fixed in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/ac4f348d6"><code>ac4f348d6</code></a>: the <code>docker rmi</code> test saves the record&#39;s target and checks it with <code>assert_k8s_target</code> after the barrier.</p>
     </div>
     <div class="card card-suggestion" data-file="rdd/src/rd-image-copier/copier.go">
       <div class="finding-title" id="S9">
@@ -957,7 +957,7 @@ func (c *copier) deleteIDRecords(ctx context.Context, d digest.Digest) error {
 	for _, img := range all {</code></pre>
     <p>The sweep calls <code>deleteIDRecords</code> once per orphaned digest, and every retarget calls it once. Each call lists every <code>k8s.io</code> image. containerd&#39;s image list accepts a <code>target.digest</code> filter (<code>core/metadata/adaptors.go</code>), which returns only the records with that target.</p>
     <p>Fix: <code>is.List(dstCtx, fmt.Sprintf(&quot;target.digest==%q&quot;, d))</code>.</p>
-    <p><strong>Outcome:</strong> Fixed in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/8d5119222"><code>8d5119222</code></a>: <code>deleteIDRecords</code> lists with a <code>target.digest==</code> filter.</p>
+    <p><strong>Outcome:</strong> Fixed in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/f20b348e8"><code>f20b348e8</code></a>: <code>deleteIDRecords</code> lists with a <code>target.digest==</code> filter.</p>
     </div>
     <div class="card card-suggestion" data-file="rdd/src/rd-image-copier/copier.go">
       <div class="finding-title" id="S10">
@@ -991,7 +991,7 @@ func (c *copier) deleteIDRecords(ctx context.Context, d digest.Digest) error {
 	}
 	if len(ids) == 0 {</code></pre>
     <p>Fix: on I3&#39;s fixture, add a manifest target whose config names another architecture, and an orphaned ID record that CRI pinned.</p>
-    <p><strong>Outcome:</strong> Test written in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/8d5119222"><code>8d5119222</code></a>: <code>TestRunnableManifest</code> covers the single-manifest platform check, <code>TestDeleteIDRecordsPinned</code> the pinned orphan, and <code>TestIsIDRecord</code> the <code>sha256:5000/...</code> name.</p>
+    <p><strong>Outcome:</strong> Test written in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/f20b348e8"><code>f20b348e8</code></a>: <code>TestRunnableManifest</code> covers the single-manifest platform check, <code>TestDeleteIDRecordsPinned</code> the pinned orphan, and <code>TestIsIDRecord</code> the <code>sha256:5000/...</code> name.</p>
     </div>
     <hr>
     <h2 id="design-observations" class="section-design">Design Observations <a href="#design-observations" class="pilcrow">&#182;</a></h2>

@@ -490,7 +490,7 @@ index 756c68ed9..076be7415 100644
 +	assert.Check(t, is.Len(c.pendingDigests, 0))
 +}</code></pre>
       </details>
-    <p><strong>Outcome:</strong> fixed; the review&#39;s three tests are in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/25057554b"><code>25057554b</code></a>, and its mutation probe now fails the suite on all four paths.</p>
+    <p><strong>Outcome:</strong> fixed; the review&#39;s three tests are in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/9975e7272"><code>9975e7272</code></a>, and its mutation probe now fails the suite on all four paths.</p>
     </div>
     <hr>
     <h2 id="suggestions" class="section-suggestion">Suggestions <a href="#suggestions" class="pilcrow">&#182;</a></h2>
@@ -528,7 +528,7 @@ index 756c68ed9..076be7415 100644
 		{&quot;CRI pulled after source write&quot;, src, record(&quot;pulled&quot;, &quot;&quot;, after), actionNone},
 		{&quot;pinned copy, other target&quot;, src, pinned(record(&quot;old&quot;, &quot;old&quot;, before)), actionNone},</code></pre>
     <p>Fix: have <code>decide</code> return an <code>actionRepair</code> for an owned, unpinned, same-target record, drop the redundant comparison, and add <code>TestDecide</code> rows for a CRI-owned and a pinned record with the same target.</p>
-    <p><strong>Outcome:</strong> fixed in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/1ae47416c"><code>1ae47416c</code></a>: <code>decide</code> returns <code>actionRepair</code>, and <code>TestDecide</code> has rows for a CRI-owned, a pinned and an aliased same-target record.</p>
+    <p><strong>Outcome:</strong> fixed in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/5c101ffac"><code>5c101ffac</code></a>: <code>decide</code> returns <code>actionRepair</code>, and <code>TestDecide</code> has rows for a CRI-owned, a pinned and an aliased same-target record.</p>
     </div>
     <div class="card card-suggestion" data-file="rdd/src/rd-image-copier/copier.go">
       <div class="finding-title" id="S2">
@@ -553,7 +553,7 @@ index 756c68ed9..076be7415 100644
 const (</code></pre>
     <p>CRI&#39;s <code>UpdateImage</code> claims a record whenever one of the labels from <code>getLabels</code> differs, and <code>getLabels</code> adds <code>io.cri-containerd.pinned</code> for a name in <code>PinnedImages</code>, such as the sandbox image (containerd v2.4.3 <code>internal/cri/server/images/image_pull.go:438-487</code>). So CRI claims a copy of that name despite <code>managed</code>. It writes back the target it read, sets the pin and creates the ID record. <code>createOrUpdateImageReference</code> updates only the target and CRI&#39;s own labels, so the copy stays owned, becomes pinned, and the repair skips it. The comment&#39;s last sentence, and round 2&#39;s strength &quot;the <code>managed</code> label keeps CRI from claiming copies&quot;, don&#39;t hold for that name. The repair misses that copy only when docker holds k3s&#39;s pause image with a layer missing, which is rare.</p>
     <p>Fix: drop the pin check from the repair condition, since the repair leaves the record alone, and say in the comment that CRI still claims a copy of a name it pins.</p>
-    <p><strong>Outcome:</strong> fixed in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/1ae47416c"><code>1ae47416c</code></a>: the repair runs on a pinned copy, and the <code>labelCRIImage</code> comment says CRI still claims a copy of a name it pins.</p>
+    <p><strong>Outcome:</strong> fixed in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/5c101ffac"><code>5c101ffac</code></a>: the repair runs on a pinned copy, and the <code>labelCRIImage</code> comment says CRI still claims a copy of a name it pins.</p>
     </div>
     <div class="card card-suggestion" data-file="rdd/src/rd-image-copier/copier.go">
       <div class="finding-title" id="S3">
@@ -587,7 +587,7 @@ func (c *copier) copyImage(ctx context.Context, srcNS string, src images.Image, 
 // the garbage collector can&#39;t remove the blobs before the record refers to
 // them.</code></pre>
     <p>Fix: keep the old digest pending whenever the write may have happened, and retry pending digests on the timer too. Or have these callers log the ID-record failure and return nil, since the digest is already pending.</p>
-    <p><strong>Outcome:</strong> fixed in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/25057554b"><code>25057554b</code></a>: a failed ID-record deletion no longer fails the reconcile; <code>reconcileOrRetry</code>&#39;s doc names the after-commit case left to the startup sweep.</p>
+    <p><strong>Outcome:</strong> fixed in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/9975e7272"><code>9975e7272</code></a>: a failed ID-record deletion no longer fails the reconcile; <code>reconcileOrRetry</code>&#39;s doc names the after-commit case left to the startup sweep.</p>
     </div>
     <div class="card card-suggestion" data-file="rdd/src/rd-image-copier/copier.go">
       <div class="finding-title" id="S4">
@@ -633,7 +633,7 @@ func (c *copier) copyImage(ctx context.Context, srcNS string, src images.Image, 
 // manifest, it counts the target as the one missing blob.</code></pre>
     <p>When the source still lacks a blob, <code>repairBlobs</code> returns nil and doesn&#39;t log anything. A pod on that copy then fails when CRI unpacks it, and the copier&#39;s journal doesn&#39;t say that the copy was known to be incomplete.</p>
     <p>Fix: when <code>still &gt; 0</code>, log at Info that the copy lacks <code>still</code> blobs that its source lacks too, with the name and digest.</p>
-    <p><strong>Outcome:</strong> fixed in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/1ae47416c"><code>1ae47416c</code></a>: an Info line reports a copy that stays incomplete.</p>
+    <p><strong>Outcome:</strong> fixed in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/5c101ffac"><code>5c101ffac</code></a>: an Info line reports a copy that stays incomplete.</p>
     </div>
     <div class="card card-suggestion" data-file="rdd/bats/tests/32-app-engines/image-copier.bats">
       <div class="finding-title" id="S6">
@@ -694,7 +694,7 @@ func (c *copier) copyImage(ctx context.Context, srcNS string, src images.Image, 
     # An IfNotPresent pod would pull the image again, so check the record
     # before running one.</code></pre>
     <p>Fix: at the end of each test, fail when the copier&#39;s journal has a <code>failed to reconcile image</code> line.</p>
-    <p><strong>Outcome:</strong> fixed in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/44e0ec3e8"><code>44e0ec3e8</code></a>: a test before the VM restarts fails on any ERROR line in the copier&#39;s journal, which also covers an event the copier can&#39;t read.</p>
+    <p><strong>Outcome:</strong> fixed in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/ac4f348d6"><code>ac4f348d6</code></a>: a test before the VM restarts fails on any ERROR line in the copier&#39;s journal, which also covers an event the copier can&#39;t read.</p>
     </div>
     <hr>
     <h2 id="design-observations" class="section-design">Design Observations <a href="#design-observations" class="pilcrow">&#182;</a></h2>
@@ -703,10 +703,20 @@ func (c *copier) copyImage(ctx context.Context, srcNS string, src images.Image, 
     <h3 id="concerns">Concerns <a href="#concerns" class="pilcrow">&#182;</a></h3>
     <ul>
       <li><strong>(future)</strong> Two retry mechanisms now run side by side. A name gets a timed retry, while a failed ID-record deletion and a deletion put off for a container wait for the next <code>/containers/delete</code>. One timed queue keyed by the work item would remove the retry in S3 that does nothing, and an orphaned ID record would stop waiting for an unrelated container deletion. A deletion put off for a container still needs that event, because only a container deletion changes <code>inUse</code>. <span class="pill pill-claude">Claude Opus 5.5</span> <span class="pill pill-codex">Codex GPT 6.3 Astra</span></li>
+    </ul>
+    <p>  <strong>Outcome:</strong> Declined for this PR: an orphaned ID record waits for the next container deletion or the startup sweep, and one queue for both is a restructure left for a follow-up.</p>
+    <ul>
       <li><strong>(open question, not ruled on)</strong> Kubelet&#39;s image GC deletes copies first under disk pressure, and with this round&#39;s retry, a deleted copy comes back on the next event, so GC frees only the copy&#39;s <code>k8s.io</code> snapshot. Pinning copies would stop GC from picking them, but would also keep their unpacked layers until docker or nerdctl drops the image. <span class="pill pill-claude">Claude Opus 5.5</span> <span class="pill pill-codex">Codex GPT 6.3 Astra</span> <span class="pill pill-gemini">Gemini 3.5 Flash</span></li>
+    </ul>
+    <p>  <strong>Outcome:</strong> Documented in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/1521" class="gh-ref" data-title="Copy docker&#39;s and nerdctl&#39;s images into Kubernetes&#39; image namespace" data-state="open" data-type="issue">#1521</a>. Round 4 settled the question: copies stay unpinned.</p>
+    <ul>
       <li><strong>(future)</strong> The client&#39;s <code>Subscribe</code> returns once it has sent its request (containerd v2.4.3 <code>core/events/proxy/remote_events.go:99-146</code>), before the server registers the subscriber. So an event in that window doesn&#39;t reach the loop, though the comment at <code>main.go:92-93</code> says events queue up while the startup pass runs. The window is one local RPC. I read the source and didn&#39;t reproduce it. <span class="pill pill-codex">Codex GPT 6.3 Astra</span></li>
+    </ul>
+    <p>  <strong>Outcome:</strong> Commented in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/f20b348e8"><code>f20b348e8</code></a>: the comment at main.go&#39;s <code>Subscribe</code> call names the window and how the copier recovers.</p>
+    <ul>
       <li><strong>(future)</strong> On Windows the test points <code>DOCKER_HOST</code> at the shared <code>docker_engine</code> pipe (<a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/b961b9f0ef64d6ccd45212e9abab73aed37a9616/rdd/bats/tests/32-app-engines/image-copier.bats#L49"><code>image-copier.bats:49</code></a>) and runs <code>docker system prune --all --force</code> (line 303). The host switch logs a failed socket bridge and goes on (<a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/b961b9f0ef64d6ccd45212e9abab73aed37a9616/rdd/pkg/hostswitch/hostswitch_windows.go#L181-L185"><code>rdd/pkg/hostswitch/hostswitch_windows.go:181-185</code></a>). So on a machine where another docker holds that pipe, the prune deletes that docker&#39;s images. <span class="pill pill-codex">Codex GPT 6.3 Astra</span></li>
     </ul>
+    <p>  <strong>Outcome:</strong> Fixed in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/9235e7708"><code>9235e7708</code></a>: the shared BATS setup checks that docker answers from the App VM&#39;s engine.</p>
     <h3 id="strengths">Strengths <a href="#strengths" class="pilcrow">&#182;</a></h3>
     <ul>
       <li><strong>(in-scope)</strong> Events, retries and the retry timer all run on one goroutine, and each retry reads both records again. So a retry can&#39;t act on stale state or race an event or another retry. The module&#39;s <code>go 1.26.3</code> gives synchronous timer channels, so <code>Reset</code> and <code>Stop</code> leave no stale tick. <span class="pill pill-claude">Claude Opus 5.5</span> <span class="pill pill-codex">Codex GPT 6.3 Astra</span> <span class="pill pill-gemini">Gemini 3.1 Pro</span> <span class="pill pill-gemini">Gemini 3.5 Flash</span></li>

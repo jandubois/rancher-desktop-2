@@ -400,7 +400,7 @@ FAIL</code></pre>
       </details>
     <p>Fix: keep the last copied source digest where a CRI pull can&#39;t overwrite it, or replace a CRI record only when the source record&#39;s <code>UpdatedAt</code> is newer. Add a BATS step that sends a nerdctl event on <code>hello-world</code> after the <code>Always</code> pull, and fix the <a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/43732beb5004c378545d4cb337f7df403d632162/rdd/src/rd-image-copier/copier_test.go#L66-L69"><code>copier_test.go:66-69</code></a> fixtures.</p>
     <p>No patch: the fix changes the ownership rule that <a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/1521" class="gh-ref" data-title="Copy docker&#39;s and nerdctl&#39;s images into Kubernetes&#39; image namespace" data-state="open" data-type="issue">#1521</a> records, so the author has to pick one of the two rules first.</p>
-    <p><strong>Outcome:</strong> fixed in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/30efabc1e"><code>30efabc1e</code></a>. On an event, the copier replaces a record it doesn&#39;t own only when the source record&#39;s UpdatedAt is newer than the k8s.io record&#39;s (a build with SOURCE<em>DATE</em>EPOCH loses to an earlier pull, documented at <code>decide</code>). The BATS step in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/0eec5d59e"><code>0eec5d59e</code></a> tags hello-world with nerdctl after the Always pull: it fails with the old rule and passes with the new one.</p>
+    <p><strong>Outcome:</strong> fixed in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/f20b348e8"><code>f20b348e8</code></a>. On an event, the copier replaces a record it doesn&#39;t own only when the source record&#39;s UpdatedAt is newer than the k8s.io record&#39;s (a build with SOURCE<em>DATE</em>EPOCH loses to an earlier pull, documented at <code>decide</code>). The BATS step in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/ac4f348d6"><code>ac4f348d6</code></a> tags hello-world with nerdctl after the Always pull: it fails with the old rule and passes with the new one.</p>
     </div>
     <div class="card card-important" data-file="rdd/bats/tests/32-app-engines/engine-containerd.bats">
       <div class="finding-title" id="I2">
@@ -544,7 +544,7 @@ index 164a89dfc..7d2bf6842 100644
      nerdctl rmi busybox:load-source
  }</code></pre>
       </details>
-    <p><strong>Outcome:</strong> fixed in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/30efabc1e"><code>30efabc1e</code></a>. The copier runs under <code>rancher-desktop.target</code> and is ordered before k3s; with Kubernetes off it removes its own copies and exits. A new BATS test covers that, and <code>engine-containerd.bats</code> passes 67/67 on vz.</p>
+    <p><strong>Outcome:</strong> fixed in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/f20b348e8"><code>f20b348e8</code></a>. The copier runs under <code>rancher-desktop.target</code> and is ordered before k3s; with Kubernetes off it removes its own copies and exits. A new BATS test covers that, and <code>engine-containerd.bats</code> passes 67/67 on vz.</p>
     </div>
     <div class="card card-important" data-file="rdd/bats/tests/32-app-engines/image-copier.bats">
       <div class="finding-title" id="I3">
@@ -650,7 +650,7 @@ index 5967a0de3..7937d7c5f 100644
  
      run_pod nerdctl-built rd-copier-test/nerdctl-built:v1 Never cat /marker</code></pre>
       </details>
-    <p><strong>Outcome:</strong> fixed in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/0eec5d59e"><code>0eec5d59e</code></a>: the build runs as one guest script.</p>
+    <p><strong>Outcome:</strong> fixed in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/ac4f348d6"><code>ac4f348d6</code></a>: the build runs as one guest script.</p>
     </div>
     <hr>
     <h2 id="suggestions" class="section-suggestion">Suggestions <a href="#suggestions" class="pilcrow">&#182;</a></h2>
@@ -676,7 +676,7 @@ index 5967a0de3..7937d7c5f 100644
     try --max 36 --delay 5 -- assert_cri_image_gone &quot;${image_id}&quot;</code></pre>
     <p>The test doesn&#39;t wait for the copier to handle the <code>moby</code> delete event, so <code>crictl inspecti</code> can pass before the copier has decided to defer. A broken deferral would then fail only when the copier wins the race. The <code>Running</code> check doesn&#39;t test the copier, because a running pod keeps running without its image record.</p>
     <p>Fix: use the ordering barrier from the foreign-platform test (lines 200-203). Tag another name after the <code>rmi</code>, <code>wait_for_copy</code> it, then run <code>crictl inspecti</code>.</p>
-    <p><strong>Outcome:</strong> fixed in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/0eec5d59e"><code>0eec5d59e</code></a> with the ordering barrier; the Running check is gone.</p>
+    <p><strong>Outcome:</strong> fixed in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/ac4f348d6"><code>ac4f348d6</code></a> with the ordering barrier; the Running check is gone.</p>
     </div>
     <div class="card card-suggestion" data-file="rdd/src/rd-image-copier/copier.go">
       <div class="finding-title" id="S2">
@@ -703,7 +703,7 @@ func (c *copier) retryPending(ctx context.Context) {
 	}</code></pre>
     <p>A transient containerd error logs the failure and forgets the item. The deferred deletion then waits for the next startup pass.</p>
     <p>Fix: put a failed name or digest back into its pending map.</p>
-    <p><strong>Outcome:</strong> fixed in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/30efabc1e"><code>30efabc1e</code></a>: a retry that fails stays pending.</p>
+    <p><strong>Outcome:</strong> fixed in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/f20b348e8"><code>f20b348e8</code></a>: a retry that fails stays pending.</p>
     </div>
     <div class="card card-suggestion" data-file="rdd/src/rd-image-copier/copier.go">
       <div class="finding-title" id="S3">
@@ -725,7 +725,7 @@ func (c *copier) retryPending(ctx context.Context) {
 // retryPending retries the deletions put off while a container used the image.</code></pre>
     <p>The chain ID depends only on the layer diffIDs. Two images that differ only in their config, such as a <code>FROM busybox</code> build with a new <code>CMD</code> and the registry&#39;s <code>busybox</code>, share it. A pod on one then defers deleting the other, and a <code>Never</code> pod can still run the deleted tag meanwhile. Images with no layers all get the chain ID <code>&quot;&quot;</code> and match every parentless snapshot. The docstring promises &quot;the image with this target&quot;. CRI does record the exact image in its container metadata extension (<code>container_create.go:329</code>).</p>
     <p>Fix: say in the docstring that the check matches by layers and can defer longer than needed, or match CRI&#39;s recorded image first.</p>
-    <p><strong>Outcome:</strong> commented in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/30efabc1e"><code>30efabc1e</code></a>: the <code>inUse</code> docstring says it matches by diffIDs and can defer a deletion longer than needed, and why it doesn&#39;t use the container&#39;s Image field.</p>
+    <p><strong>Outcome:</strong> commented in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/f20b348e8"><code>f20b348e8</code></a>: the <code>inUse</code> docstring says it matches by diffIDs and can defer a deletion longer than needed, and why it doesn&#39;t use the container&#39;s Image field.</p>
     </div>
     <div class="card card-suggestion" data-file="rdd/src/rd-image-copier/copier.go">
       <div class="finding-title" id="S4">
@@ -745,7 +745,7 @@ func (c *copier) runnable(ctx context.Context, ns string, img images.Image) (boo
 		return false, fmt.Errorf(&quot;read config of %s in %s: %w&quot;, img.Name, ns, err)</code></pre>
     <p>containerd checks the platform only for a manifest it reaches through an index (<code>core/images/image.go:176</code>), never for the root. So a foreign image whose target is a bare manifest gets copied, and it wins over a runnable nerdctl image with the same name. The check exists to keep CRI out of a pull-retry loop on a foreign image. CRI accepts a bare foreign manifest, so that loop doesn&#39;t happen, but the pod fails at exec. A root manifest whose config blob is missing also passes.</p>
     <p>Fix: read the config with <code>images.ConfigPlatform</code> and match it against <code>platforms.Default()</code>, treating a missing blob as not runnable.</p>
-    <p><strong>Outcome:</strong> fixed in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/30efabc1e"><code>30efabc1e</code></a>: for a target that is a manifest, <code>runnable</code> checks the config&#39;s platform.</p>
+    <p><strong>Outcome:</strong> fixed in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/f20b348e8"><code>f20b348e8</code></a>: for a target that is a manifest, <code>runnable</code> checks the config&#39;s platform.</p>
     </div>
     <div class="card card-suggestion" data-file="rdd/src/rd-image-copier/copier.go">
       <div class="finding-title" id="S5">
@@ -768,7 +768,7 @@ func (c *copier) runnable(ctx context.Context, ns string, img images.Image) (boo
 	busy, err := c.inUse(ctx, ids[0].Target)</code></pre>
     <p>CRI puts the same labels, pinned included, on a pulled image&#39;s ID record and its name records (<code>image_pull.go:207-211,442</code>). <code>decide</code> never touches a pinned record, but the orphan sweep and retargets delete a pinned ID record after the last name record with its target goes away.</p>
     <p>Fix: skip records labelled <code>io.cri-containerd.pinned=pinned</code> in that loop.</p>
-    <p><strong>Outcome:</strong> fixed in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/30efabc1e"><code>30efabc1e</code></a>: <code>deleteIDRecords</code> leaves a pinned image&#39;s ID records alone.</p>
+    <p><strong>Outcome:</strong> fixed in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/f20b348e8"><code>f20b348e8</code></a>: <code>deleteIDRecords</code> leaves a pinned image&#39;s ID records alone.</p>
     </div>
     <div class="card card-suggestion" data-file="rdd/src/rd-image-copier/copier.go">
       <div class="finding-title" id="S6">
@@ -800,7 +800,7 @@ func (c *copier) runnable(ctx context.Context, ns string, img images.Image) (boo
 	}
 	return nil</code></pre>
     <p>Fix: pass <code>images.DeleteTarget(&amp;dst.Target)</code> to both deletes (it exists in v2.4.3), and re-read the record after an <code>AlreadyExists</code> before updating it.</p>
-    <p><strong>Outcome:</strong> fixed in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/30efabc1e"><code>30efabc1e</code></a>: both deletes use DeleteTarget, the name record&#39;s UpdatedAt is re-read before an update or delete, and a changed record is decided again once. The window a same-digest CRI pull leaves in the ID-record loop is documented there.</p>
+    <p><strong>Outcome:</strong> fixed in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/f20b348e8"><code>f20b348e8</code></a>: both deletes use DeleteTarget, the name record&#39;s UpdatedAt is re-read before an update or delete, and a changed record is decided again once. The window a same-digest CRI pull leaves in the ID-record loop is documented there.</p>
     </div>
     <div class="card card-suggestion" data-file="rdd/src/rd-image-copier/copier.go">
       <div class="finding-title" id="S7">
@@ -861,7 +861,7 @@ func (c *copier) runnable(ctx context.Context, ns string, img images.Image) (boo
     run_e -0 kube get pod/rmi --output=jsonpath=&#39;{.status.phase}&#39;
     assert_output &quot;Running&quot;</code></pre>
     <p>Fix: add <code>assert_output</code> before <code>image_id=${output}</code>.</p>
-    <p><strong>Outcome:</strong> fixed in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/0eec5d59e"><code>0eec5d59e</code></a>.</p>
+    <p><strong>Outcome:</strong> fixed in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/ac4f348d6"><code>ac4f348d6</code></a>.</p>
     </div>
     <div class="card card-suggestion" data-file="rdd/bats/tests/32-app-engines/image-copier.bats">
       <div class="finding-title" id="S9">
@@ -884,7 +884,7 @@ func (c *copier) runnable(ctx context.Context, ns string, img images.Image) (boo
 @test &quot;a pod runs an image built by nerdctl&quot; {</code></pre>
     <p>If the copier wrongly deleted CRI&#39;s <code>hello-world</code> record, the <code>IfNotPresent</code> pod would just pull it again, so the test doesn&#39;t show what its comment says.</p>
     <p>Fix: save the <code>k8s.io</code> target before the prune, put a later copier event behind it as a barrier, then assert the target is unchanged.</p>
-    <p><strong>Outcome:</strong> fixed in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/0eec5d59e"><code>0eec5d59e</code></a>.</p>
+    <p><strong>Outcome:</strong> fixed in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/ac4f348d6"><code>ac4f348d6</code></a>.</p>
     </div>
     <div class="card card-suggestion" data-file="rdd/src/rd-image-copier/main.go">
       <div class="finding-title" id="S10">
@@ -922,7 +922,7 @@ func run(ctx context.Context, address string) error {
 	seenUnits := make(map[string]bool)
 	for _, unit := range units {</code></pre>
     <p>Fix: use <code>daemon.SdNotify(false, daemon.SdNotifyReady)</code> and add go-systemd to the module.</p>
-    <p><strong>Outcome:</strong> fixed in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/30efabc1e"><code>30efabc1e</code></a>.</p>
+    <p><strong>Outcome:</strong> fixed in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/f20b348e8"><code>f20b348e8</code></a>.</p>
     </div>
     <div class="card card-suggestion" data-file="rdd/bats/tests/32-app-engines/image-copier.bats">
       <div class="finding-title" id="S11">
@@ -973,9 +973,16 @@ local_setup_file() {
     <h3 id="concerns">Concerns <a href="#concerns" class="pilcrow">&#182;</a></h3>
     <ul>
       <li><em></em>(in-scope) The copier writes into <code>k8s.io</code> whenever containerd runs, Kubernetes or not.<em></em> The GUI&#39;s containerd image list offers a <code>k8s.io</code> namespace holding a duplicate of every docker and nerdctl image, and deleting one there brings it back. <a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/1520" class="gh-ref" data-title="Run the moby and containerd watchers together" data-state="open" data-type="issue">#1520</a> plans to run the containerd watcher whenever the VM runs, so this would then reach every user. Running the copier only while k3s runs would remove the duplicates and I2&#39;s cause together. Hiding records labelled <code>io.rancherdesktop.copied-from</code> in the watcher is the other option. <span class="pill pill-claude">Claude Opus 5.5</span></li>
+    </ul>
+    <p>  <strong>Outcome:</strong> Fixed with I2, in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/f20b348e8"><code>f20b348e8</code></a>: with Kubernetes off, the copier removes its own copies and exits.</p>
+    <ul>
       <li><strong>(in-scope) Ownership rests on labels that another writer replaces.</strong> I1 is one instance. If the copier keeps state in a <code>k8s.io</code> record&#39;s labels, that state lasts only until CRI&#39;s next pull of that name. <span class="pill pill-codex">Codex GPT 6.3 Astra</span></li>
+    </ul>
+    <p>  <strong>Outcome:</strong> Fixed with I1&#39;s UpdatedAt rule, in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/f20b348e8"><code>f20b348e8</code></a>; round 2&#39;s S5 and S6 narrowed ownership further.</p>
+    <ul>
       <li><strong>(future) Cleanup lists every container and stats its snapshot once per pending item.</strong> Group a retry pass around one container listing if a populated VM shows the cost. <span class="pill pill-codex">Codex GPT 6.3 Astra</span></li>
     </ul>
+    <p>  <strong>Outcome:</strong> Declined: pending deletions are rare, and one container listing per retry pass is worth adding only if a populated VM shows the cost.</p>
     <h3 id="strengths">Strengths <a href="#strengths" class="pilcrow">&#182;</a></h3>
     <ul>
       <li><strong>(in-scope)</strong> Reconciling by name through a pure <code>decide</code> keeps every policy choice in one table-tested function. <span class="pill pill-claude">Claude Opus 5.5</span></li>
