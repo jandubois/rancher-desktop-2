@@ -244,6 +244,12 @@ details.fold .code-file-header { margin-top: 0; border-radius: 0; }
     <p>The round-2 fixes and both new commits do what their messages say. The same-target repair registers missing blobs without writing the record, and the retry queue runs on the event loop&#39;s goroutine, so it can&#39;t race an event. One gap remains. The retry queue and two round-2 fixes added four error paths, and the tests don&#39;t reach them. Any of the four could go back to dropping a failure, and the suite would still pass.</p>
     </div>
     <hr>
+    <h2 id="code-changed-since-this-review">Code changed since this review <a href="#code-changed-since-this-review" class="pilcrow">&#182;</a></h2>
+
+    <div class="card card-neutral">
+    <p>The findings below were addressed on 2026-12-17, and the branch was rewritten: the fixes are squashed into <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/f20b348e8"><code>f20b348e8</code></a>, <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/44e0ec3e8"><code>44e0ec3e8</code></a>, <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/1ae47416c"><code>1ae47416c</code></a> and <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/25057554b"><code>25057554b</code></a>, plus a new commit <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/62896ce17"><code>62896ce17</code></a>. The line numbers this report cites refer to <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/b961b9f0e"><code>b961b9f0e</code></a> and no longer match the branch.</p>
+    </div>
+    <hr>
     <h2 id="critical-issues" class="section-critical">Critical Issues <a href="#critical-issues" class="pilcrow">&#182;</a></h2>
 
     <div class="card card-critical">
@@ -484,6 +490,7 @@ index 756c68ed9..076be7415 100644
 +	assert.Check(t, is.Len(c.pendingDigests, 0))
 +}</code></pre>
       </details>
+    <p><strong>Outcome:</strong> fixed; the review&#39;s three tests are in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/25057554b"><code>25057554b</code></a>, and its mutation probe now fails the suite on all four paths.</p>
     </div>
     <hr>
     <h2 id="suggestions" class="section-suggestion">Suggestions <a href="#suggestions" class="pilcrow">&#182;</a></h2>
@@ -521,6 +528,7 @@ index 756c68ed9..076be7415 100644
 		{&quot;CRI pulled after source write&quot;, src, record(&quot;pulled&quot;, &quot;&quot;, after), actionNone},
 		{&quot;pinned copy, other target&quot;, src, pinned(record(&quot;old&quot;, &quot;old&quot;, before)), actionNone},</code></pre>
     <p>Fix: have <code>decide</code> return an <code>actionRepair</code> for an owned, unpinned, same-target record, drop the redundant comparison, and add <code>TestDecide</code> rows for a CRI-owned and a pinned record with the same target.</p>
+    <p><strong>Outcome:</strong> fixed in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/1ae47416c"><code>1ae47416c</code></a>: <code>decide</code> returns <code>actionRepair</code>, and <code>TestDecide</code> has rows for a CRI-owned, a pinned and an aliased same-target record.</p>
     </div>
     <div class="card card-suggestion" data-file="rdd/src/rd-image-copier/copier.go">
       <div class="finding-title" id="S2">
@@ -545,6 +553,7 @@ index 756c68ed9..076be7415 100644
 const (</code></pre>
     <p>CRI&#39;s <code>UpdateImage</code> claims a record whenever one of the labels from <code>getLabels</code> differs, and <code>getLabels</code> adds <code>io.cri-containerd.pinned</code> for a name in <code>PinnedImages</code>, such as the sandbox image (containerd v2.4.3 <code>internal/cri/server/images/image_pull.go:438-487</code>). So CRI claims a copy of that name despite <code>managed</code>. It writes back the target it read, sets the pin and creates the ID record. <code>createOrUpdateImageReference</code> updates only the target and CRI&#39;s own labels, so the copy stays owned, becomes pinned, and the repair skips it. The comment&#39;s last sentence, and round 2&#39;s strength &quot;the <code>managed</code> label keeps CRI from claiming copies&quot;, don&#39;t hold for that name. The repair misses that copy only when docker holds k3s&#39;s pause image with a layer missing, which is rare.</p>
     <p>Fix: drop the pin check from the repair condition, since the repair leaves the record alone, and say in the comment that CRI still claims a copy of a name it pins.</p>
+    <p><strong>Outcome:</strong> fixed in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/1ae47416c"><code>1ae47416c</code></a>: the repair runs on a pinned copy, and the <code>labelCRIImage</code> comment says CRI still claims a copy of a name it pins.</p>
     </div>
     <div class="card card-suggestion" data-file="rdd/src/rd-image-copier/copier.go">
       <div class="finding-title" id="S3">
@@ -578,6 +587,7 @@ func (c *copier) copyImage(ctx context.Context, srcNS string, src images.Image, 
 // the garbage collector can&#39;t remove the blobs before the record refers to
 // them.</code></pre>
     <p>Fix: keep the old digest pending whenever the write may have happened, and retry pending digests on the timer too. Or have these callers log the ID-record failure and return nil, since the digest is already pending.</p>
+    <p><strong>Outcome:</strong> fixed in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/25057554b"><code>25057554b</code></a>: a failed ID-record deletion no longer fails the reconcile; <code>reconcileOrRetry</code>&#39;s doc names the after-commit case left to the startup sweep.</p>
     </div>
     <div class="card card-suggestion" data-file="rdd/src/rd-image-copier/copier.go">
       <div class="finding-title" id="S4">
@@ -599,6 +609,7 @@ func (c *copier) copyImage(ctx context.Context, srcNS string, src images.Image, 
 	platform, err := images.ConfigPlatform(nsCtx, cs, configDesc)</code></pre>
     <p>For an index, <code>images.Config</code> returns the config&#39;s descriptor without reading the blob, and this early return skips the config read done for a single-manifest target. I called <code>runnable</code> on an index with one blob deleted. Without the config it returns true, and without the manifest it returns false. So a <code>moby</code> record that lacks its config shadows a complete <code>default</code> record, and CRI then fails to load the copy. Codex built such a record by importing a malformed archive through containerd&#39;s <code>Client.Import</code>. A record lacks its config only after such an import or a manual <code>ctr content rm</code>.</p>
     <p>Fix: read the platform with <code>images.ConfigPlatform</code> for an index target too, and treat a missing config as a missing source.</p>
+    <p><strong>Outcome:</strong> fixed in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/f20b348e8"><code>f20b348e8</code></a>: for an index target, <code>runnable</code> checks that the config blob exists; the platform check stays on single manifests, because CRI runs an index whose config names another architecture.</p>
     </div>
     <div class="card card-suggestion" data-file="rdd/src/rd-image-copier/copier.go">
       <div class="finding-title" id="S5">
@@ -622,6 +633,7 @@ func (c *copier) copyImage(ctx context.Context, srcNS string, src images.Image, 
 // manifest, it counts the target as the one missing blob.</code></pre>
     <p>When the source still lacks a blob, <code>repairBlobs</code> returns nil and doesn&#39;t log anything. A pod on that copy then fails when CRI unpacks it, and the copier&#39;s journal doesn&#39;t say that the copy was known to be incomplete.</p>
     <p>Fix: when <code>still &gt; 0</code>, log at Info that the copy lacks <code>still</code> blobs that its source lacks too, with the name and digest.</p>
+    <p><strong>Outcome:</strong> fixed in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/1ae47416c"><code>1ae47416c</code></a>: an Info line reports a copy that stays incomplete.</p>
     </div>
     <div class="card card-suggestion" data-file="rdd/bats/tests/32-app-engines/image-copier.bats">
       <div class="finding-title" id="S6">
@@ -682,6 +694,7 @@ func (c *copier) copyImage(ctx context.Context, srcNS string, src images.Image, 
     # An IfNotPresent pod would pull the image again, so check the record
     # before running one.</code></pre>
     <p>Fix: at the end of each test, fail when the copier&#39;s journal has a <code>failed to reconcile image</code> line.</p>
+    <p><strong>Outcome:</strong> fixed in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/44e0ec3e8"><code>44e0ec3e8</code></a>: a test before the VM restarts fails on any ERROR line in the copier&#39;s journal, which also covers an event the copier can&#39;t read.</p>
     </div>
     <hr>
     <h2 id="design-observations" class="section-design">Design Observations <a href="#design-observations" class="pilcrow">&#182;</a></h2>
@@ -717,6 +730,7 @@ func (c *copier) copyImage(ctx context.Context, srcNS string, src images.Image, 
     <div class="card card-neutral">
     <p>The PR body says &quot;The issue has the design&quot;, but <a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/1521" class="gh-ref" data-title="Copy docker&#39;s and nerdctl&#39;s images into Kubernetes&#39; image namespace" data-state="open" data-type="issue">#1521</a> describes neither the per-name retry nor the same-target repair. Add a bullet for each to the issue, with the repair&#39;s accepted limits: it doesn&#39;t look for a missing blob in the other source namespace, and a blob that arrives without an image event waits for the next startup. <span class="pill pill-claude">Claude Opus 5.5</span></p>
     <p>The <code>labelCRIImage</code> comment overstates its guarantee (S2). The commit messages of <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/c3ddbf92f"><code>c3ddbf92f</code></a> and <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/b961b9f0e"><code>b961b9f0e</code></a> match the code.</p>
+    <p><strong>Outcome:</strong> the <a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/1521" class="gh-ref" data-title="Copy docker&#39;s and nerdctl&#39;s images into Kubernetes&#39; image namespace" data-state="open" data-type="issue">#1521</a> body edit is drafted, adding the retry, the repair and its limits, the pinned-name claim and the image-GC note; it is pending approval to post. The <code>labelCRIImage</code> comment is fixed with S2.</p>
     </div>
     <hr>
     <h2 id="acknowledged-limitations">Acknowledged Limitations <a href="#acknowledged-limitations" class="pilcrow">&#182;</a></h2>
