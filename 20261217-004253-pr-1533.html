@@ -244,6 +244,12 @@ details.fold .code-file-header { margin-top: 0; border-radius: 0; }
     <p>All ten round-3 fixes do what their commits say, and every guard they added fails a test when removed, except one error branch and one log line. Two test gaps remain. Deleting <code>deleteName</code>&#39;s ID-record cleanup, dropping a failed repair&#39;s error, or treating an unreadable blob as a missing image each leaves the suite green. And the suite doesn&#39;t check that the new BATS guard rejects another docker engine. Both patches add the tests.</p>
     </div>
     <hr>
+    <h2 id="code-changed-since-this-review">Code Changed Since This Review <a href="#code-changed-since-this-review" class="pilcrow">&#182;</a></h2>
+
+    <div class="card card-neutral">
+    <p>The round&#39;s fixes were folded into the PR&#39;s commits, so the commit SHAs and some line numbers cited below no longer match the branch. The branch is now <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/f20b348e8"><code>f20b348e8</code></a>, <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/ac4f348d6"><code>ac4f348d6</code></a>, <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/5c101ffac"><code>5c101ffac</code></a>, <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/9975e7272"><code>9975e7272</code></a>, <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/9235e7708"><code>9235e7708</code></a>. Each finding&#39;s outcome line names the commit with its fix.</p>
+    </div>
+    <hr>
     <h2 id="critical-issues" class="section-critical">Critical Issues <a href="#critical-issues" class="pilcrow">&#182;</a></h2>
 
     <div class="card card-critical">
@@ -535,6 +541,7 @@ index deec2266c..12046fde5 100644
 +	}
 +}</code></pre>
       </details>
+    <p><strong>Outcome:</strong> fixed with a different test. Per-site failure tests drew two verifier verdicts that found 13 more untested error returns, so <code>TestFaultSweep</code> in <code>copier_test.go</code> now fails each store call of a reconcile, startup and Kubernetes-off pass in turn, across six scenarios, and checks that nothing that must stay is deleted, that the work is kept for a retry, and that the retries converge. The review&#39;s five mutations and the verifiers&#39; others each fail it. In <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/9975e7272"><code>9975e7272</code></a>.</p>
     </div>
     <div class="card card-important" data-file="rdd/bats/helpers/container_engine.bash">
       <div class="finding-title" id="I2">
@@ -635,6 +642,7 @@ index 000000000..699a4c02f
 +    assert_failure
 +}</code></pre>
       </details>
+    <p><strong>Outcome:</strong> test written. The review&#39;s <code>container_engine.bats</code>, with test names that state the outcome, plus a fourth test for the guard&#39;s new command prefix (S3). In <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/9235e7708"><code>9235e7708</code></a>.</p>
     </div>
     <hr>
     <h2 id="suggestions" class="section-suggestion">Suggestions <a href="#suggestions" class="pilcrow">&#182;</a></h2>
@@ -663,6 +671,7 @@ index 000000000..699a4c02f
       <pre><code class="language-diff">     run_e -0 guest journalctl --unit=rd-image-copier --output=cat
 +    assert_output --partial &quot; INFO copied image &quot;
      refute_output --partial &quot; ERROR &quot;</code></pre>
+    <p><strong>Outcome:</strong> fixed as proposed, in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/ac4f348d6"><code>ac4f348d6</code></a>.</p>
     </div>
     <div class="card card-suggestion" data-file="rdd/src/rd-image-copier/copier_test.go">
       <div class="finding-title" id="S2">
@@ -701,6 +710,7 @@ index 000000000..699a4c02f
       <pre><code class="language-diff"> 	assert.Check(t, !strings.Contains(logs.String(), &quot;registered missing image blobs&quot;),
  		&quot;logged a repair while the source still lacked the layer&quot;)
 +	assert.Check(t, is.Contains(logs.String(), &quot;copied image lacks blobs that its source lacks too&quot;))</code></pre>
+    <p><strong>Outcome:</strong> fixed as proposed, in <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/5c101ffac"><code>5c101ffac</code></a>.</p>
     </div>
     <div class="card card-suggestion" data-file="rdd/bats/tests/32-app-controllers/kube-context.bats">
       <div class="finding-title" id="S3">
@@ -753,6 +763,7 @@ var DockerEndpoint = sync.OnceValue(func() string {
 
 // ContainerdSocket returns the path to the containerd socket for this</code></pre>
     <p>Fix: run the guard through <code>rdd run</code> before the pull, for example by letting <code>assert_docker_engine_in_app_vm</code> take a command prefix for its <code>docker info</code>. Codex checked that change only against stubbed commands, and I haven&#39;t run it.</p>
+    <p><strong>Outcome:</strong> fixed. <code>assert_docker_engine_in_app_vm</code> takes an optional command prefix, and kube-context runs <code>assert_docker_engine_in_app_vm rdd run</code> before the pull; the test passed on a VM. In <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/9235e7708"><code>9235e7708</code></a>.</p>
     </div>
     <div class="card card-suggestion" data-file="25057554b">
       <div class="finding-title" id="S4">
@@ -760,6 +771,7 @@ var DockerEndpoint = sync.OnceValue(func() string {
       </div>
     <p>This round squashed two other behavior changes into the commit. A failed ID-record deletion no longer fails the reconcile, and <code>reconcileOrRetry</code>, <code>deleteIDRecordsOrRetry</code> and <code>sweepOrphans</code> stay quiet once the copier&#39;s context is cancelled. Neither appears in the message, so a reader of <code>git log</code> can&#39;t learn why a stopping copier no longer logs errors.</p>
     <p>Fix: add a sentence for each to the commit body.</p>
+    <p><strong>Outcome:</strong> fixed. The message of <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/9975e7272"><code>9975e7272</code></a> (formerly <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/25057554b"><code>25057554b</code></a>) now describes both changes.</p>
     </div>
     <hr>
     <h2 id="design-observations" class="section-design">Design Observations <a href="#design-observations" class="pilcrow">&#182;</a></h2>
@@ -767,8 +779,8 @@ var DockerEndpoint = sync.OnceValue(func() string {
     <div class="card card-design">
     <h3 id="concerns">Concerns <a href="#concerns" class="pilcrow">&#182;</a></h3>
     <ul>
-      <li><strong>(open question, not ruled on)</strong> Whether to pin copies so that kubelet&#39;s image garbage collection skips them. A collected copy comes back on the next event, so collection frees only the copy&#39;s <code>k8s.io</code> snapshot; pinning would keep that snapshot until docker or nerdctl drops the image. <a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/1521" class="gh-ref" data-title="Copy docker&#39;s and nerdctl&#39;s images into Kubernetes&#39; image namespace" data-state="open" data-type="issue">#1521</a> documents the current behavior. <span class="pill pill-claude">Claude Opus 5.5</span> <span class="pill pill-codex">Codex GPT 6.3 Astra</span> <span class="pill pill-gemini">Gemini 3.5 Flash</span></li>
-      <li><strong>(future)</strong> The guard protects the tests, but rdd itself still connects to the shared Windows pipe (<a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/62896ce1758ff8d24e5647afbe8884cc6189c78a/rdd/pkg/controllers/app/engine/controllers/docker_watcher.go#L51"><code>docker_watcher.go:51</code></a>), and the host switch logs a failed bridge and goes on (<a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/62896ce1758ff8d24e5647afbe8884cc6189c78a/rdd/pkg/hostswitch/hostswitch_windows.go#L182-L185"><code>hostswitch_windows.go:182-185</code></a>). <a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/955" class="gh-ref" data-title="Use an instance-specific pipe name for the docker socket" data-state="open" data-type="issue">#955</a> asks for an instance-specific pipe, which would fix both. This predates the PR. <span class="pill pill-codex">Codex GPT 6.3 Astra</span></li>
+      <li><strong>(open question, not ruled on)</strong> Whether to pin copies so that kubelet&#39;s image garbage collection skips them. A collected copy comes back on the next event, so collection frees only the copy&#39;s <code>k8s.io</code> snapshot; pinning would keep that snapshot until docker or nerdctl drops the image. <a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/1521" class="gh-ref" data-title="Copy docker&#39;s and nerdctl&#39;s images into Kubernetes&#39; image namespace" data-state="open" data-type="issue">#1521</a> documents the current behavior. <span class="pill pill-claude">Claude Opus 5.5</span> <span class="pill pill-codex">Codex GPT 6.3 Astra</span> <span class="pill pill-gemini">Gemini 3.5 Flash</span> <strong>Outcome:</strong> declined. Copies stay unpinned so kubelet&#39;s image GC can still free their k8s.io snapshots under disk pressure; <a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/1521" class="gh-ref" data-title="Copy docker&#39;s and nerdctl&#39;s images into Kubernetes&#39; image namespace" data-state="open" data-type="issue">#1521</a> documents the behavior.</li>
+      <li><strong>(future)</strong> The guard protects the tests, but rdd itself still connects to the shared Windows pipe (<a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/62896ce1758ff8d24e5647afbe8884cc6189c78a/rdd/pkg/controllers/app/engine/controllers/docker_watcher.go#L51"><code>docker_watcher.go:51</code></a>), and the host switch logs a failed bridge and goes on (<a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/62896ce1758ff8d24e5647afbe8884cc6189c78a/rdd/pkg/hostswitch/hostswitch_windows.go#L182-L185"><code>hostswitch_windows.go:182-185</code></a>). <a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/955" class="gh-ref" data-title="Use an instance-specific pipe name for the docker socket" data-state="open" data-type="issue">#955</a> asks for an instance-specific pipe, which would fix both. This predates the PR. <span class="pill pill-codex">Codex GPT 6.3 Astra</span> <strong>Outcome:</strong> declined for this PR. It predates the PR, and <a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/955" class="gh-ref" data-title="Use an instance-specific pipe name for the docker socket" data-state="open" data-type="issue">#955</a> tracks the instance-specific pipe.</li>
     </ul>
     <h3 id="strengths">Strengths <a href="#strengths" class="pilcrow">&#182;</a></h3>
     <ul>
