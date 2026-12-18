@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Deep Review: 20261217-180918-pr-1457</title>
+  <style>
+code[class*=language-],pre[class*=language-]{color:#ccc;background:0 0;font-family:Consolas,Monaco,'Andale Mono','Ubuntu Mono',monospace;font-size:1em;text-align:left;white-space:pre;word-spacing:normal;word-break:normal;word-wrap:normal;line-height:1.5;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-hyphens:none;-moz-hyphens:none;-ms-hyphens:none;hyphens:none}pre[class*=language-]{padding:1em;margin:.5em 0;overflow:auto}:not(pre)>code[class*=language-],pre[class*=language-]{background:#2d2d2d}:not(pre)>code[class*=language-]{padding:.1em;border-radius:.3em;white-space:normal}.token.block-comment,.token.cdata,.token.comment,.token.doctype,.token.prolog{color:#999}.token.punctuation{color:#ccc}.token.attr-name,.token.deleted,.token.namespace,.token.tag{color:#e2777a}.token.function-name{color:#6196cc}.token.boolean,.token.function,.token.number{color:#f08d49}.token.class-name,.token.constant,.token.property,.token.symbol{color:#f8c555}.token.atrule,.token.builtin,.token.important,.token.keyword,.token.selector{color:#cc99cd}.token.attr-value,.token.char,.token.regex,.token.string,.token.variable{color:#7ec699}.token.entity,.token.operator,.token.url{color:#67cdcc}.token.bold,.token.important{font-weight:700}.token.italic{font-style:italic}.token.entity{cursor:help}.token.inserted{color:green}
+  </style>
+  <style>
+/* Deep Review — canonical stylesheet
+ * Inlined into each generated HTML file by the beautify-review skill.
+ * Edit this file to change the look of all future reviews.
+ */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  line-height: 1.6;
+  color: #1f2937;
+  background: #f8f9fb;
+  margin: 0;
+  padding: 2rem 1rem;
+}
+main { max-width: 900px; margin: 0 auto; }
+h1 { font-size: 1.6rem; margin-bottom: 0.5rem; color: #111827; }
+h2 { font-size: 1.35rem; margin-top: 2.5rem; margin-bottom: 1rem; color: #111827; border-bottom: 2px solid #e5e7eb; padding-bottom: 0.4rem; }
+h3 { font-size: 1.1rem; margin-top: 1.5rem; margin-bottom: 0.8rem; }
+hr { border: none; border-top: 2px solid #e5e7eb; margin: 2rem 0; }
+a { color: #2563eb; text-decoration: none; }
+a:hover { text-decoration: underline; }
+code { font-family: "SF Mono", "Fira Code", "Fira Mono", Menlo, Consolas, monospace; font-size: 0.85em; background: #f3f4f6; padding: 0.15em 0.35em; border-radius: 4px; }
+
+/* Code blocks — override Prism defaults */
+pre { margin: 0 !important; border-radius: 0 0 8px 8px !important; }
+pre[class*="language-"] { font-size: 0.78rem; line-height: 1.3; }
+pre code { background: none; padding: 0; }
+
+/* Report metadata table */
+.meta-table { width: 100%; border-collapse: collapse; margin-bottom: 1.5rem; }
+.meta-table td { padding: 0.35rem 0.6rem; border: 1px solid #e5e7eb; vertical-align: top; }
+.meta-table td:first-child { font-weight: 600; width: 140px; background: #f9fafb; white-space: nowrap; }
+
+/* Cards — every section and finding lives in a card */
+.card { border-radius: 10px; padding: 1.2rem 1.4rem; margin-bottom: 1.2rem; }
+.card-neutral { background: #f1f3f5; border: 1px solid #d5d9e0; }
+.card-critical { background: #ffeef0; border: 1px solid #f5c6cb; }
+.card-important { background: #fff0e0; border: 1px solid #f5d9a8; }
+.card-suggestion { background: #f0f6ff; border: 1px solid #c7d9f5; }
+.card-design { background: #f0faf4; border: 1px solid #b7e4c7; }
+
+/* Severity section headings — colored to match their cards */
+.section-critical { color: #9b1c1c; }
+.section-important { color: #92400e; }
+.section-suggestion { color: #1e40af; }
+.section-design { color: #065f46; }
+
+/* Agent attribution pills */
+.pill { display: inline-block; font-size: 0.72rem; font-weight: 600; padding: 0.15em 0.55em; border-radius: 999px; margin-right: 0.3em; vertical-align: middle; letter-spacing: 0.01em; }
+.pill-claude { background: #e9d5ff; color: #6b21a8; }
+.pill-codex { background: #d1fae5; color: #065f46; }
+.pill-gemini { background: #ffe4e6; color: #9f1239; }
+.pill-qwen { background: #fed7aa; color: #9a3412; }
+.pill-gemma { background: #fef9c3; color: #854d0e; }
+.pill-glm { background: #cffafe; color: #155e75; }
+
+/* Finding titles */
+.finding-title { font-weight: 700; font-size: 1rem; margin-bottom: 0.6rem; line-height: 1.4; }
+.finding-num { font-weight: 800; }
+.pass-tag, .title-note { font-weight: 400; color: #6b7280; }
+
+/* Code file header — dark bar above each source code block.
+ * The filename is a GitHub permalink to the displayed line range.
+ * Text color is light gray (#adbac7) for the bar, green (#7ee787)
+ * for the hyperlink — matching GitHub's dark-mode file header. */
+.code-file-header { background: #2d333b; color: #adbac7; font-family: "SF Mono", "Fira Code", Menlo, Consolas, monospace; font-size: 0.75rem; padding: 0.4rem 0.9rem; border-radius: 8px 8px 0 0; margin-top: 0.8rem; }
+.code-file-header a { color: #7ee787; }
+.code-file-header a:hover { text-decoration: underline; }
+
+/* Line numbers (CSS counters) and line highlighting */
+.code-line { display: block; }
+.code-line::before {
+  content: counter(line);
+  counter-increment: line;
+  display: inline-block;
+  width: 3em;
+  margin-right: 0.8em;
+  padding-right: 0.5em;
+  text-align: right;
+  color: #636e7b;
+  border-right: 1px solid #3d4556;
+  user-select: none;
+}
+.line-hl { background: rgba(255, 199, 0, 0.18); }
+
+/* Pilcrow anchor links — hidden until parent is hovered */
+.pilcrow { color: #d1d5db; text-decoration: none; font-weight: 400; margin-left: 0.4em; opacity: 0; transition: opacity 0.15s; }
+h2:hover .pilcrow, h3:hover .pilcrow, .finding-title:hover .pilcrow { opacity: 1; }
+.pilcrow:hover { color: #6b7280; text-decoration: none; }
+
+/* Tables written directly in a section body. parseTable classes only the
+ * Retro and Summary tables, so every other one arrives unclassed. */
+table:not([class]) { width: 100%; border-collapse: collapse; margin: 0.8rem 0; font-size: 0.9rem; }
+table:not([class]) th, table:not([class]) td { padding: 0.45rem 0.7rem; border: 1px solid #e5e7eb; text-align: left; vertical-align: top; }
+table:not([class]) th { background: #f3f4f6; font-weight: 600; }
+table:not([class]) tr:nth-child(even) { background: #f9fafb; }
+/* A long path or job name offers no break of its own, so one cell can push
+ * the whole page into a horizontal scroll. Let those tokens wrap. */
+table:not([class]) code { overflow-wrap: anywhere; }
+
+/* Collapsible folds, for the bulk detail a report keeps out of the way */
+details { margin: 0.8rem 0; }
+summary { cursor: pointer; font-weight: 600; }
+
+/* Agent retro summary table */
+.retro-table { width: 100%; border-collapse: collapse; margin-top: 0.8rem; font-size: 0.9rem; table-layout: fixed; }
+.retro-table th, .retro-table td { padding: 0.45rem 0.7rem; border: 1px solid #e5e7eb; text-align: left; }
+.retro-table th { background: #f3f4f6; font-weight: 600; }
+.retro-table tr:nth-child(even) { background: #f9fafb; }
+
+/* Supply-chain Summary table — first column gets breathing room,
+ * numeric middle columns center, header keeps its label on one line. */
+.summary-table { width: 100%; border-collapse: collapse; margin: 0.4rem 0 0.8rem; font-size: 0.92rem; }
+.summary-table th, .summary-table td {
+  padding: 0.4rem 0.7rem;
+  border: 1px solid #d5d9e0;
+  vertical-align: top;
+  text-align: left;
+}
+.summary-table th { background: rgba(255, 255, 255, 0.65); font-weight: 600; white-space: nowrap; }
+.summary-table td:first-child { min-width: 11rem; white-space: nowrap; }
+.summary-table th:not(:first-child):not(:last-child),
+.summary-table td:not(:first-child):not(:last-child) { text-align: center; }
+
+/* Lists and paragraphs inside cards */
+.card ul, .card ol { margin: 0.4rem 0; padding-left: 1.5rem; }
+.card li { margin-bottom: 0.3rem; }
+.card p { margin: 0.5rem 0; }
+.card p:first-child { margin-top: 0; }
+
+/* Supply-chain issue rows — used by issueList for bullets that
+ * uniformly start with a `file:line` reference. The location renders
+ * in a dark bar above the description so the eye picks up the path
+ * separately from the prose. */
+.issue-list { margin: 0.6rem 0; }
+.issue-row {
+  margin-bottom: 0.7rem;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 6px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.55);
+}
+.issue-loc {
+  background: #2d333b;
+  color: #adbac7;
+  padding: 0.3rem 0.7rem;
+  font-family: "SF Mono", "Fira Code", Menlo, Consolas, monospace;
+  font-size: 0.78rem;
+}
+.issue-loc a { color: #7ee787; text-decoration: none; }
+.issue-loc a:hover { text-decoration: underline; }
+.issue-loc code { background: none; padding: 0; color: inherit; font-size: 1em; }
+.issue-desc { padding: 0.55rem 0.8rem; }
+.issue-desc code { font-size: 0.85em; }
+
+/* Verdict highlight in metadata table */
+.verdict { font-weight: 700; }
+
+/* GitHub reference tooltips — shown on hover for #N links */
+.gh-tooltip {
+  position: absolute;
+  background: #1f2328;
+  color: #e6edf3;
+  padding: 0.55em 0.75em;
+  border-radius: 6px;
+  font-size: 0.82rem;
+  line-height: 1.4;
+  max-width: 380px;
+  z-index: 100;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s;
+  box-shadow: 0 3px 12px rgba(0,0,0,0.28);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+.gh-tooltip-state {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 0.15em 0.5em;
+  border-radius: 999px;
+  margin-right: 0.4em;
+  vertical-align: baseline;
+  white-space: nowrap;
+}
+.gh-state-open { background: #238636; color: #fff; }
+.gh-state-closed { background: #848d97; color: #fff; }
+.gh-state-merged { background: #8957e5; color: #fff; }
+.gh-tooltip-title { vertical-align: baseline; }
+
+/* Mobile */
+@media (max-width: 640px) {
+  body { padding: 1rem 0.5rem; }
+  .card { padding: 0.9rem 1rem; }
+  pre code { font-size: 0.72rem; }
+}
+
+/* Reproducers and patches, collapsed so a long block keeps the next finding on screen */
+details.fold { margin: 0.8rem 0; border: 1px solid #d0d7de; border-radius: 8px; overflow: hidden; }
+details.fold > summary { cursor: pointer; padding: 0.45rem 0.9rem; font-size: 0.8rem; font-weight: 600; color: #57606a; background: #f6f8fa; user-select: none; }
+details.fold > summary:hover { background: #eef1f4; }
+details.fold[open] > summary { border-bottom: 1px solid #d0d7de; }
+details.fold pre { border-radius: 0 !important; }
+details.fold .code-file-header { margin-top: 0; border-radius: 0; }
+
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Deep Review: 20261217-180918-pr-1457</h1>
+
+    <table class="meta-table">
+      <tr><td>Date</td><td>2026-12-17 18:09</td></tr>
+      <tr><td>Repo</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2">rancher-sandbox/rancher-desktop-2</a></td></tr>
+      <tr><td>Round</td><td>5 (of target)</td></tr>
+      <tr><td>Author</td><td><a href="https://github.com/mook-as">@mook-as</a></td></tr>
+      <tr><td>PR</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/pull/1457" class="gh-ref" data-title="UI: Volumes file list: reimplement" data-state="open" data-type="pr">#1457</a> — UI: Volumes file list: reimplement</td></tr>
+      <tr><td>Branch</td><td><code>volume/no-rdx</code></td></tr>
+      <tr><td>Commits</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/dc2e4dd91"><code>dc2e4dd91</code></a> RDA: Volume browser: Convert to composition API<br><a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/20b4fcebb"><code>20b4fcebb</code></a> RDA: Volume browser: Use RDD API<br><a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/7546e3bfe"><code>7546e3bfe</code></a> RDD: Docs: Add API design for volume browsing<br><a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/28e58fbe7"><code>28e58fbe7</code></a> RDD: Implement volume lister<br><a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/0b55150b2"><code>0b55150b2</code></a> RDD: engine: Add volume lister tests<br><a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/ef2212853"><code>ef2212853</code></a> BATS: Add test for volume file listings<br><a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/50bb2b10c"><code>50bb2b10c</code></a> RDA: Volume browser: Use new API<br><a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/66c9bae23"><code>66c9bae23</code></a> RDA: Volume browser: Update tests<br><a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/626f2495f"><code>626f2495f</code></a> RDD: mock: Implement volume files mock controller<br><a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/0e9e59fa0"><code>0e9e59fa0</code></a> RDA: E2E: Fix volume browser tests</td></tr>
+      <tr><td>Review SHA</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/0e9e59fa090e774a172d418a22046b949193b6dd"><code>0e9e59fa090e774a172d418a22046b949193b6dd</code></a></td></tr>
+      <tr><td>Reviewers</td><td><span class="pill pill-claude">Claude Opus 5.5</span> (effort: high), <span class="pill pill-codex">Codex GPT 6.3 Astra</span> (effort: high), <span class="pill pill-gemini">Gemini 3.1 Pro</span> (effort: default), <span class="pill pill-gemini">Gemini 3.5 Flash</span> (effort: default)</td></tr>
+      <tr><td>Verdict</td><td><span class="verdict">Merge with fixes</span> &mdash; two of round 4&#39;s fixes, the relist of a recreated volume and the mount check ahead of the exit code, have no test that fails when they break</td></tr>
+      <tr><td>Human review</td><td><strong>Code review</strong> — adds a parser for busybox <code>ls -l</code> output (<code>rdd/pkg/controllers/app/engine/controllers/docker_volume_files.go</code>)</td></tr>
+      <tr><td>Wall-clock time</td><td><code>28 min 19 s</code></td></tr>
+    </table>
+
+    <hr>
+
+    <hr>
+    <h2 id="executive-summary">Executive Summary <a href="#executive-summary" class="pilcrow">&#182;</a></h2>
+
+    <div class="card card-neutral">
+    <p>Round 5 answers round 4 in code. The pidfile lookup holds against a second process named <code>dockerd</code>, and a subdirectory of an unmounted volume now answers <code>NOT_MOUNTED</code>; local runs confirmed both. But two of round 4&#39;s fixes can break with every test still passing. One is the page&#39;s relist of a volume recreated under the same name, the other the mount check ahead of the exit code. And a <code>/proc/&lt;pid&gt;/root</code> symlink in a volume can still list another container&#39;s files.</p>
+    </div>
+    <hr>
+    <h2 id="critical-issues" class="section-critical">Critical Issues <a href="#critical-issues" class="pilcrow">&#182;</a></h2>
+
+    <div class="card card-critical">
+    <p>None.</p>
+    </div>
+    <hr>
+    <h2 id="important-issues" class="section-important">Important Issues <a href="#important-issues" class="pilcrow">&#182;</a></h2>
+
+    <div class="card card-important" data-file="pkg/rancher-desktop/pages/volumes/files/_name.vue">
+      <div class="finding-title" id="I1">
+        <span class="finding-num">I1.</span> The spec still passes when the relist of a recreated volume breaks <span class="pill pill-claude">Claude Opus 5.5</span> <span class="pill pill-codex">Codex GPT 6.3 Astra</span> <span class="pill pill-gemini">Gemini 3.5 Flash</span> <span class="pill pill-gemini">Gemini 3.1 Pro</span><a href="#I1" class="pilcrow">&#182;</a>
+      </div>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/0e9e59fa090e774a172d418a22046b949193b6dd/pkg/rancher-desktop/pages/volumes/files/_name.vue#L301-L319">pkg/rancher-desktop/pages/volumes/files/_name.vue</a></div>
+      <pre data-start="301" data-line="306-314"><code class="language-ts">
+function formatDate(date: Date) {
+  return date.toLocaleString();
+}
+
+watch([isValidVolumeName, volumeMissing, matchedVolumeUID], ([valid, missing, volumeUID]) =&gt; {
+  if (!valid || missing) {
+    const key = `volumes.files.${ !valid ? &#39;invalidVolumeName&#39; : &#39;volumeNotFound&#39; }`;
+    error.value = { key, args: { name: volumeName.value } };
+    listFilesAbort.abort();
+  } else if (volumeUID) {
+    files.value = undefined;
+    error.value = null;
+    listFiles();
+  }
+}, { immediate: true });
+
+watch(displayName, (name) =&gt; {
+  if (!isValidVolumeName.value) {</code></pre>
+    <p>The store collects watch events and commits them after a <code>setTimeout(0)</code> (<a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/0e9e59fa090e774a172d418a22046b949193b6dd/pkg/rancher-desktop/store/rddConnection.ts#L665"><code>rddConnection.ts:665</code></a>). So a volume deleted and recreated under the same name can reach the page as a UID change alone, and then only this watch relists. The <code>files</code> resets at lines 312 and 340 keep the old volume&#39;s or the old directory&#39;s rows off screen while the new listing loads. Delete any of the three and all 15 tests still pass while the page shows stale rows as current. After a recreate, the old rows stay until the 30-second refresh.</p>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/0e9e59fa090e774a172d418a22046b949193b6dd/pkg/rancher-desktop/store/rddConnection.ts#L660-L670">pkg/rancher-desktop/store/rddConnection.ts</a></div>
+      <pre data-start="660" data-line="665"><code class="language-typescript">    // we&#39;d use `queueMicrotask`, but that doesn&#39;t allow us to check if it&#39;s
+    // already queued.
+    if (this.#notifyDelay) {
+      return;
+    }
+    this.#notifyDelay = setTimeout(() =&gt; {
+      const key = `SET_${ UpperSnakeCase(this.#type) }` as `SET_${ UpperSnakeCase&lt;K&gt; }`;
+      this.#notifyDelay = undefined;
+      this.#items = this.#watcher?.list(this.#namespace) ?? [];
+      this.#commit(key, this.#items);
+      this.#loaded.resolve();</code></pre>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/0e9e59fa090e774a172d418a22046b949193b6dd/pkg/rancher-desktop/pages/volumes/files/_name.vue#L307-L317">pkg/rancher-desktop/pages/volumes/files/_name.vue</a></div>
+      <pre data-start="307" data-line="312"><code class="language-markup">  if (!valid || missing) {
+    const key = `volumes.files.${ !valid ? &#39;invalidVolumeName&#39; : &#39;volumeNotFound&#39; }`;
+    error.value = { key, args: { name: volumeName.value } };
+    listFilesAbort.abort();
+  } else if (volumeUID) {
+    files.value = undefined;
+    error.value = null;
+    listFiles();
+  }
+}, { immediate: true });
+</code></pre>
+    <p>The probe deletes each page guard and runs the spec, as shipped and with the patch&#39;s two tests.</p>
+      <details class="fold">
+        <summary>Reproducer</summary>
+      <pre><code class="language-bash"># Save as probe-page-mutations.sh; run from the repo root: bash probe-page-mutations.sh
+# Deletes each page guard in turn, runs the volume-files spec, and restores the page.
+page=pkg/rancher-desktop/pages/volumes/files/_name.vue
+spec=pkg/rancher-desktop/pages/volumes/files/__tests__/_name.spec.ts
+run() { # label
+    result=$(COREPACK_ENABLE_DOWNLOAD_PROMPT=0 corepack yarn@4.15.0 test:unit:jest &quot;$spec&quot; 2&gt;&amp;1 | grep -E &#39;^Tests:&#39;)
+    echo &quot;$1: $result&quot;
+}
+mutate() { # label old new
+    python3 -c &#39;import sys; p,o,n=sys.argv[1:]; s=open(p).read(); assert s.count(o)==1, o; open(p,&quot;w&quot;).write(s.replace(o,n))&#39; &quot;$page&quot; &quot;$2&quot; &quot;$3&quot;
+    run &quot;$1&quot;
+    git checkout -- &quot;$page&quot;
+}
+run &quot;no mutation&quot;
+mutate &quot;volume-gone abort (:310)&quot; $&#39;    listFilesAbort.abort();\n  } else if (volumeUID) {&#39; $&#39;  } else if (volumeUID) {&#39;
+mutate &quot;catch aborted check (:243)&quot; $&#39;  } catch (ex: any) {\n    if (signal.aborted) {\n      return;\n    }\n&#39; $&#39;  } catch (ex: any) {\n&#39;
+mutate &quot;path watcher error reset (:341)&quot; $&#39;      files.value = undefined;\n      error.value = null;\n      try {&#39; $&#39;      files.value = undefined;\n      try {&#39;
+mutate &quot;path watcher clears files (:340)&quot; $&#39;      files.value = undefined;\n      error.value = null;\n      try {&#39; $&#39;      error.value = null;\n      try {&#39;
+mutate &quot;UID branch clears files (:312)&quot; $&#39;  } else if (volumeUID) {\n    files.value = undefined;\n&#39; $&#39;  } else if (volumeUID) {\n&#39;
+mutate &quot;watch ignores a UID change (:306)&quot; &#39;watch([isValidVolumeName, volumeMissing, matchedVolumeUID], &#39; &#39;watch([isValidVolumeName, volumeMissing, computed(() =&gt; !!matchedVolumeUID.value)], &#39;
+mutate &quot;refresh tick in-flight check (:357)&quot; &#39;if (matchedVolume.value &amp;&amp; listFilesAbort.signal.aborted) {&#39; &#39;if (matchedVolume.value) {&#39;
+mutate &quot;error response clears files (:237)&quot; $&#39;      files.value = undefined;\n      return;&#39; $&#39;      return;&#39;
+git status --short</code></pre>
+      <pre><code class="language-text">$ bash probe-page-mutations.sh
+no mutation: Tests:       15 passed, 15 total
+volume-gone abort (:310): Tests:       1 failed, 14 passed, 15 total
+catch aborted check (:243): Tests:       1 failed, 14 passed, 15 total
+path watcher error reset (:341): Tests:       1 failed, 14 passed, 15 total
+path watcher clears files (:340): Tests:       15 passed, 15 total
+UID branch clears files (:312): Tests:       15 passed, 15 total
+watch ignores a UID change (:306): Tests:       15 passed, 15 total
+refresh tick in-flight check (:357): Tests:       1 failed, 14 passed, 15 total
+error response clears files (:237): Tests:       15 passed, 15 total
+$ git apply i1.diff &amp;&amp; bash probe-page-mutations.sh
+no mutation: Tests:       17 passed, 17 total
+volume-gone abort (:310): Tests:       1 failed, 16 passed, 17 total
+catch aborted check (:243): Tests:       1 failed, 16 passed, 17 total
+path watcher error reset (:341): Tests:       1 failed, 16 passed, 17 total
+path watcher clears files (:340): Tests:       1 failed, 16 passed, 17 total
+UID branch clears files (:312): Tests:       1 failed, 16 passed, 17 total
+watch ignores a UID change (:306): Tests:       1 failed, 16 passed, 17 total
+refresh tick in-flight check (:357): Tests:       1 failed, 16 passed, 17 total
+error response clears files (:237): Tests:       17 passed, 17 total
+ M pkg/rancher-desktop/pages/volumes/files/__tests__/_name.spec.ts</code></pre>
+      </details>
+    <p>Fix: add a test for each transition. Each of the three deletions fails one of them. The error branch&#39;s <code>files</code> reset (line 237) doesn&#39;t need one, because the error banner takes precedence.</p>
+      <details class="fold">
+        <summary>Patch</summary>
+      <pre><code class="language-diff">diff --git a/pkg/rancher-desktop/pages/volumes/files/__tests__/_name.spec.ts b/pkg/rancher-desktop/pages/volumes/files/__tests__/_name.spec.ts
+index 14f3c81ea..7fb8fd2d3 100644
+--- a/pkg/rancher-desktop/pages/volumes/files/__tests__/_name.spec.ts
++++ b/pkg/rancher-desktop/pages/volumes/files/__tests__/_name.spec.ts
+@@ -332,4 +332,38 @@ describe(&#39;volume files&#39;, () =&gt; {
+     await flushPromises();
+     expect(fetchSpy).toHaveBeenCalledTimes(2);
+   });
++
++  it(&#39;relists when the volume is recreated under the same name&#39;, async() =&gt; {
++    mockVolumesURL.value = &#39;http://test.invalid/passthrough/example/volumes/&#39;;
++    const fetchSpy = jest.spyOn(global, &#39;fetch&#39;);
++
++    fetchSpy.mockClear();
++    fetchSpy.mockResolvedValueOnce(listing(&#39;old.txt&#39;)).mockReturnValue(new Promise(() =&gt; {}));
++    const wrapper = mountPage(&#39;data&#39;, t, [{ metadata: { name: &#39;data&#39; }, status: { name: &#39;data&#39; } }]);
++
++    await flushPromises();
++    // The store can deliver a delete and a re-create together as one update.
++    (wrapper.vm).$store.state[&#39;container-engine&#39;].volumes
++      .splice(0, 1, { metadata: { name: &#39;data&#39;, uid: &#39;recreated&#39; }, status: { name: &#39;data&#39; } });
++    await flushPromises();
++
++    expect(fetchSpy).toHaveBeenCalledTimes(2);
++    expect(wrapper.findComponent({ name: &#39;LoadingIndicator&#39; }).exists()).toBe(true);
++  });
++
++  it(&#39;hides the previous directory while a new path loads&#39;, async() =&gt; {
++    mockVolumesURL.value = &#39;http://test.invalid/passthrough/example/volumes/&#39;;
++    const fetchSpy = jest.spyOn(global, &#39;fetch&#39;);
++
++    fetchSpy.mockClear();
++    fetchSpy.mockResolvedValueOnce(listing(&#39;root.txt&#39;)).mockReturnValue(new Promise(() =&gt; {}));
++    const wrapper = mountPage(&#39;data&#39;, t, [{ metadata: { name: &#39;data&#39; }, status: { name: &#39;data&#39; } }]);
++
++    await flushPromises();
++    mockRoute.query = { path: &#39;sub&#39; };
++    await flushPromises();
++
++    expect(fetchSpy).toHaveBeenCalledTimes(2);
++    expect(wrapper.findComponent({ name: &#39;LoadingIndicator&#39; }).exists()).toBe(true);
++  });
+ });</code></pre>
+      </details>
+    </div>
+    <div class="card card-important" data-file="rdd/bats/tests/32-app-engines/engine-docker.bats">
+      <div class="finding-title" id="I2">
+        <span class="finding-num">I2.</span> The tests still pass with the exit code checked before the mount check <span class="pill pill-claude">Claude Opus 5.5</span> <span class="pill pill-codex">Codex GPT 6.3 Astra</span><a href="#I2" class="pilcrow">&#182;</a>
+      </div>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/0e9e59fa090e774a172d418a22046b949193b6dd/rdd/bats/tests/32-app-engines/engine-docker.bats#L636-L648">rdd/bats/tests/32-app-engines/engine-docker.bats</a></div>
+      <pre data-start="636" data-line="641-643"><code class="language-bash">    run -0 jq_raw &#39;.items[].name&#39; &quot;${output}&quot;
+    assert_output &quot;.hidden&quot;
+
+    docker rm --force &quot;${container_name}&quot;
+
+    run -0 rdd ctl get --raw &quot;/passthrough/engine/volumes/${mirror_name}/files/&quot;
+    run -0 jq_raw &#39;.error&#39; &quot;${output}&quot;
+    assert_output &quot;NOT_MOUNTED&quot;
+
+    docker volume rm --force &quot;${vol_name}&quot;
+}
+
+@test &quot;volume files endpoint rejects an unknown volume name&quot; {</code></pre>
+    <p>Round 4&#39;s S1 fix moved the mount check ahead of the exit code, so a subdirectory of an unmounted volume answers <code>NOT_MOUNTED</code> instead of 404. A live run confirmed it. But after unmounting, the tmpfs test lists only the volume&#39;s root, where <code>ls</code> exits 0. So moving the <code>getExitCodeFailure</code> call at <a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/0e9e59fa090e774a172d418a22046b949193b6dd/rdd/pkg/controllers/app/engine/controllers/docker_volume_files.go#L327"><code>docker_volume_files.go:327</code></a> back above the mount check keeps every test green, and the page would show &quot;Path not found&quot; for a volume that only needs a running container. The nested missing-directory case at lines 578-581 doesn&#39;t pin the new <code>&#39;&#39;</code> arm either, because the old arm&#39;s <code>ls</code> printed the same &quot;No such file or directory&quot;.</p>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/0e9e59fa090e774a172d418a22046b949193b6dd/rdd/pkg/controllers/app/engine/controllers/docker_volume_files.go#L322-L332">rdd/pkg/controllers/app/engine/controllers/docker_volume_files.go</a></div>
+      <pre data-start="322" data-line="327"><code class="language-go">		if !hasMount {
+			return nil, errVolumeNotMounted
+		}
+	}
+
+	if err := getExitCodeFailure(); err != nil {
+		return nil, err
+	}
+
+	return parseLsOutput(bufReader, containerPath, dirPath)
+}</code></pre>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/0e9e59fa090e774a172d418a22046b949193b6dd/rdd/bats/tests/32-app-engines/engine-docker.bats#L573-L586">rdd/bats/tests/32-app-engines/engine-docker.bats</a></div>
+      <pre data-start="573" data-line="578-581"><code class="language-bash">
+    run rdd ctl get --raw &quot;/passthrough/engine/volumes/${mirror_name}/files/no-such-dir&quot;
+    assert_failure
+    assert_output --partial &quot;NotFound&quot;
+
+    # `readlink -f` prints nothing when a parent directory is missing.
+    run rdd ctl get --raw &quot;/passthrough/engine/volumes/${mirror_name}/files/no-such-dir/child&quot;
+    assert_failure
+    assert_output --partial &quot;NotFound&quot;
+
+    docker volume rm --force &quot;${vol_name}&quot;
+}
+
+@test &quot;volume files endpoint rejects a symlink that leaves the volume&quot; {</code></pre>
+    <p>The probe runs the patched test against the reviewed code and against the old order.</p>
+      <details class="fold">
+        <summary>Reproducer</summary>
+      <pre><code class="language-bash"># Save as probe-ordering.sh; run from the repo root with a docker CLI on PATH
+# and the patch&#39;s BATS assertion applied: bash probe-ordering.sh
+# Runs the tmpfs BATS test as reviewed, then with the exit-code check moved
+# back above the mount check, then restores the Go file.
+go=rdd/pkg/controllers/app/engine/controllers/docker_volume_files.go
+run() {
+    RDD_INSTANCE=bats-r5 make -C rdd/bats bats-file FILE=tests/32-app-engines/engine-docker.bats \
+        BATS_CORE=&#39;./lib/bats-core/bin/bats --filter &quot;mounted only while in use&quot;&#39; 2&gt;&amp;1 |
+        grep -E &#39;^(ok|not ok|#  |# Error|bats-with-timeout)&#39;
+}
+echo &quot;== as reviewed&quot;
+run
+echo &quot;== exit code classified before the mount check&quot;
+python3 -c &#39;
+import sys
+p = sys.argv[1]
+s = open(p).read()
+check = &quot;\tif err := getExitCodeFailure(); err != nil {\n\t\treturn nil, err\n\t}\n\n&quot;
+mount = &quot;\tif volume.Options[\&quot;type\&quot;] != \&quot;\&quot;&quot;
+assert s.count(check) == 1 and s.count(mount) == 1
+s = s.replace(check, &quot;&quot;).replace(mount, check + mount)
+open(p, &quot;w&quot;).write(s)
+&#39; &quot;$go&quot;
+git diff --stat -- &quot;$go&quot;
+run
+git checkout -- &quot;$go&quot;</code></pre>
+      <pre><code class="language-text">$ bash probe-ordering.sh
+== as reviewed
+ok 1 volume files endpoint reports a volume with mount options as mounted only while in use in 3985ms
+bats-with-timeout: suite=bats-file instance=bats-r5 elapsed=39s cap=2700s outcome=completed exit=0
+== exit code classified before the mount check
+ rdd/pkg/controllers/app/engine/controllers/docker_volume_files.go | 8 ++++----
+ 1 file changed, 4 insertions(+), 4 deletions(-)
+not ok 1 volume files endpoint reports a volume with mount options as mounted only while in use in 4028ms
+#   `run -0 rdd ctl get --raw &quot;/passthrough/engine/volumes/${mirror_name}/files/sub&quot;&#39; failed, expected exit code 0, got 1
+# Error from server (NotFound): the server could not find the requested resource
+bats-with-timeout: suite=bats-file instance=bats-r5 elapsed=39s cap=2700s outcome=completed exit=1</code></pre>
+      </details>
+    <p>Fix: after the container is gone, also expect <code>NOT_MOUNTED</code> for a subdirectory.</p>
+      <details class="fold">
+        <summary>Patch</summary>
+      <pre><code class="language-diff">diff --git a/rdd/bats/tests/32-app-engines/engine-docker.bats b/rdd/bats/tests/32-app-engines/engine-docker.bats
+index 1934a29a7..e982e0d35 100644
+--- a/rdd/bats/tests/32-app-engines/engine-docker.bats
++++ b/rdd/bats/tests/32-app-engines/engine-docker.bats
+@@ -642,6 +642,12 @@ assert_single_mirror() { # &lt;image-id&gt; &lt;expected-tag&gt;
+     run -0 jq_raw &#39;.error&#39; &quot;${output}&quot;
+     assert_output &quot;NOT_MOUNTED&quot;
+ 
++    # A subdirectory of the unmounted volume doesn&#39;t exist either, so `ls`
++    # fails; the answer must still be NOT_MOUNTED, not a missing path.
++    run -0 rdd ctl get --raw &quot;/passthrough/engine/volumes/${mirror_name}/files/sub&quot;
++    run -0 jq_raw &#39;.error&#39; &quot;${output}&quot;
++    assert_output &quot;NOT_MOUNTED&quot;
++
+     docker volume rm --force &quot;${vol_name}&quot;
+ }
+ </code></pre>
+      </details>
+    </div>
+    <hr>
+    <h2 id="suggestions" class="section-suggestion">Suggestions <a href="#suggestions" class="pilcrow">&#182;</a></h2>
+
+    <div class="card card-suggestion" data-file="rdd/pkg/controllers/app/engine/controllers/docker_volume_files.go">
+      <div class="finding-title" id="S1">
+        <span class="finding-num">S1.</span> A symlink to another container&#39;s <code>/proc/&lt;pid&gt;/root</code> still lists its files <span class="title-note">(round 4 S3, raised in round 4 by Claude Opus 5.5; residual of its fix)</span><a href="#S1" class="pilcrow">&#182;</a>
+      </div>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/0e9e59fa090e774a172d418a22046b949193b6dd/rdd/pkg/controllers/app/engine/controllers/docker_volume_files.go#L190-L202">rdd/pkg/controllers/app/engine/controllers/docker_volume_files.go</a></div>
+      <pre data-start="190" data-line="195-197"><code class="language-sh">			Entrypoint: []string{&quot;/bin/sh&quot;, &quot;-c&quot;},
+			Env:        []string{fmt.Sprintf(&quot;TARGET_PATH=%s&quot;, containerPath)},
+			Cmd: []string{`
+				cat /proc/$(cat /docker.pid)/mountinfo
+				printf &#39;\x00&#39;
+				case $(readlink -f &quot;$TARGET_PATH&quot;) in
+				/volume|/volume/*) ls -lA --full-time --group-directories-first &quot;$TARGET_PATH&quot;;;
+				&#39;&#39;) printf &#39;cannot access &#39;%s&#39;: No such file or directory\n&#39; &quot;$TARGET_PATH&quot; &gt;&amp;2; exit 1 ;;
+				*) printf &#39;Invalid target path %s\n&#39; &quot;$TARGET_PATH&quot; &gt;&amp;2; exit 1 ;;
+				esac
+			`},
+		},
+		HostConfig: &amp;container.HostConfig{</code></pre>
+    <p>The new <code>&#39;&#39;</code> arm stops <code>ls</code> when <code>readlink -f</code> prints an empty string. But <code>readlink -f</code> resolves a link to <code>/proc/&lt;pid&gt;/root</code> as the string <code>/</code>, so <code>r/volume/shared</code> resolves to <code>/volume/shared</code>. That passes the check whenever the volume has its own <code>shared</code>, and the kernel then follows the real link. In a live run, with <code>r -&gt; /proc/&lt;pid&gt;/root</code> in the volume, listing <code>r/volume/shared</code> returned another container&#39;s <code>other-container-secret</code>, and <code>c -&gt; /proc/&lt;pid&gt;/cwd</code> did the same. As round 4 noted, the page never requests such a path, and a user who can write to the volume can already run <code>docker exec</code>.</p>
+    <p>Fix: check the path after the kernel resolves it. In the helper, <code>cd &quot;$TARGET_PATH&quot; &amp;&amp; pwd -P</code> printed an empty string for the escape and <code>/volume/shared/sub</code> for a link inside the volume. A path that names a file would then also answer 404, so the BATS cases need checking against it.</p>
+    </div>
+    <div class="card card-suggestion" data-file="pkg/rancher-desktop/pages/volumes/files/_name.vue">
+      <div class="finding-title" id="S2">
+        <span class="finding-num">S2.</span> A recreated volume can show &quot;unsupported driver&quot; until the next refresh <span class="pill pill-codex">Codex GPT 6.3 Astra</span><a href="#S2" class="pilcrow">&#182;</a>
+      </div>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/0e9e59fa090e774a172d418a22046b949193b6dd/pkg/rancher-desktop/pages/volumes/files/_name.vue#L306-L319">pkg/rancher-desktop/pages/volumes/files/_name.vue</a></div>
+      <pre data-start="306" data-line="311-314"><code class="language-ts">watch([isValidVolumeName, volumeMissing, matchedVolumeUID], ([valid, missing, volumeUID]) =&gt; {
+  if (!valid || missing) {
+    const key = `volumes.files.${ !valid ? &#39;invalidVolumeName&#39; : &#39;volumeNotFound&#39; }`;
+    error.value = { key, args: { name: volumeName.value } };
+    listFilesAbort.abort();
+  } else if (volumeUID) {
+    files.value = undefined;
+    error.value = null;
+    listFiles();
+  }
+}, { immediate: true });
+
+watch(displayName, (name) =&gt; {
+  if (!isValidVolumeName.value) {</code></pre>
+    <p><code>applyVolume</code> creates the mirror in one apply and writes its status in a second (<a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/0e9e59fa090e774a172d418a22046b949193b6dd/rdd/pkg/controllers/app/engine/controllers/sync_volumes.go#L93-L124"><code>sync_volumes.go:93-124</code></a>). The new UID can reach the page between the two, and the handler reports a mirror without a driver as <code>UNSUPPORTED_DRIVER</code> (<a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/0e9e59fa090e774a172d418a22046b949193b6dd/rdd/pkg/controllers/app/engine/controllers/volume_passthrough.go#L115"><code>volume_passthrough.go:115</code></a>). When the status arrives, none of the watched values changes, so the banner stays until the 30-second refresh. A Jest probe that delivers the UID before the status shows the banner. Round 4&#39;s code had the same gap whenever the page saw the delete first.</p>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/0e9e59fa090e774a172d418a22046b949193b6dd/rdd/pkg/controllers/app/engine/controllers/sync_volumes.go#L88-L127">rdd/pkg/controllers/app/engine/controllers/sync_volumes.go</a></div>
+      <pre data-start="88" data-line="93-124"><code class="language-go">	mirrorName := api.MirrorName[*containersv1alpha1.Volume](vol.Name)
+
+	applyConfig := containersv1alpha1apply.Volume(mirrorName, w.apiNamespace).
+		WithFinalizers(mirrorFinalizer)
+
+	err := w.k8s.Apply(ctx, applyConfig,
+		client.ForceOwnership, client.FieldOwner(controllerName))
+	if err != nil {
+		return fmt.Errorf(&quot;failed to apply volume %s: %w&quot;, mirrorName, err)
+	}
+
+	statusApply := containersv1alpha1apply.VolumeStatus().
+		WithName(vol.Name).
+		WithNamespace(containerNamespace).
+		WithDriver(vol.Driver).
+		WithLabels(vol.Labels).
+		WithOptions(vol.Options).
+		WithMountPoint(vol.Mountpoint).
+		WithScope(vol.Scope)
+
+	// Leave createdAt unset when the timestamp will not parse. A stand-in
+	// such as the epoch reaches the UI as a real date, with nothing to mark
+	// it as invented.
+	if t, err := time.Parse(time.RFC3339Nano, vol.CreatedAt); err == nil {
+		statusApply.WithCreatedAt(metav1.NewTime(t))
+	} else {
+		log.V(1).Info(&quot;Volume has no readable creation time&quot;,
+			&quot;volume&quot;, vol.Name, &quot;created&quot;, vol.CreatedAt)
+	}
+
+	err = w.k8s.Status().Apply(ctx,
+		containersv1alpha1apply.Volume(mirrorName, w.apiNamespace).
+			WithStatus(statusApply),
+		client.ForceOwnership, client.FieldOwner(controllerName))
+	if err != nil {
+		return fmt.Errorf(&quot;failed to apply volume status %s: %w&quot;, mirrorName, err)
+	}
+
+	return nil
+}</code></pre>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/0e9e59fa090e774a172d418a22046b949193b6dd/rdd/pkg/controllers/app/engine/controllers/volume_passthrough.go#L110-L120">rdd/pkg/controllers/app/engine/controllers/volume_passthrough.go</a></div>
+      <pre data-start="110" data-line="115"><code class="language-go">			http.Error(w, &quot;Failed to get volume&quot;, http.StatusInternalServerError)
+		}
+		return
+	}
+
+	if v.Status.Driver != localVolumeDriver {
+		log.V(5).Info(&quot;Volume does not use the local driver&quot;,
+			&quot;volume&quot;, volumeName, &quot;driver&quot;, v.Status.Driver)
+		w.Header().Set(&quot;Content-Type&quot;, &quot;application/json&quot;)
+		data := map[string]string{&quot;error&quot;: &quot;UNSUPPORTED_DRIVER&quot;, &quot;driver&quot;: v.Status.Driver}
+		_ = json.NewEncoder(w).Encode(data)</code></pre>
+    <p>Fix: return early from <code>listFiles</code> while <code>matchedVolume.value?.status</code> is unset, and add <code>() =&gt; !!matchedVolume.value?.status</code> to the watch&#39;s sources. With both changes the probe passes, and so do the spec&#39;s 17 tests with I1&#39;s patch.</p>
+    </div>
+    <div class="card card-suggestion" data-file="rdd/bats/tests/32-app-engines/engine-docker.bats">
+      <div class="finding-title" id="S3">
+        <span class="finding-num">S3.</span> The stand-in <code>dockerd</code> test waits for a file, not for the stand-in <span class="pill pill-claude">Claude Opus 5.5</span> <span class="pill pill-codex">Codex GPT 6.3 Astra</span><a href="#S3" class="pilcrow">&#182;</a>
+      </div>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/0e9e59fa090e774a172d418a22046b949193b6dd/rdd/bats/tests/32-app-engines/engine-docker.bats#L626-L638">rdd/bats/tests/32-app-engines/engine-docker.bats</a></div>
+      <pre data-start="626" data-line="631-633"><code class="language-bash">        --output=jsonpath=&#39;{.items[0].metadata.name}&#39;
+    mirror_name=${output}
+
+    # A second process named `dockerd` must not confuse the helper, which
+    # reads dockerd&#39;s PID from the pidfile.
+    docker run --detach --name &quot;${container_name}&quot; --volume &quot;${vol_name}:/data&quot; busybox \
+        sh -c &#39;printf &quot;#!/bin/sh\nsleep inf\n&quot; &gt;/tmp/dockerd &amp;&amp; chmod +x /tmp/dockerd &amp;&amp; touch /data/.hidden &amp;&amp; /tmp/dockerd&#39;
+    try --max 30 --delay 1 -- docker exec &quot;${container_name}&quot; test -f /data/.hidden
+
+    run -0 rdd ctl get --raw &quot;/passthrough/engine/volumes/${mirror_name}/files/&quot;
+    run -0 jq_raw &#39;.items[].name&#39; &quot;${output}&quot;
+    assert_output &quot;.hidden&quot;
+</code></pre>
+    <p>The container creates <code>.hidden</code> just before it starts <code>/tmp/dockerd</code>, so the listing can run before a second <code>dockerd</code> exists. In that case the test would pass even with the old <code>pidof dockerd</code> lookup. The window is short. In a local run with <code>pidof dockerd</code> restored, the stand-in was already up and the test failed with &quot;failed to check mount point: failed to mount volume&quot;. But waiting for the stand-in itself removes the dependence on that window.</p>
+    <p>Fix: <code>try --max 30 --delay 1 -- docker exec &quot;${container_name}&quot; pidof dockerd</code>.</p>
+    </div>
+    <div class="card card-suggestion" data-file="rdd/pkg/controllers/app/engine/controllers/docker_volume_files.go">
+      <div class="finding-title" id="S4">
+        <span class="finding-num">S4.</span> An error message and a comment that the code contradicts <span class="pill pill-claude">Claude Opus 5.5</span> <span class="pill pill-codex">Codex GPT 6.3 Astra</span> <span class="pill pill-gemini">Gemini 3.5 Flash</span><a href="#S4" class="pilcrow">&#182;</a>
+      </div>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/0e9e59fa090e774a172d418a22046b949193b6dd/rdd/pkg/controllers/app/engine/controllers/docker_volume_files.go#L158-L170">rdd/pkg/controllers/app/engine/controllers/docker_volume_files.go</a></div>
+      <pre data-start="158" data-line="163-165"><code class="language-go">		}
+	}
+	if err := scanner.Err(); err != nil {
+		return false, err
+	}
+	if !hasRoot {
+		return false, errors.New(&quot;failed to mount volume&quot;)
+	}
+	return false, nil
+}
+
+// listVolumeFiles lists the entries of a volume at the given host mount point,
+// using the relative path given by dirPath.</code></pre>
+    <p>This error means that the mount table had no root line, for example because <code>/docker.pid</code> named a stale PID. The helper never mounts anything. The new <code>TestHasMountPoint</code> asserts the text (<a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/0e9e59fa090e774a172d418a22046b949193b6dd/rdd/pkg/controllers/app/engine/controllers/docker_volume_files_test.go#L143"><code>docker_volume_files_test.go:143</code></a>), and round 4&#39;s I1 patch had proposed a new one.</p>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/0e9e59fa090e774a172d418a22046b949193b6dd/rdd/pkg/controllers/app/engine/controllers/docker_volume_files_test.go#L138-L148">rdd/pkg/controllers/app/engine/controllers/docker_volume_files_test.go</a></div>
+      <pre data-start="138" data-line="143"><code class="language-go">	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			w := &amp;dockerWatcher{}
+			got, err := w.hasMountPoint(strings.NewReader(test.mountinfo), mountPoint)
+			if test.wantErr {
+				assert.ErrorContains(t, err, &quot;failed to mount volume&quot;)
+				return
+			}
+			assert.NilError(t, err)
+			assert.Equal(t, got, test.want)
+		})</code></pre>
+    <p>The comment on <code>passthroughURL</code> (<a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/0e9e59fa090e774a172d418a22046b949193b6dd/pkg/rancher-desktop/pages/volumes/files/_name.vue#L137"><code>_name.vue:137</code></a>) says the page uses it to list volumes; the page uses it to list a volume&#39;s files.</p>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/0e9e59fa090e774a172d418a22046b949193b6dd/pkg/rancher-desktop/pages/volumes/files/_name.vue#L132-L142">pkg/rancher-desktop/pages/volumes/files/_name.vue</a></div>
+      <pre data-start="132" data-line="137"><code class="language-markup">const route = useRoute();
+const router = useRouter();
+const store = useStore();
+const t = (key: string, args?: Record&lt;string, unknown&gt;) =&gt; store.getters[&#39;i18n/t&#39;](key, args);
+
+/** The passthrough URL for the volumes API, used to list volumes. */
+const passthroughURL = usePassthroughURL(&#39;volumes&#39;);
+
+const initialQueryPath = route.query.path || route.query.initialPath;
+
+const error = ref&lt;errorMessage | null&gt;(null);</code></pre>
+    <p>Fix: report that dockerd&#39;s mount table has no root entry, update the assertion, and describe the files endpoint in the comment.</p>
+    </div>
+    <div class="card card-suggestion" data-file="rdd/pkg/controllers/app/engine/controllers/docker_volume_files.go">
+      <div class="finding-title" id="S5">
+        <span class="finding-num">S5.</span> A cancelled request can still leave moby&#39;s wait goroutine blocked <span class="pill pill-codex">Codex GPT 6.3 Astra</span> <span class="pill pill-gemini">Gemini 3.1 Pro</span> <span class="title-note">(round 4 S4 unaddressed)</span><a href="#S5" class="pilcrow">&#182;</a>
+      </div>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/0e9e59fa090e774a172d418a22046b949193b6dd/rdd/pkg/controllers/app/engine/controllers/docker_volume_files.go#L244-L261">rdd/pkg/controllers/app/engine/controllers/docker_volume_files.go</a></div>
+      <pre data-start="244" data-line="249-256"><code class="language-go">		}()
+		return nil, fmt.Errorf(&quot;failed to start helper container: %w&quot;, err)
+	}
+
+	var exitCode int64
+	select {
+	case result := &lt;-waitResult.Result:
+		exitCode = result.StatusCode
+	case err := &lt;-waitResult.Error:
+		return nil, fmt.Errorf(&quot;failed to wait for helper container: %w&quot;, err)
+	case &lt;-ctx.Done():
+		return nil, ctx.Err()
+	}
+
+	logs, err := w.cli.ContainerLogs(ctx, created.ID, mobyclient.ContainerLogsOptions{
+		ShowStdout: true,
+		ShowStderr: true,
+	})</code></pre>
+    <p>moby client v0.6.4, which the rebase brought in, still sends the wait result on an unbuffered channel without watching the context (<code>container_wait.go:42</code>, <code>:88</code>). When this select, or the drain at line 242, takes <code>ctx.Done()</code> after the result is decoded, the sending goroutine blocks for the life of rdd. A probe that controls when the response arrives leaked one goroutine on each path.</p>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/0e9e59fa090e774a172d418a22046b949193b6dd/rdd/pkg/controllers/app/engine/controllers/docker_volume_files.go#L237-L247">rdd/pkg/controllers/app/engine/controllers/docker_volume_files.go</a></div>
+      <pre data-start="237" data-line="242"><code class="language-go">		go func() {
+			select {
+			case &lt;-waitResult.Result:
+			case err := &lt;-waitResult.Error:
+				_ = err // Silence linter.
+			case &lt;-ctx.Done():
+			}
+		}()
+		return nil, fmt.Errorf(&quot;failed to start helper container: %w&quot;, err)
+	}
+</code></pre>
+    <p>Fix: drop the drain&#39;s <code>ctx.Done()</code> arm, and start the same drain before returning <code>ctx.Err()</code>.</p>
+    </div>
+    <div class="card card-suggestion" data-file="pkg/rancher-desktop/pages/volumes/files/_name.vue">
+      <div class="finding-title" id="S6">
+        <span class="finding-num">S6.</span> The page looks its volume up in store state <span class="pill pill-codex">Codex GPT 6.3 Astra</span><a href="#S6" class="pilcrow">&#182;</a>
+      </div>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/0e9e59fa090e774a172d418a22046b949193b6dd/pkg/rancher-desktop/pages/volumes/files/_name.vue#L178-L192">pkg/rancher-desktop/pages/volumes/files/_name.vue</a></div>
+      <pre data-start="178" data-line="183-187"><code class="language-ts">  const name = volumeName.value;
+
+  // Volume `metadata.name` is a Kubernetes object name (RFC 1123 subdomain).
+  return !!name &amp;&amp; /^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$/.test(name);
+});
+const allVolumes = computed(() =&gt; store.state[&#39;container-engine&#39;].volumes);
+/** The `Volume` mirror object matching the current volume&#39;s object name. */
+const matchedVolume = computed(() =&gt; {
+  return (allVolumes.value ?? []).find(volume =&gt; volume.metadata?.name === volumeName.value);
+});
+const matchedVolumeUID = computed(() =&gt; matchedVolume.value?.metadata?.uid);
+const volumeMissing = computed(() =&gt; allVolumes.value &amp;&amp; !matchedVolume.value);
+/** The volume&#39;s engine-side name, for display purposes; falls back to the object name. */
+const displayName = computed(() =&gt; matchedVolume.value?.status?.name ?? volumeName.value);
+const pathSegments = computed(() =&gt; {</code></pre>
+    <p>The repo context asks new component code to answer questions about store state through getters. This lookup is new in the PR, because the merge-base page asked <code>ddClient</code> instead, and <a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/0e9e59fa090e774a172d418a22046b949193b6dd/pkg/rancher-desktop/store/container-engine.ts#L94"><code>container-engine.ts:94</code></a> already has the matching <code>containerById</code>. Round 1 dropped the same suggestion as a style preference; the repo context&#39;s rule decides it.</p>
+      <div class="code-file-header"><a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/0e9e59fa090e774a172d418a22046b949193b6dd/pkg/rancher-desktop/store/container-engine.ts#L89-L99">pkg/rancher-desktop/store/container-engine.ts</a></div>
+      <pre data-start="89" data-line="94"><code class="language-typescript">      return state.selectedNamespace;
+    }
+    return getters.namespaces.includes(&#39;default&#39;) ? &#39;default&#39; : getters.namespaces[0];
+  },
+  /** Get a container by its ID */
+  containerById(state) {
+    return (id: string) =&gt; state.containers?.find(container =&gt; container.metadata?.name === id);
+  },
+} satisfies GetterTree&lt;ContainerEngineState&gt;;
+
+export const mutations = {</code></pre>
+    <p>Fix: add a getter that finds a volume by mirror name, and keep the difference between an unloaded list and a missing volume.</p>
+    </div>
+    <hr>
+    <h2 id="design-observations" class="section-design">Design Observations <a href="#design-observations" class="pilcrow">&#182;</a></h2>
+
+    <div class="card card-design">
+    <h3 id="concerns">Concerns <a href="#concerns" class="pilcrow">&#182;</a></h3>
+    <ul>
+      <li><strong>Every listing now depends on dockerd&#39;s pidfile and the guest&#39;s PID namespace</strong> (in-scope) <span class="pill pill-claude">Claude Opus 5.5</span> <span class="pill pill-codex">Codex GPT 6.3 Astra</span>. Plain local volumes skip the mount check, yet the helper still binds <code>/var/run/docker.pid</code> and sets <code>PidMode: &quot;host&quot;</code> for them. A missing pidfile would fail every listing, and S1&#39;s escape needs the shared PID namespace. Setting both only for volumes with <code>type</code> or <code>device</code> options keeps them where the mount check reads them. A <code>ContainerList</code> filtered on <code>volume=&lt;name&gt;</code>, raised in round 4, would remove both. The pidfile is in place on Windows, Linux and macOS Intel, because every listing binds it and CI&#39;s BATS jobs on those three passed all seven volume-files tests.</li>
+      <li><strong>Each listing starts a container</strong> (future) <span class="pill pill-codex">Codex GPT 6.3 Astra</span> <span class="pill pill-gemini">Gemini 3.5 Flash</span>. Raised in every round; the deferred in-guest agent would end it.</li>
+    </ul>
+    <h3 id="strengths">Strengths <a href="#strengths" class="pilcrow">&#182;</a></h3>
+    <ul>
+      <li><em></em>The pidfile fixes the <code>dockerd</code> collision at its cause<em></em> (in-scope) <span class="pill pill-claude">Claude Opus 5.5</span> <span class="pill pill-gemini">Gemini 3.5 Flash</span>. With <code>pidof dockerd</code> restored, the new tmpfs BATS test failed in a local run.</li>
+      <li><em></em><code>files === undefined</code> replaces <code>isLoading</code><em></em> (in-scope) <span class="pill pill-claude">Claude Opus 5.5</span>, so the loading state can&#39;t disagree with the data.</li>
+      <li><strong>Round 4&#39;s three page guards each fail a test when deleted</strong> (in-scope) <span class="pill pill-claude">Claude Opus 5.5</span> <span class="pill pill-codex">Codex GPT 6.3 Astra</span> <span class="pill pill-gemini">Gemini 3.5 Flash</span>.</li>
+    </ul>
+    </div>
+    <hr>
+    <h2 id="testing-assessment">Testing Assessment <a href="#testing-assessment" class="pilcrow">&#182;</a></h2>
+
+    <div class="card card-neutral">
+    <ul>
+      <li><strong>I1 (required):</strong> the failure is silent and depends on timing, and the code is a bug fix.</li>
+      <li><strong>I2 (required):</strong> a bug fix whose regression shows a misleading answer.</li>
+      <li><strong>Optional:</strong> S3. The <code>copyErr</code> branch (<a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/0e9e59fa090e774a172d418a22046b949193b6dd/rdd/pkg/controllers/app/engine/controllers/docker_volume_files.go#L292"><code>docker_volume_files.go:292</code></a>) and the <code>getExitCodeFailure</code> call after a failed mount-info read (line 308) fail loudly and need fault injection or an in-memory moby transport, so they drop.</li>
+    </ul>
+    <p>What the consolidator ran:</p>
+    <ul>
+      <li><strong>Jest:</strong> the volume-files spec passed 15 of 15 at the review SHA and 17 of 17 with I1&#39;s patch; ESLint is clean on the patched spec. Three older tests still print an uncaptured <code>console.error</code>.</li>
+      <li><strong>Mutations:</strong> as shown in I1. With the shipped spec, four of the eight page mutations pass all 15 tests. I1&#39;s patch catches three of them, and the user can&#39;t see the fourth (line 237).</li>
+      <li><strong>Go:</strong> <code>go test ./pkg/controllers/app/engine/controllers/ ./pkg/controllers/mock/</code> passed at the review SHA.</li>
+      <li><strong>Live probes:</strong> a scratch instance (<code>RDD_INSTANCE=vol5</code>, moby, built from the review SHA) showed <code>NOT_MOUNTED</code> for a subdirectory of an unused tmpfs volume, and S1&#39;s escape through <code>/proc/&lt;pid&gt;/root</code> and <code>/proc/&lt;pid&gt;/cwd</code>. A helper run there compared <code>pwd -P</code> with <code>readlink -f</code>.</li>
+      <li><strong>BATS:</strong> the seven volume-files tests passed on a separate instance at the review SHA; with <code>pidof dockerd</code> restored, the tmpfs test failed. I2&#39;s probe ran the patched test with both orders.</li>
+      <li><strong>CI:</strong> 54 checks on <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/0e9e59fa0"><code>0e9e59fa0</code></a> passed and 6 were skipped. The <code>bats-app-engines</code> jobs on Windows, Ubuntu and macOS Intel ran all seven volume-files tests.</li>
+    </ul>
+    </div>
+    <hr>
+    <h2 id="documentation-assessment">Documentation Assessment <a href="#documentation-assessment" class="pilcrow">&#182;</a></h2>
+
+    <div class="card card-neutral">
+    <p><code>api_containers.md</code> matches the handler&#39;s response shapes and both error codes. It doesn&#39;t list the 400, 404 and 501 statuses; the page treats every non-OK status alike, so that is optional. S4 covers the misleading error message and the <code>passthroughURL</code> comment.</p>
+    </div>
+    <hr>
+    <h2 id="commit-structure">Commit Structure <a href="#commit-structure" class="pilcrow">&#182;</a></h2>
+
+    <div class="card card-neutral">
+    <p><a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/0b55150b2"><code>0b55150b2</code></a> says it &quot;adds tests for the previous commit&quot;, and <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/66c9bae23"><code>66c9bae23</code></a> says it &quot;fixes the tests from the previous commit&quot;, so each belongs folded into the commit before it. <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/28e58fbe7"><code>28e58fbe7</code></a>&#39;s message doesn&#39;t mention the pidfile or host PID mode. Round 4 raised the same points.</p>
+    </div>
+    <hr>
+    <h2 id="acknowledged-limitations">Acknowledged Limitations <a href="#acknowledged-limitations" class="pilcrow">&#182;</a></h2>
+
+    <div class="card card-neutral">
+    <p>Declined in prior rounds:</p>
+    <ul>
+      <li><strong>Unusual file names</strong>, declined in round 1: the author wants an in-guest agent that returns names as JSON, and <a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/0e9e59fa090e774a172d418a22046b949193b6dd/rdd/pkg/controllers/app/engine/controllers/docker_volume_files.go#L71-L73"><code>docker_volume_files.go:71-73</code></a> says so.</li>
+      <li><strong>Device nodes, pipes and sockets</strong>, declined in round 1: the regex admits only <code>d</code>, <code>l</code> and <code>-</code>.</li>
+      <li><strong>A route parameter that changes under a mounted page</strong>, declined in round 1: the app doesn&#39;t have an address bar.</li>
+    </ul>
+    <p>Raised in four rounds without an answer:</p>
+    <ul>
+      <li><strong>A 400 says only &quot;Invalid argument&quot;</strong> (<a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/0e9e59fa090e774a172d418a22046b949193b6dd/rdd/pkg/controllers/app/engine/controllers/volume_passthrough.go#L148"><code>volume_passthrough.go:148</code></a>).</li>
+      <li><strong>The mock diverges from the engine</strong>: it answers 404 where the engine answers 400 and lacks a <code>NOT_MOUNTED</code> fixture.</li>
+      <li><strong>The page spec leaks state</strong>: <code>jest.restoreAllMocks()</code> doesn&#39;t undo <code>global.fetch ??=</code> (<code>_name.spec.ts:59</code>). The two new failing-listing tests capture <code>console.error</code>; three older ones still print it.</li>
+    </ul>
+    <p>Resolved since round 4: the 405 guard and the host-mount prefix check now have tests.</p>
+    <p>Also:</p>
+    <ul>
+      <li>The PR defers file contents, the in-guest agent and containerd support; <code>containerd_watcher.go</code> returns <code>errVolumeFilesNotSupported</code>, and the handler answers 501.</li>
+      <li>Do not re-suggest closing the <code>ImagePull</code> stream, <code>strings.LastIndex</code> in the symlink split, a timeout on the deferred <code>ContainerRemove</code>, <code>pidof -s</code>, or quotes around the path in the <code>&#39;&#39;</code> arm&#39;s message. The handler replaces that message with a fixed &quot;Path not found&quot;.</li>
+    </ul>
+    </div>
+    <hr>
+    <h2 id="unresolved-feedback">Unresolved Feedback <a href="#unresolved-feedback" class="pilcrow">&#182;</a></h2>
+
+    <div class="card card-neutral">
+    <p>The author didn&#39;t reply to round 4&#39;s report in the PR; the delta answers it in code. Round 4&#39;s I1, I3, S5 and S6 are fixed. Its I2 and S1 are fixed, but they still lack the test that I2 above proposes. Its S2 is fixed, but it still lacks the tests in I1 above, and S2 above covers a gap it left. Its S3 is fixed for an empty <code>readlink</code> result, and S1 above covers the <code>/proc/&lt;pid&gt;/root</code> links it still lets through. Its S4 is unchanged and appears above as S5.</p>
+    </div>
+    <hr>
+    <h2 id="agent-performance-retro">Agent Performance Retro <a href="#agent-performance-retro" class="pilcrow">&#182;</a></h2>
+
+    <div class="card card-neutral">
+    <h3 id="claude-opus-5-5"><span class="pill pill-claude">Claude Opus 5.5</span> <a href="#claude-opus-5-5" class="pilcrow">&#182;</a></h3>
+    <p>Claude found I1 with a Jest reproducer whose results the consolidator&#39;s mutation runs matched, and it alone saw that the nested missing-directory case can&#39;t tell the new <code>&#39;&#39;</code> arm from the old one. Its table of round 4&#39;s branches agreed with every executed mutation. It called round 4&#39;s S3 fixed by reasoning from busybox semantics, and the live run found the <code>/proc/&lt;pid&gt;/root</code> path still open. It couldn&#39;t start a VM, so it correctly marked I2 as unproven, and the consolidator&#39;s BATS probe then confirmed I2.</p>
+    <h3 id="codex-gpt-6-3-astra"><span class="pill pill-codex">Codex GPT 6.3 Astra</span> <a href="#codex-gpt-6-3-astra" class="pilcrow">&#182;</a></h3>
+    <p>Codex alone found S2 and S6, and its S2 reproducer failed as quoted, while its fix passed. Its in-memory moby transport tested the exit-code ordering and the error paths without Docker. It overrated severity again. S2 needs a volume recreated while the page is open and clears at the next refresh, and the stand-in test in S3 already failed when <code>pidof</code> came back. Its I4, the untested <code>copyErr</code> branch and exit-code check after a failed mount-info read, describes the code correctly, but the test needs new infrastructure, so it dropped. It also called round 4&#39;s S3 resolved, after testing the <code>case</code> statement with a stub <code>readlink</code>.</p>
+    <h3 id="gemini-3-1-pro"><span class="pill pill-gemini">Gemini 3.1 Pro</span> <a href="#gemini-3-1-pro" class="pilcrow">&#182;</a></h3>
+    <p>Gemini 3.1 Pro raised only round 4&#39;s wait leak as a finding and named the unpinned UID watch in its Testing section. It called round 4&#39;s S3 addressed after checking only the <code>printf</code> quoting. It left two mutations in its worktree: a refresh condition in <code>_name.vue</code> and a deleted <code>getExitCodeFailure</code> call in <code>docker_volume_files.go</code>; its review mentions neither. Its Unresolved Feedback links point at PR 1457 of <code>rancher-sandbox/rancher-desktop</code>, not this repository.</p>
+    <h3 id="gemini-3-5-flash"><span class="pill pill-gemini">Gemini 3.5 Flash</span> <a href="#gemini-3-5-flash" class="pilcrow">&#182;</a></h3>
+    <p>Flash found I1 with a working test and the misleading mount message. Its Testing section says the nested missing-directory case pins the <code>&#39;&#39;</code> arm, which it doesn&#39;t. Its suggestion about the lost quotes in that arm&#39;s message describes the code correctly, but the handler replaces the message with a fixed &quot;Path not found&quot;, so it was dropped.</p>
+    <h3 id="summary">Summary <a href="#summary" class="pilcrow">&#182;</a></h3>
+    <table class="retro-table">
+      <thead><tr><th></th><th><span class="pill pill-claude">Claude Opus 5.5</span></th><th><span class="pill pill-codex">Codex GPT 6.3 Astra</span></th><th><span class="pill pill-gemini">Gemini 3.1 Pro</span></th><th><span class="pill pill-gemini">Gemini 3.5 Flash</span></th></tr></thead>
+      <tbody>
+        <tr><td>Duration</td><td>9m 27s</td><td>10m 41s</td><td>11m 44s</td><td>14m 35s</td></tr>
+        <tr><td>Findings</td><td>2I 2S</td><td>2I 5S</td><td>1I 1S</td><td>1I 1S</td></tr>
+        <tr><td>Tool calls</td><td>43 (Bash 36, Read 7)</td><td>55 (exec 42, stdin 12, shell 1)</td><td>57 (run<em>shell</em>command 57)</td><td>78 (run<em>shell</em>command 40, read<em>file 20, grep</em>search 8)</td></tr>
+        <tr><td>Design observations</td><td>3</td><td>8</td><td>0</td><td>3</td></tr>
+        <tr><td>False positives</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+        <tr><td>Unique insights</td><td>1</td><td>2</td><td>0</td><td>0</td></tr>
+        <tr><td>Files reviewed</td><td>28</td><td>28</td><td>28</td><td>28</td></tr>
+        <tr><td>Coverage misses</td><td>0</td><td>0</td><td>1</td><td>1</td></tr>
+        <tr><td><strong>Totals</strong></td><td><strong>2I 2S</strong></td><td><strong>2I 5S</strong></td><td><strong>1I 1S</strong></td><td><strong>1I 1S</strong></td></tr>
+        <tr><td>Downgraded</td><td>0</td><td>2</td><td>0</td><td>0</td></tr>
+        <tr><td>Dropped</td><td>0</td><td>1</td><td>0</td><td>2</td></tr>
+      </tbody>
+    </table>
+    <p><strong>Reconciliation:</strong> Codex I1 (status gap) and I5 (stand-in wait): important → S2, S3. Codex I4 dropped under the Testing rubric&#39;s drop rule. Codex I2, Flash I1 and Gemini 3.1 Pro&#39;s Testing note on the UID watch merged into I1 (Gemini&#39;s note: suggestion → important). Codex I3 merged into I2. Claude S1 → S3, Claude S2, Codex S2, Codex S4 and Flash S2 → S4, Codex S1 and Gemini 3.1 Pro S1 → S5, Codex S3 → S6. Flash S1 and S3 dropped.</p>
+    <p>Claude gave the most value, with I1 and I2 and a branch table that matched every mutation. Codex found the most verified suggestions. All four agents called round 4&#39;s S3 fixed, so S1 came from the consolidator&#39;s live run.</p>
+    </div>
+    <hr>
+    <h2 id="review-process-notes">Review Process Notes <a href="#review-process-notes" class="pilcrow">&#182;</a></h2>
+
+    <div class="card card-neutral">
+    <h3 id="skill-improvements">Skill improvements <a href="#skill-improvements" class="pilcrow">&#182;</a></h3>
+    <ul>
+      <li>When a prior round&#39;s fix closes one input to a containment check, verify the check against inputs where its model of the filesystem and the kernel&#39;s disagree, such as <code>/proc/&lt;pid&gt;/root</code> and <code>/proc/&lt;pid&gt;/cwd</code> links, bind mounts and paths the checker cannot see. Agents that verify a fix against the reported input call it complete.</li>
+      <li>A dependency claim in the prompt (&quot;the client is unchanged between bases&quot;) comes from a manifest diff; grep it by module path, not by a pattern that assumes the line&#39;s layout. This round&#39;s prompt stated the moby client was unchanged across the rebase, and it had moved from v0.6.3 to v0.6.4.</li>
+    </ul>
+    </div>
+  </main>
+  <script>window.Prism = window.Prism || {}; Prism.manual = true;</script>
+  <script>
+/**
+ * Minified by jsDelivr using Terser v5.39.0.
+ * Original file: /npm/prismjs@1.29.0/prism.js
+ *
+ * Do NOT use SRI with dynamically generated files! More information: https://www.jsdelivr.com/using-sri-with-dynamic-files
+ */
+var _self="undefined"!=typeof window?window:"undefined"!=typeof WorkerGlobalScope&&self instanceof WorkerGlobalScope?self:{},Prism=function(e){var t=/(?:^|\s)lang(?:uage)?-([\w-]+)(?=\s|$)/i,n=0,a={},r={manual:e.Prism&&e.Prism.manual,disableWorkerMessageHandler:e.Prism&&e.Prism.disableWorkerMessageHandler,util:{encode:function e(t){return t instanceof s?new s(t.type,e(t.content),t.alias):Array.isArray(t)?t.map(e):t.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/\u00a0/g," ")},type:function(e){return Object.prototype.toString.call(e).slice(8,-1)},objId:function(e){return e.__id||Object.defineProperty(e,"__id",{value:++n}),e.__id},clone:function e(t,n){var a,s;switch(n=n||{},r.util.type(t)){case"Object":if(s=r.util.objId(t),n[s])return n[s];for(var i in a={},n[s]=a,t)t.hasOwnProperty(i)&&(a[i]=e(t[i],n));return a;case"Array":return s=r.util.objId(t),n[s]?n[s]:(a=[],n[s]=a,t.forEach((function(t,r){a[r]=e(t,n)})),a);default:return t}},getLanguage:function(e){for(;e;){var n=t.exec(e.className);if(n)return n[1].toLowerCase();e=e.parentElement}return"none"},setLanguage:function(e,n){e.className=e.className.replace(RegExp(t,"gi"),""),e.classList.add("language-"+n)},currentScript:function(){if("undefined"==typeof document)return null;if("currentScript"in document)return document.currentScript;try{throw new Error}catch(a){var e=(/at [^(\r\n]*\((.*):[^:]+:[^:]+\)$/i.exec(a.stack)||[])[1];if(e){var t=document.getElementsByTagName("script");for(var n in t)if(t[n].src==e)return t[n]}return null}},isActive:function(e,t,n){for(var a="no-"+t;e;){var r=e.classList;if(r.contains(t))return!0;if(r.contains(a))return!1;e=e.parentElement}return!!n}},languages:{plain:a,plaintext:a,text:a,txt:a,extend:function(e,t){var n=r.util.clone(r.languages[e]);for(var a in t)n[a]=t[a];return n},insertBefore:function(e,t,n,a){var s=(a=a||r.languages)[e],i={};for(var o in s)if(s.hasOwnProperty(o)){if(o==t)for(var l in n)n.hasOwnProperty(l)&&(i[l]=n[l]);n.hasOwnProperty(o)||(i[o]=s[o])}var u=a[e];return a[e]=i,r.languages.DFS(r.languages,(function(t,n){n===u&&t!=e&&(this[t]=i)})),i},DFS:function e(t,n,a,s){s=s||{};var i=r.util.objId;for(var o in t)if(t.hasOwnProperty(o)){n.call(t,o,t[o],a||o);var l=t[o],u=r.util.type(l);"Object"!==u||s[i(l)]?"Array"!==u||s[i(l)]||(s[i(l)]=!0,e(l,n,o,s)):(s[i(l)]=!0,e(l,n,null,s))}}},plugins:{},highlightAll:function(e,t){r.highlightAllUnder(document,e,t)},highlightAllUnder:function(e,t,n){var a={callback:n,container:e,selector:'code[class*="language-"], [class*="language-"] code, code[class*="lang-"], [class*="lang-"] code'};r.hooks.run("before-highlightall",a),a.elements=Array.prototype.slice.apply(a.container.querySelectorAll(a.selector)),r.hooks.run("before-all-elements-highlight",a);for(var s,i=0;s=a.elements[i++];)r.highlightElement(s,!0===t,a.callback)},highlightElement:function(t,n,a){var s=r.util.getLanguage(t),i=r.languages[s];r.util.setLanguage(t,s);var o=t.parentElement;o&&"pre"===o.nodeName.toLowerCase()&&r.util.setLanguage(o,s);var l={element:t,language:s,grammar:i,code:t.textContent};function u(e){l.highlightedCode=e,r.hooks.run("before-insert",l),l.element.innerHTML=l.highlightedCode,r.hooks.run("after-highlight",l),r.hooks.run("complete",l),a&&a.call(l.element)}if(r.hooks.run("before-sanity-check",l),(o=l.element.parentElement)&&"pre"===o.nodeName.toLowerCase()&&!o.hasAttribute("tabindex")&&o.setAttribute("tabindex","0"),!l.code)return r.hooks.run("complete",l),void(a&&a.call(l.element));if(r.hooks.run("before-highlight",l),l.grammar)if(n&&e.Worker){var g=new Worker(r.filename);g.onmessage=function(e){u(e.data)},g.postMessage(JSON.stringify({language:l.language,code:l.code,immediateClose:!0}))}else u(r.highlight(l.code,l.grammar,l.language));else u(r.util.encode(l.code))},highlight:function(e,t,n){var a={code:e,grammar:t,language:n};if(r.hooks.run("before-tokenize",a),!a.grammar)throw new Error('The language "'+a.language+'" has no grammar.');return a.tokens=r.tokenize(a.code,a.grammar),r.hooks.run("after-tokenize",a),s.stringify(r.util.encode(a.tokens),a.language)},tokenize:function(e,t){var n=t.rest;if(n){for(var a in n)t[a]=n[a];delete t.rest}var r=new l;return u(r,r.head,e),o(e,r,t,r.head,0),function(e){var t=[],n=e.head.next;for(;n!==e.tail;)t.push(n.value),n=n.next;return t}(r)},hooks:{all:{},add:function(e,t){var n=r.hooks.all;n[e]=n[e]||[],n[e].push(t)},run:function(e,t){var n=r.hooks.all[e];if(n&&n.length)for(var a,s=0;a=n[s++];)a(t)}},Token:s};function s(e,t,n,a){this.type=e,this.content=t,this.alias=n,this.length=0|(a||"").length}function i(e,t,n,a){e.lastIndex=t;var r=e.exec(n);if(r&&a&&r[1]){var s=r[1].length;r.index+=s,r[0]=r[0].slice(s)}return r}function o(e,t,n,a,l,c){for(var d in n)if(n.hasOwnProperty(d)&&n[d]){var p=n[d];p=Array.isArray(p)?p:[p];for(var m=0;m<p.length;++m){if(c&&c.cause==d+","+m)return;var h=p[m],f=h.inside,v=!!h.lookbehind,b=!!h.greedy,y=h.alias;if(b&&!h.pattern.global){var F=h.pattern.toString().match(/[imsuy]*$/)[0];h.pattern=RegExp(h.pattern.source,F+"g")}for(var x=h.pattern||h,k=a.next,w=l;k!==t.tail&&!(c&&w>=c.reach);w+=k.value.length,k=k.next){var A=k.value;if(t.length>e.length)return;if(!(A instanceof s)){var P,$=1;if(b){if(!(P=i(x,w,e,v))||P.index>=e.length)break;var S=P.index,E=P.index+P[0].length,_=w;for(_+=k.value.length;S>=_;)_+=(k=k.next).value.length;if(w=_-=k.value.length,k.value instanceof s)continue;for(var j=k;j!==t.tail&&(_<E||"string"==typeof j.value);j=j.next)$++,_+=j.value.length;$--,A=e.slice(w,_),P.index-=w}else if(!(P=i(x,0,A,v)))continue;S=P.index;var C=P[0],L=A.slice(0,S),z=A.slice(S+C.length),O=w+A.length;c&&O>c.reach&&(c.reach=O);var T=k.prev;if(L&&(T=u(t,T,L),w+=L.length),g(t,T,$),k=u(t,T,new s(d,f?r.tokenize(C,f):C,y,C)),z&&u(t,k,z),$>1){var M={cause:d+","+m,reach:O};o(e,t,n,k.prev,w,M),c&&M.reach>c.reach&&(c.reach=M.reach)}}}}}}function l(){var e={value:null,prev:null,next:null},t={value:null,prev:e,next:null};e.next=t,this.head=e,this.tail=t,this.length=0}function u(e,t,n){var a=t.next,r={value:n,prev:t,next:a};return t.next=r,a.prev=r,e.length++,r}function g(e,t,n){for(var a=t.next,r=0;r<n&&a!==e.tail;r++)a=a.next;t.next=a,a.prev=t,e.length-=r}if(e.Prism=r,s.stringify=function e(t,n){if("string"==typeof t)return t;if(Array.isArray(t)){var a="";return t.forEach((function(t){a+=e(t,n)})),a}var s={type:t.type,content:e(t.content,n),tag:"span",classes:["token",t.type],attributes:{},language:n},i=t.alias;i&&(Array.isArray(i)?Array.prototype.push.apply(s.classes,i):s.classes.push(i)),r.hooks.run("wrap",s);var o="";for(var l in s.attributes)o+=" "+l+'="'+(s.attributes[l]||"").replace(/"/g,"&quot;")+'"';return"<"+s.tag+' class="'+s.classes.join(" ")+'"'+o+">"+s.content+"</"+s.tag+">"},!e.document)return e.addEventListener?(r.disableWorkerMessageHandler||e.addEventListener("message",(function(t){var n=JSON.parse(t.data),a=n.language,s=n.code,i=n.immediateClose;e.postMessage(r.highlight(s,r.languages[a],a)),i&&e.close()}),!1),r):r;var c=r.util.currentScript();function d(){r.manual||r.highlightAll()}if(c&&(r.filename=c.src,c.hasAttribute("data-manual")&&(r.manual=!0)),!r.manual){var p=document.readyState;"loading"===p||"interactive"===p&&c&&c.defer?document.addEventListener("DOMContentLoaded",d):window.requestAnimationFrame?window.requestAnimationFrame(d):window.setTimeout(d,16)}return r}(_self);
+/**
+ * Prism: Lightweight, robust, elegant syntax highlighting
+ *
+ * @license MIT <https://opensource.org/licenses/MIT>
+ * @author Lea Verou <https://lea.verou.me>
+ * @namespace
+ * @public
+ */"undefined"!=typeof module&&module.exports&&(module.exports=Prism),"undefined"!=typeof global&&(global.Prism=Prism),Prism.languages.markup={comment:{pattern:/<!--(?:(?!<!--)[\s\S])*?-->/,greedy:!0},prolog:{pattern:/<\?[\s\S]+?\?>/,greedy:!0},doctype:{pattern:/<!DOCTYPE(?:[^>"'[\]]|"[^"]*"|'[^']*')+(?:\[(?:[^<"'\]]|"[^"]*"|'[^']*'|<(?!!--)|<!--(?:[^-]|-(?!->))*-->)*\]\s*)?>/i,greedy:!0,inside:{"internal-subset":{pattern:/(^[^\[]*\[)[\s\S]+(?=\]>$)/,lookbehind:!0,greedy:!0,inside:null},string:{pattern:/"[^"]*"|'[^']*'/,greedy:!0},punctuation:/^<!|>$|[[\]]/,"doctype-tag":/^DOCTYPE/i,name:/[^\s<>'"]+/}},cdata:{pattern:/<!\[CDATA\[[\s\S]*?\]\]>/i,greedy:!0},tag:{pattern:/<\/?(?!\d)[^\s>\/=$<%]+(?:\s(?:\s*[^\s>\/=]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s'">=]+(?=[\s>]))|(?=[\s/>])))+)?\s*\/?>/,greedy:!0,inside:{tag:{pattern:/^<\/?[^\s>\/]+/,inside:{punctuation:/^<\/?/,namespace:/^[^\s>\/:]+:/}},"special-attr":[],"attr-value":{pattern:/=\s*(?:"[^"]*"|'[^']*'|[^\s'">=]+)/,inside:{punctuation:[{pattern:/^=/,alias:"attr-equals"},{pattern:/^(\s*)["']|["']$/,lookbehind:!0}]}},punctuation:/\/?>/,"attr-name":{pattern:/[^\s>\/]+/,inside:{namespace:/^[^\s>\/:]+:/}}}},entity:[{pattern:/&[\da-z]{1,8};/i,alias:"named-entity"},/&#x?[\da-f]{1,8};/i]},Prism.languages.markup.tag.inside["attr-value"].inside.entity=Prism.languages.markup.entity,Prism.languages.markup.doctype.inside["internal-subset"].inside=Prism.languages.markup,Prism.hooks.add("wrap",(function(e){"entity"===e.type&&(e.attributes.title=e.content.replace(/&amp;/,"&"))})),Object.defineProperty(Prism.languages.markup.tag,"addInlined",{value:function(e,t){var n={};n["language-"+t]={pattern:/(^<!\[CDATA\[)[\s\S]+?(?=\]\]>$)/i,lookbehind:!0,inside:Prism.languages[t]},n.cdata=/^<!\[CDATA\[|\]\]>$/i;var a={"included-cdata":{pattern:/<!\[CDATA\[[\s\S]*?\]\]>/i,inside:n}};a["language-"+t]={pattern:/[\s\S]+/,inside:Prism.languages[t]};var r={};r[e]={pattern:RegExp(/(<__[^>]*>)(?:<!\[CDATA\[(?:[^\]]|\](?!\]>))*\]\]>|(?!<!\[CDATA\[)[\s\S])*?(?=<\/__>)/.source.replace(/__/g,(function(){return e})),"i"),lookbehind:!0,greedy:!0,inside:a},Prism.languages.insertBefore("markup","cdata",r)}}),Object.defineProperty(Prism.languages.markup.tag,"addAttribute",{value:function(e,t){Prism.languages.markup.tag.inside["special-attr"].push({pattern:RegExp(/(^|["'\s])/.source+"(?:"+e+")"+/\s*=\s*(?:"[^"]*"|'[^']*'|[^\s'">=]+(?=[\s>]))/.source,"i"),lookbehind:!0,inside:{"attr-name":/^[^\s=]+/,"attr-value":{pattern:/=[\s\S]+/,inside:{value:{pattern:/(^=\s*(["']|(?!["'])))\S[\s\S]*(?=\2$)/,lookbehind:!0,alias:[t,"language-"+t],inside:Prism.languages[t]},punctuation:[{pattern:/^=/,alias:"attr-equals"},/"|'/]}}}})}}),Prism.languages.html=Prism.languages.markup,Prism.languages.mathml=Prism.languages.markup,Prism.languages.svg=Prism.languages.markup,Prism.languages.xml=Prism.languages.extend("markup",{}),Prism.languages.ssml=Prism.languages.xml,Prism.languages.atom=Prism.languages.xml,Prism.languages.rss=Prism.languages.xml,function(e){var t=/(?:"(?:\\(?:\r\n|[\s\S])|[^"\\\r\n])*"|'(?:\\(?:\r\n|[\s\S])|[^'\\\r\n])*')/;e.languages.css={comment:/\/\*[\s\S]*?\*\//,atrule:{pattern:RegExp("@[\\w-](?:"+/[^;{\s"']|\s+(?!\s)/.source+"|"+t.source+")*?"+/(?:;|(?=\s*\{))/.source),inside:{rule:/^@[\w-]+/,"selector-function-argument":{pattern:/(\bselector\s*\(\s*(?![\s)]))(?:[^()\s]|\s+(?![\s)])|\((?:[^()]|\([^()]*\))*\))+(?=\s*\))/,lookbehind:!0,alias:"selector"},keyword:{pattern:/(^|[^\w-])(?:and|not|only|or)(?![\w-])/,lookbehind:!0}}},url:{pattern:RegExp("\\burl\\((?:"+t.source+"|"+/(?:[^\\\r\n()"']|\\[\s\S])*/.source+")\\)","i"),greedy:!0,inside:{function:/^url/i,punctuation:/^\(|\)$/,string:{pattern:RegExp("^"+t.source+"$"),alias:"url"}}},selector:{pattern:RegExp("(^|[{}\\s])[^{}\\s](?:[^{};\"'\\s]|\\s+(?![\\s{])|"+t.source+")*(?=\\s*\\{)"),lookbehind:!0},string:{pattern:t,greedy:!0},property:{pattern:/(^|[^-\w\xA0-\uFFFF])(?!\s)[-_a-z\xA0-\uFFFF](?:(?!\s)[-\w\xA0-\uFFFF])*(?=\s*:)/i,lookbehind:!0},important:/!important\b/i,function:{pattern:/(^|[^-a-z0-9])[-a-z0-9]+(?=\()/i,lookbehind:!0},punctuation:/[(){};:,]/},e.languages.css.atrule.inside.rest=e.languages.css;var n=e.languages.markup;n&&(n.tag.addInlined("style","css"),n.tag.addAttribute("style","css"))}(Prism),Prism.languages.clike={comment:[{pattern:/(^|[^\\])\/\*[\s\S]*?(?:\*\/|$)/,lookbehind:!0,greedy:!0},{pattern:/(^|[^\\:])\/\/.*/,lookbehind:!0,greedy:!0}],string:{pattern:/(["'])(?:\\(?:\r\n|[\s\S])|(?!\1)[^\\\r\n])*\1/,greedy:!0},"class-name":{pattern:/(\b(?:class|extends|implements|instanceof|interface|new|trait)\s+|\bcatch\s+\()[\w.\\]+/i,lookbehind:!0,inside:{punctuation:/[.\\]/}},keyword:/\b(?:break|catch|continue|do|else|finally|for|function|if|in|instanceof|new|null|return|throw|try|while)\b/,boolean:/\b(?:false|true)\b/,function:/\b\w+(?=\()/,number:/\b0x[\da-f]+\b|(?:\b\d+(?:\.\d*)?|\B\.\d+)(?:e[+-]?\d+)?/i,operator:/[<>]=?|[!=]=?=?|--?|\+\+?|&&?|\|\|?|[?*/~^%]/,punctuation:/[{}[\];(),.:]/},Prism.languages.javascript=Prism.languages.extend("clike",{"class-name":[Prism.languages.clike["class-name"],{pattern:/(^|[^$\w\xA0-\uFFFF])(?!\s)[_$A-Z\xA0-\uFFFF](?:(?!\s)[$\w\xA0-\uFFFF])*(?=\.(?:constructor|prototype))/,lookbehind:!0}],keyword:[{pattern:/((?:^|\})\s*)catch\b/,lookbehind:!0},{pattern:/(^|[^.]|\.\.\.\s*)\b(?:as|assert(?=\s*\{)|async(?=\s*(?:function\b|\(|[$\w\xA0-\uFFFF]|$))|await|break|case|class|const|continue|debugger|default|delete|do|else|enum|export|extends|finally(?=\s*(?:\{|$))|for|from(?=\s*(?:['"]|$))|function|(?:get|set)(?=\s*(?:[#\[$\w\xA0-\uFFFF]|$))|if|implements|import|in|instanceof|interface|let|new|null|of|package|private|protected|public|return|static|super|switch|this|throw|try|typeof|undefined|var|void|while|with|yield)\b/,lookbehind:!0}],function:/#?(?!\s)[_$a-zA-Z\xA0-\uFFFF](?:(?!\s)[$\w\xA0-\uFFFF])*(?=\s*(?:\.\s*(?:apply|bind|call)\s*)?\()/,number:{pattern:RegExp(/(^|[^\w$])/.source+"(?:"+/NaN|Infinity/.source+"|"+/0[bB][01]+(?:_[01]+)*n?/.source+"|"+/0[oO][0-7]+(?:_[0-7]+)*n?/.source+"|"+/0[xX][\dA-Fa-f]+(?:_[\dA-Fa-f]+)*n?/.source+"|"+/\d+(?:_\d+)*n/.source+"|"+/(?:\d+(?:_\d+)*(?:\.(?:\d+(?:_\d+)*)?)?|\.\d+(?:_\d+)*)(?:[Ee][+-]?\d+(?:_\d+)*)?/.source+")"+/(?![\w$])/.source),lookbehind:!0},operator:/--|\+\+|\*\*=?|=>|&&=?|\|\|=?|[!=]==|<<=?|>>>?=?|[-+*/%&|^!=<>]=?|\.{3}|\?\?=?|\?\.?|[~:]/}),Prism.languages.javascript["class-name"][0].pattern=/(\b(?:class|extends|implements|instanceof|interface|new)\s+)[\w.\\]+/,Prism.languages.insertBefore("javascript","keyword",{regex:{pattern:RegExp(/((?:^|[^$\w\xA0-\uFFFF."'\])\s]|\b(?:return|yield))\s*)/.source+/\//.source+"(?:"+/(?:\[(?:[^\]\\\r\n]|\\.)*\]|\\.|[^/\\\[\r\n])+\/[dgimyus]{0,7}/.source+"|"+/(?:\[(?:[^[\]\\\r\n]|\\.|\[(?:[^[\]\\\r\n]|\\.|\[(?:[^[\]\\\r\n]|\\.)*\])*\])*\]|\\.|[^/\\\[\r\n])+\/[dgimyus]{0,7}v[dgimyus]{0,7}/.source+")"+/(?=(?:\s|\/\*(?:[^*]|\*(?!\/))*\*\/)*(?:$|[\r\n,.;:})\]]|\/\/))/.source),lookbehind:!0,greedy:!0,inside:{"regex-source":{pattern:/^(\/)[\s\S]+(?=\/[a-z]*$)/,lookbehind:!0,alias:"language-regex",inside:Prism.languages.regex},"regex-delimiter":/^\/|\/$/,"regex-flags":/^[a-z]+$/}},"function-variable":{pattern:/#?(?!\s)[_$a-zA-Z\xA0-\uFFFF](?:(?!\s)[$\w\xA0-\uFFFF])*(?=\s*[=:]\s*(?:async\s*)?(?:\bfunction\b|(?:\((?:[^()]|\([^()]*\))*\)|(?!\s)[_$a-zA-Z\xA0-\uFFFF](?:(?!\s)[$\w\xA0-\uFFFF])*)\s*=>))/,alias:"function"},parameter:[{pattern:/(function(?:\s+(?!\s)[_$a-zA-Z\xA0-\uFFFF](?:(?!\s)[$\w\xA0-\uFFFF])*)?\s*\(\s*)(?!\s)(?:[^()\s]|\s+(?![\s)])|\([^()]*\))+(?=\s*\))/,lookbehind:!0,inside:Prism.languages.javascript},{pattern:/(^|[^$\w\xA0-\uFFFF])(?!\s)[_$a-z\xA0-\uFFFF](?:(?!\s)[$\w\xA0-\uFFFF])*(?=\s*=>)/i,lookbehind:!0,inside:Prism.languages.javascript},{pattern:/(\(\s*)(?!\s)(?:[^()\s]|\s+(?![\s)])|\([^()]*\))+(?=\s*\)\s*=>)/,lookbehind:!0,inside:Prism.languages.javascript},{pattern:/((?:\b|\s|^)(?!(?:as|async|await|break|case|catch|class|const|continue|debugger|default|delete|do|else|enum|export|extends|finally|for|from|function|get|if|implements|import|in|instanceof|interface|let|new|null|of|package|private|protected|public|return|set|static|super|switch|this|throw|try|typeof|undefined|var|void|while|with|yield)(?![$\w\xA0-\uFFFF]))(?:(?!\s)[_$a-zA-Z\xA0-\uFFFF](?:(?!\s)[$\w\xA0-\uFFFF])*\s*)\(\s*|\]\s*\(\s*)(?!\s)(?:[^()\s]|\s+(?![\s)])|\([^()]*\))+(?=\s*\)\s*\{)/,lookbehind:!0,inside:Prism.languages.javascript}],constant:/\b[A-Z](?:[A-Z_]|\dx?)*\b/}),Prism.languages.insertBefore("javascript","string",{hashbang:{pattern:/^#!.*/,greedy:!0,alias:"comment"},"template-string":{pattern:/`(?:\\[\s\S]|\$\{(?:[^{}]|\{(?:[^{}]|\{[^}]*\})*\})+\}|(?!\$\{)[^\\`])*`/,greedy:!0,inside:{"template-punctuation":{pattern:/^`|`$/,alias:"string"},interpolation:{pattern:/((?:^|[^\\])(?:\\{2})*)\$\{(?:[^{}]|\{(?:[^{}]|\{[^}]*\})*\})+\}/,lookbehind:!0,inside:{"interpolation-punctuation":{pattern:/^\$\{|\}$/,alias:"punctuation"},rest:Prism.languages.javascript}},string:/[\s\S]+/}},"string-property":{pattern:/((?:^|[,{])[ \t]*)(["'])(?:\\(?:\r\n|[\s\S])|(?!\2)[^\\\r\n])*\2(?=\s*:)/m,lookbehind:!0,greedy:!0,alias:"property"}}),Prism.languages.insertBefore("javascript","operator",{"literal-property":{pattern:/((?:^|[,{])[ \t]*)(?!\s)[_$a-zA-Z\xA0-\uFFFF](?:(?!\s)[$\w\xA0-\uFFFF])*(?=\s*:)/m,lookbehind:!0,alias:"property"}}),Prism.languages.markup&&(Prism.languages.markup.tag.addInlined("script","javascript"),Prism.languages.markup.tag.addAttribute(/on(?:abort|blur|change|click|composition(?:end|start|update)|dblclick|error|focus(?:in|out)?|key(?:down|up)|load|mouse(?:down|enter|leave|move|out|over|up)|reset|resize|scroll|select|slotchange|submit|unload|wheel)/.source,"javascript")),Prism.languages.js=Prism.languages.javascript,function(){if(void 0!==Prism&&"undefined"!=typeof document){Element.prototype.matches||(Element.prototype.matches=Element.prototype.msMatchesSelector||Element.prototype.webkitMatchesSelector);var e={js:"javascript",py:"python",rb:"ruby",ps1:"powershell",psm1:"powershell",sh:"bash",bat:"batch",h:"c",tex:"latex"},t="data-src-status",n="loading",a="loaded",r="pre[data-src]:not(["+t+'="'+a+'"]):not(['+t+'="'+n+'"])';Prism.hooks.add("before-highlightall",(function(e){e.selector+=", "+r})),Prism.hooks.add("before-sanity-check",(function(s){var i=s.element;if(i.matches(r)){s.code="",i.setAttribute(t,n);var o=i.appendChild(document.createElement("CODE"));o.textContent="Loading…";var l=i.getAttribute("data-src"),u=s.language;if("none"===u){var g=(/\.(\w+)$/.exec(l)||[,"none"])[1];u=e[g]||g}Prism.util.setLanguage(o,u),Prism.util.setLanguage(i,u);var c=Prism.plugins.autoloader;c&&c.loadLanguages(u),function(e,t,n){var a=new XMLHttpRequest;a.open("GET",e,!0),a.onreadystatechange=function(){4==a.readyState&&(a.status<400&&a.responseText?t(a.responseText):a.status>=400?n("✖ Error "+a.status+" while fetching file: "+a.statusText):n("✖ Error: File does not exist or is empty"))},a.send(null)}(l,(function(e){i.setAttribute(t,a);var n=function(e){var t=/^\s*(\d+)\s*(?:(,)\s*(?:(\d+)\s*)?)?$/.exec(e||"");if(t){var n=Number(t[1]),a=t[2],r=t[3];return a?r?[n,Number(r)]:[n,void 0]:[n,n]}}(i.getAttribute("data-range"));if(n){var r=e.split(/\r\n?|\n/g),s=n[0],l=null==n[1]?r.length:n[1];s<0&&(s+=r.length),s=Math.max(0,Math.min(s-1,r.length)),l<0&&(l+=r.length),l=Math.max(0,Math.min(l,r.length)),e=r.slice(s,l).join("\n"),i.hasAttribute("data-start")||i.setAttribute("data-start",String(s+1))}o.textContent=e,Prism.highlightElement(o)}),(function(e){i.setAttribute(t,"failed"),o.textContent=e}))}})),Prism.plugins.fileHighlight={highlight:function(e){for(var t,n=(e||document).querySelectorAll(r),a=0;t=n[a++];)Prism.highlightElement(t)}};var s=!1;Prism.fileHighlight=function(){s||(console.warn("Prism.fileHighlight is deprecated. Use `Prism.plugins.fileHighlight.highlight` instead."),s=!0),Prism.plugins.fileHighlight.highlight.apply(this,arguments)}}}();
+//# sourceMappingURL=/sm/1f55244a569fc0911044b5e4725a97872b6d85b0662a3429a809bb62f713c381.map
+Prism.languages.go=Prism.languages.extend("clike",{string:{pattern:/(^|[^\\])"(?:\\.|[^"\\\r\n])*"|`[^`]*`/,lookbehind:!0,greedy:!0},keyword:/\b(?:break|case|chan|const|continue|default|defer|else|fallthrough|for|func|go(?:to)?|if|import|interface|map|package|range|return|select|struct|switch|type|var)\b/,boolean:/\b(?:_|false|iota|nil|true)\b/,number:[/\b0(?:b[01_]+|o[0-7_]+)i?\b/i,/\b0x(?:[a-f\d_]+(?:\.[a-f\d_]*)?|\.[a-f\d_]+)(?:p[+-]?\d+(?:_\d+)*)?i?(?!\w)/i,/(?:\b\d[\d_]*(?:\.[\d_]*)?|\B\.\d[\d_]*)(?:e[+-]?[\d_]+)?i?(?!\w)/i],operator:/[*\/%^!=]=?|\+[=+]?|-[=-]?|\|[=|]?|&(?:=|&|\^=?)?|>(?:>=?|=)?|<(?:<=?|=|-)?|:=|\.\.\./,builtin:/\b(?:append|bool|byte|cap|close|complex|complex(?:64|128)|copy|delete|error|float(?:32|64)|u?int(?:8|16|32|64)?|imag|len|make|new|panic|print(?:ln)?|real|recover|rune|string|uintptr)\b/}),Prism.languages.insertBefore("go","string",{char:{pattern:/'(?:\\.|[^'\\\r\n]){0,10}'/,greedy:!0}}),delete Prism.languages.go["class-name"];
+!function(e){var t="\\b(?:BASH|BASHOPTS|BASH_ALIASES|BASH_ARGC|BASH_ARGV|BASH_CMDS|BASH_COMPLETION_COMPAT_DIR|BASH_LINENO|BASH_REMATCH|BASH_SOURCE|BASH_VERSINFO|BASH_VERSION|COLORTERM|COLUMNS|COMP_WORDBREAKS|DBUS_SESSION_BUS_ADDRESS|DEFAULTS_PATH|DESKTOP_SESSION|DIRSTACK|DISPLAY|EUID|GDMSESSION|GDM_LANG|GNOME_KEYRING_CONTROL|GNOME_KEYRING_PID|GPG_AGENT_INFO|GROUPS|HISTCONTROL|HISTFILE|HISTFILESIZE|HISTSIZE|HOME|HOSTNAME|HOSTTYPE|IFS|INSTANCE|JOB|LANG|LANGUAGE|LC_ADDRESS|LC_ALL|LC_IDENTIFICATION|LC_MEASUREMENT|LC_MONETARY|LC_NAME|LC_NUMERIC|LC_PAPER|LC_TELEPHONE|LC_TIME|LESSCLOSE|LESSOPEN|LINES|LOGNAME|LS_COLORS|MACHTYPE|MAILCHECK|MANDATORY_PATH|NO_AT_BRIDGE|OLDPWD|OPTERR|OPTIND|ORBIT_SOCKETDIR|OSTYPE|PAPERSIZE|PATH|PIPESTATUS|PPID|PS1|PS2|PS3|PS4|PWD|RANDOM|REPLY|SECONDS|SELINUX_INIT|SESSION|SESSIONTYPE|SESSION_MANAGER|SHELL|SHELLOPTS|SHLVL|SSH_AUTH_SOCK|TERM|UID|UPSTART_EVENTS|UPSTART_INSTANCE|UPSTART_JOB|UPSTART_SESSION|USER|WINDOWID|XAUTHORITY|XDG_CONFIG_DIRS|XDG_CURRENT_DESKTOP|XDG_DATA_DIRS|XDG_GREETER_DATA_DIR|XDG_MENU_PREFIX|XDG_RUNTIME_DIR|XDG_SEAT|XDG_SEAT_PATH|XDG_SESSION_DESKTOP|XDG_SESSION_ID|XDG_SESSION_PATH|XDG_SESSION_TYPE|XDG_VTNR|XMODIFIERS)\\b",a={pattern:/(^(["']?)\w+\2)[ \t]+\S.*/,lookbehind:!0,alias:"punctuation",inside:null},n={bash:a,environment:{pattern:RegExp("\\$"+t),alias:"constant"},variable:[{pattern:/\$?\(\([\s\S]+?\)\)/,greedy:!0,inside:{variable:[{pattern:/(^\$\(\([\s\S]+)\)\)/,lookbehind:!0},/^\$\(\(/],number:/\b0x[\dA-Fa-f]+\b|(?:\b\d+(?:\.\d*)?|\B\.\d+)(?:[Ee]-?\d+)?/,operator:/--|\+\+|\*\*=?|<<=?|>>=?|&&|\|\||[=!+\-*/%<>^&|]=?|[?~:]/,punctuation:/\(\(?|\)\)?|,|;/}},{pattern:/\$\((?:\([^)]+\)|[^()])+\)|`[^`]+`/,greedy:!0,inside:{variable:/^\$\(|^`|\)$|`$/}},{pattern:/\$\{[^}]+\}/,greedy:!0,inside:{operator:/:[-=?+]?|[!\/]|##?|%%?|\^\^?|,,?/,punctuation:/[\[\]]/,environment:{pattern:RegExp("(\\{)"+t),lookbehind:!0,alias:"constant"}}},/\$(?:\w+|[#?*!@$])/],entity:/\\(?:[abceEfnrtv\\"]|O?[0-7]{1,3}|U[0-9a-fA-F]{8}|u[0-9a-fA-F]{4}|x[0-9a-fA-F]{1,2})/};e.languages.bash={shebang:{pattern:/^#!\s*\/.*/,alias:"important"},comment:{pattern:/(^|[^"{\\$])#.*/,lookbehind:!0},"function-name":[{pattern:/(\bfunction\s+)[\w-]+(?=(?:\s*\(?:\s*\))?\s*\{)/,lookbehind:!0,alias:"function"},{pattern:/\b[\w-]+(?=\s*\(\s*\)\s*\{)/,alias:"function"}],"for-or-select":{pattern:/(\b(?:for|select)\s+)\w+(?=\s+in\s)/,alias:"variable",lookbehind:!0},"assign-left":{pattern:/(^|[\s;|&]|[<>]\()\w+(?:\.\w+)*(?=\+?=)/,inside:{environment:{pattern:RegExp("(^|[\\s;|&]|[<>]\\()"+t),lookbehind:!0,alias:"constant"}},alias:"variable",lookbehind:!0},parameter:{pattern:/(^|\s)-{1,2}(?:\w+:[+-]?)?\w+(?:\.\w+)*(?=[=\s]|$)/,alias:"variable",lookbehind:!0},string:[{pattern:/((?:^|[^<])<<-?\s*)(\w+)\s[\s\S]*?(?:\r?\n|\r)\2/,lookbehind:!0,greedy:!0,inside:n},{pattern:/((?:^|[^<])<<-?\s*)(["'])(\w+)\2\s[\s\S]*?(?:\r?\n|\r)\3/,lookbehind:!0,greedy:!0,inside:{bash:a}},{pattern:/(^|[^\\](?:\\\\)*)"(?:\\[\s\S]|\$\([^)]+\)|\$(?!\()|`[^`]+`|[^"\\`$])*"/,lookbehind:!0,greedy:!0,inside:n},{pattern:/(^|[^$\\])'[^']*'/,lookbehind:!0,greedy:!0},{pattern:/\$'(?:[^'\\]|\\[\s\S])*'/,greedy:!0,inside:{entity:n.entity}}],environment:{pattern:RegExp("\\$?"+t),alias:"constant"},variable:n.variable,function:{pattern:/(^|[\s;|&]|[<>]\()(?:add|apropos|apt|apt-cache|apt-get|aptitude|aspell|automysqlbackup|awk|basename|bash|bc|bconsole|bg|bzip2|cal|cargo|cat|cfdisk|chgrp|chkconfig|chmod|chown|chroot|cksum|clear|cmp|column|comm|composer|cp|cron|crontab|csplit|curl|cut|date|dc|dd|ddrescue|debootstrap|df|diff|diff3|dig|dir|dircolors|dirname|dirs|dmesg|docker|docker-compose|du|egrep|eject|env|ethtool|expand|expect|expr|fdformat|fdisk|fg|fgrep|file|find|fmt|fold|format|free|fsck|ftp|fuser|gawk|git|gparted|grep|groupadd|groupdel|groupmod|groups|grub-mkconfig|gzip|halt|head|hg|history|host|hostname|htop|iconv|id|ifconfig|ifdown|ifup|import|install|ip|java|jobs|join|kill|killall|less|link|ln|locate|logname|logrotate|look|lpc|lpr|lprint|lprintd|lprintq|lprm|ls|lsof|lynx|make|man|mc|mdadm|mkconfig|mkdir|mke2fs|mkfifo|mkfs|mkisofs|mknod|mkswap|mmv|more|most|mount|mtools|mtr|mutt|mv|nano|nc|netstat|nice|nl|node|nohup|notify-send|npm|nslookup|op|open|parted|passwd|paste|pathchk|ping|pkill|pnpm|podman|podman-compose|popd|pr|printcap|printenv|ps|pushd|pv|quota|quotacheck|quotactl|ram|rar|rcp|reboot|remsync|rename|renice|rev|rm|rmdir|rpm|rsync|scp|screen|sdiff|sed|sendmail|seq|service|sftp|sh|shellcheck|shuf|shutdown|sleep|slocate|sort|split|ssh|stat|strace|su|sudo|sum|suspend|swapon|sync|sysctl|tac|tail|tar|tee|time|timeout|top|touch|tr|traceroute|tsort|tty|umount|uname|unexpand|uniq|units|unrar|unshar|unzip|update-grub|uptime|useradd|userdel|usermod|users|uudecode|uuencode|v|vcpkg|vdir|vi|vim|virsh|vmstat|wait|watch|wc|wget|whereis|which|who|whoami|write|xargs|xdg-open|yarn|yes|zenity|zip|zsh|zypper)(?=$|[)\s;|&])/,lookbehind:!0},keyword:{pattern:/(^|[\s;|&]|[<>]\()(?:case|do|done|elif|else|esac|fi|for|function|if|in|select|then|until|while)(?=$|[)\s;|&])/,lookbehind:!0},builtin:{pattern:/(^|[\s;|&]|[<>]\()(?:\.|:|alias|bind|break|builtin|caller|cd|command|continue|declare|echo|enable|eval|exec|exit|export|getopts|hash|help|let|local|logout|mapfile|printf|pwd|read|readarray|readonly|return|set|shift|shopt|source|test|times|trap|type|typeset|ulimit|umask|unalias|unset)(?=$|[)\s;|&])/,lookbehind:!0,alias:"class-name"},boolean:{pattern:/(^|[\s;|&]|[<>]\()(?:false|true)(?=$|[)\s;|&])/,lookbehind:!0},"file-descriptor":{pattern:/\B&\d\b/,alias:"important"},operator:{pattern:/\d?<>|>\||\+=|=[=~]?|!=?|<<[<-]?|[&\d]?>>|\d[<>]&?|[<>][&=]?|&[>&]?|\|[&|]?/,inside:{"file-descriptor":{pattern:/^\d/,alias:"important"}}},punctuation:/\$?\(\(?|\)\)?|\.\.|[{}[\];\\]/,number:{pattern:/(^|\s)(?:[1-9]\d*|0)(?:[.,]\d+)?\b/,lookbehind:!0}},a.inside=e.languages.bash;for(var s=["comment","function-name","for-or-select","assign-left","parameter","string","environment","function","keyword","builtin","boolean","file-descriptor","operator","punctuation","number"],o=n.variable[1].inside,i=0;i<s.length;i++)o[s[i]]=e.languages.bash[s[i]];e.languages.sh=e.languages.bash,e.languages.shell=e.languages.bash}(Prism);
+!function(e){e.languages.diff={coord:[/^(?:\*{3}|-{3}|\+{3}).*$/m,/^@@.*@@$/m,/^\d.*$/m]};var n={"deleted-sign":"-","deleted-arrow":"<","inserted-sign":"+","inserted-arrow":">",unchanged:" ",diff:"!"};Object.keys(n).forEach((function(a){var i=n[a],r=[];/^\w+$/.test(a)||r.push(/\w+/.exec(a)[0]),"diff"===a&&r.push("bold"),e.languages.diff[a]={pattern:RegExp("^(?:["+i+"].*(?:\r\n?|\n|(?![\\s\\S])))+","m"),alias:r,inside:{line:{pattern:/(.)(?=[\s\S]).*(?:\r\n?|\n)?/,lookbehind:!0},prefix:{pattern:/[\s\S]/,alias:/\w+/.exec(a)[0]}}}})),Object.defineProperty(e.languages.diff,"PREFIXES",{value:n})}(Prism);
+!function(e){e.languages.typescript=e.languages.extend("javascript",{"class-name":{pattern:/(\b(?:class|extends|implements|instanceof|interface|new|type)\s+)(?!keyof\b)(?!\s)[_$a-zA-Z\xA0-\uFFFF](?:(?!\s)[$\w\xA0-\uFFFF])*(?:\s*<(?:[^<>]|<(?:[^<>]|<[^<>]*>)*>)*>)?/,lookbehind:!0,greedy:!0,inside:null},builtin:/\b(?:Array|Function|Promise|any|boolean|console|never|number|string|symbol|unknown)\b/}),e.languages.typescript.keyword.push(/\b(?:abstract|declare|is|keyof|readonly|require)\b/,/\b(?:asserts|infer|interface|module|namespace|type)\b(?=\s*(?:[{_$a-zA-Z\xA0-\uFFFF]|$))/,/\btype\b(?=\s*(?:[\{*]|$))/),delete e.languages.typescript.parameter,delete e.languages.typescript["literal-property"];var s=e.languages.extend("typescript",{});delete s["class-name"],e.languages.typescript["class-name"].inside=s,e.languages.insertBefore("typescript","function",{decorator:{pattern:/@[$\w\xA0-\uFFFF]+/,inside:{at:{pattern:/^@/,alias:"operator"},function:/^[\s\S]+/}},"generic-function":{pattern:/#?(?!\s)[_$a-zA-Z\xA0-\uFFFF](?:(?!\s)[$\w\xA0-\uFFFF])*\s*<(?:[^<>]|<(?:[^<>]|<[^<>]*>)*>)*>(?=\s*\()/,greedy:!0,inside:{function:/^#?(?!\s)[_$a-zA-Z\xA0-\uFFFF](?:(?!\s)[$\w\xA0-\uFFFF])*/,generic:{pattern:/<[\s\S]+/,alias:"class-name",inside:s}}}}),e.languages.ts=e.languages.typescript}(Prism);
+  </script>
+  <script>
+/* Deep Review — Prism initialization and line-number wrapping.
+ * Inlined into each generated HTML file by the beautify-review skill.
+ * Runs synchronously at the end of <body> — no event listeners.
+ *
+ * Prerequisite: a preceding <script> must set Prism.manual = true
+ * before the Prism core <script> loads.
+ */
+
+Prism.highlightAll();
+
+document.querySelectorAll('pre[data-start]').forEach(function(pre) {
+  var startLine = parseInt(pre.getAttribute('data-start'), 10) || 1;
+  var hlAttr = pre.getAttribute('data-line') || '';
+
+  /* Parse data-line into a Set of line numbers to highlight.
+   * Accepts comma-separated values: "75,76,77" or ranges: "75-84". */
+  var hlLines = new Set();
+  hlAttr.split(',').forEach(function(part) {
+    part = part.trim();
+    if (!part) return;
+    var m = part.match(/^(\d+)-(\d+)$/);
+    if (m) {
+      for (var i = parseInt(m[1], 10); i <= parseInt(m[2], 10); i++) hlLines.add(i);
+    } else {
+      hlLines.add(parseInt(part, 10));
+    }
+  });
+
+  var code = pre.querySelector('code');
+  if (!code) return;
+
+  var html = code.innerHTML;
+  var lines = html.split('\n');
+  /* Strip a trailing empty line that Prism sometimes leaves. */
+  if (lines.length > 0 && lines[lines.length - 1].trim() === '') lines.pop();
+
+  var wrapped = lines.map(function(line, idx) {
+    var lineNum = startLine + idx;
+    var cls = 'code-line' + (hlLines.has(lineNum) ? ' line-hl' : '');
+    return '<span class="' + cls + '">' + line + '</span>';
+  });
+
+  /* Join with '' (empty string) — NOT '\n'.
+   * Inside <pre>, newlines are literal whitespace. Since .code-line uses
+   * display: block, joining with '\n' produces double line spacing. */
+  code.innerHTML = wrapped.join('');
+  pre.style.counterReset = 'line ' + (startLine - 1);
+});
+
+/* GitHub reference tooltips — show title and state on hover for #N links.
+ * Links must have class="gh-ref" and data-title set by the generator. */
+document.querySelectorAll('a.gh-ref[data-title]').forEach(function(link) {
+  var tip = null;
+
+  link.addEventListener('mouseenter', function() {
+    if (tip) return;
+    tip = document.createElement('div');
+    tip.className = 'gh-tooltip';
+
+    var state = link.getAttribute('data-state') || '';
+    var type = link.getAttribute('data-type') || 'issue';
+    var label = state.charAt(0).toUpperCase() + state.slice(1).toLowerCase();
+
+    var pill = document.createElement('span');
+    pill.className = 'gh-tooltip-state gh-state-' + state;
+    pill.textContent = label + (type === 'pr' ? ' PR' : '');
+
+    var title = document.createElement('span');
+    title.className = 'gh-tooltip-title';
+    title.textContent = link.getAttribute('data-title');
+
+    tip.appendChild(pill);
+    tip.appendChild(title);
+    document.body.appendChild(tip);
+
+    var rect = link.getBoundingClientRect();
+    var tw = tip.offsetWidth;
+    var th = tip.offsetHeight;
+    var left = rect.left + window.scrollX;
+    var top = rect.top + window.scrollY - th - 8;
+
+    if (left + tw > window.innerWidth - 12) left = window.innerWidth - tw - 12;
+    if (left < 4) left = 4;
+    if (top < window.scrollY + 4) top = rect.bottom + window.scrollY + 8;
+
+    tip.style.left = left + 'px';
+    tip.style.top = top + 'px';
+    tip.style.opacity = '1';
+  });
+
+  link.addEventListener('mouseleave', function() {
+    if (tip) { tip.remove(); tip = null; }
+  });
+});
+
+  </script>
+</body>
+</html>
