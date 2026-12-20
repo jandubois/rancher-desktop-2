@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CI Failures: 2026-W51</title>
+  <style>
+code[class*=language-],pre[class*=language-]{color:#ccc;background:0 0;font-family:Consolas,Monaco,'Andale Mono','Ubuntu Mono',monospace;font-size:1em;text-align:left;white-space:pre;word-spacing:normal;word-break:normal;word-wrap:normal;line-height:1.5;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-hyphens:none;-moz-hyphens:none;-ms-hyphens:none;hyphens:none}pre[class*=language-]{padding:1em;margin:.5em 0;overflow:auto}:not(pre)>code[class*=language-],pre[class*=language-]{background:#2d2d2d}:not(pre)>code[class*=language-]{padding:.1em;border-radius:.3em;white-space:normal}.token.block-comment,.token.cdata,.token.comment,.token.doctype,.token.prolog{color:#999}.token.punctuation{color:#ccc}.token.attr-name,.token.deleted,.token.namespace,.token.tag{color:#e2777a}.token.function-name{color:#6196cc}.token.boolean,.token.function,.token.number{color:#f08d49}.token.class-name,.token.constant,.token.property,.token.symbol{color:#f8c555}.token.atrule,.token.builtin,.token.important,.token.keyword,.token.selector{color:#cc99cd}.token.attr-value,.token.char,.token.regex,.token.string,.token.variable{color:#7ec699}.token.entity,.token.operator,.token.url{color:#67cdcc}.token.bold,.token.important{font-weight:700}.token.italic{font-style:italic}.token.entity{cursor:help}.token.inserted{color:green}
+  </style>
+  <style>
+/* Deep Review — canonical stylesheet
+ * Inlined into each generated HTML file by the beautify-review skill.
+ * Edit this file to change the look of all future reviews.
+ */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  line-height: 1.6;
+  color: #1f2937;
+  background: #f8f9fb;
+  margin: 0;
+  padding: 2rem 1rem;
+}
+main { max-width: 900px; margin: 0 auto; }
+h1 { font-size: 1.6rem; margin-bottom: 0.5rem; color: #111827; }
+h2 { font-size: 1.35rem; margin-top: 2.5rem; margin-bottom: 1rem; color: #111827; border-bottom: 2px solid #e5e7eb; padding-bottom: 0.4rem; }
+h3 { font-size: 1.1rem; margin-top: 1.5rem; margin-bottom: 0.8rem; }
+hr { border: none; border-top: 2px solid #e5e7eb; margin: 2rem 0; }
+a { color: #2563eb; text-decoration: none; }
+a:hover { text-decoration: underline; }
+code { font-family: "SF Mono", "Fira Code", "Fira Mono", Menlo, Consolas, monospace; font-size: 0.85em; background: #f3f4f6; padding: 0.15em 0.35em; border-radius: 4px; }
+
+/* Code blocks — override Prism defaults */
+pre { margin: 0 !important; border-radius: 0 0 8px 8px !important; }
+pre[class*="language-"] { font-size: 0.78rem; line-height: 1.3; }
+pre code { background: none; padding: 0; }
+
+/* Report metadata table */
+.meta-table { width: 100%; border-collapse: collapse; margin-bottom: 1.5rem; }
+.meta-table td { padding: 0.35rem 0.6rem; border: 1px solid #e5e7eb; vertical-align: top; }
+.meta-table td:first-child { font-weight: 600; width: 140px; background: #f9fafb; white-space: nowrap; }
+
+/* Cards — every section and finding lives in a card */
+.card { border-radius: 10px; padding: 1.2rem 1.4rem; margin-bottom: 1.2rem; }
+.card-neutral { background: #f1f3f5; border: 1px solid #d5d9e0; }
+.card-critical { background: #ffeef0; border: 1px solid #f5c6cb; }
+.card-important { background: #fff0e0; border: 1px solid #f5d9a8; }
+.card-suggestion { background: #f0f6ff; border: 1px solid #c7d9f5; }
+.card-design { background: #f0faf4; border: 1px solid #b7e4c7; }
+
+/* Severity section headings — colored to match their cards */
+.section-critical { color: #9b1c1c; }
+.section-important { color: #92400e; }
+.section-suggestion { color: #1e40af; }
+.section-design { color: #065f46; }
+
+/* Agent attribution pills */
+.pill { display: inline-block; font-size: 0.72rem; font-weight: 600; padding: 0.15em 0.55em; border-radius: 999px; margin-right: 0.3em; vertical-align: middle; letter-spacing: 0.01em; }
+.pill-claude { background: #e9d5ff; color: #6b21a8; }
+.pill-codex { background: #d1fae5; color: #065f46; }
+.pill-gemini { background: #ffe4e6; color: #9f1239; }
+.pill-qwen { background: #fed7aa; color: #9a3412; }
+.pill-gemma { background: #fef9c3; color: #854d0e; }
+.pill-glm { background: #cffafe; color: #155e75; }
+
+/* Finding titles */
+.finding-title { font-weight: 700; font-size: 1rem; margin-bottom: 0.6rem; line-height: 1.4; }
+.finding-num { font-weight: 800; }
+.pass-tag, .title-note { font-weight: 400; color: #6b7280; }
+
+/* Code file header — dark bar above each source code block.
+ * The filename is a GitHub permalink to the displayed line range.
+ * Text color is light gray (#adbac7) for the bar, green (#7ee787)
+ * for the hyperlink — matching GitHub's dark-mode file header. */
+.code-file-header { background: #2d333b; color: #adbac7; font-family: "SF Mono", "Fira Code", Menlo, Consolas, monospace; font-size: 0.75rem; padding: 0.4rem 0.9rem; border-radius: 8px 8px 0 0; margin-top: 0.8rem; }
+.code-file-header a { color: #7ee787; }
+.code-file-header a:hover { text-decoration: underline; }
+
+/* Line numbers (CSS counters) and line highlighting */
+.code-line { display: block; }
+.code-line::before {
+  content: counter(line);
+  counter-increment: line;
+  display: inline-block;
+  width: 3em;
+  margin-right: 0.8em;
+  padding-right: 0.5em;
+  text-align: right;
+  color: #636e7b;
+  border-right: 1px solid #3d4556;
+  user-select: none;
+}
+.line-hl { background: rgba(255, 199, 0, 0.18); }
+
+/* Pilcrow anchor links — hidden until parent is hovered */
+.pilcrow { color: #d1d5db; text-decoration: none; font-weight: 400; margin-left: 0.4em; opacity: 0; transition: opacity 0.15s; }
+h2:hover .pilcrow, h3:hover .pilcrow, .finding-title:hover .pilcrow { opacity: 1; }
+.pilcrow:hover { color: #6b7280; text-decoration: none; }
+
+/* Tables written directly in a section body. parseTable classes only the
+ * Retro and Summary tables, so every other one arrives unclassed. */
+table:not([class]) { width: 100%; border-collapse: collapse; margin: 0.8rem 0; font-size: 0.9rem; }
+table:not([class]) th, table:not([class]) td { padding: 0.45rem 0.7rem; border: 1px solid #e5e7eb; text-align: left; vertical-align: top; }
+table:not([class]) th { background: #f3f4f6; font-weight: 600; }
+table:not([class]) tr:nth-child(even) { background: #f9fafb; }
+/* A long path or job name offers no break of its own, so one cell can push
+ * the whole page into a horizontal scroll. Let those tokens wrap. */
+table:not([class]) code { overflow-wrap: anywhere; }
+
+/* Collapsible folds, for the bulk detail a report keeps out of the way */
+details { margin: 0.8rem 0; }
+summary { cursor: pointer; font-weight: 600; }
+
+/* Agent retro summary table */
+.retro-table { width: 100%; border-collapse: collapse; margin-top: 0.8rem; font-size: 0.9rem; table-layout: fixed; }
+.retro-table th, .retro-table td { padding: 0.45rem 0.7rem; border: 1px solid #e5e7eb; text-align: left; }
+.retro-table th { background: #f3f4f6; font-weight: 600; }
+.retro-table tr:nth-child(even) { background: #f9fafb; }
+
+/* Supply-chain Summary table — first column gets breathing room,
+ * numeric middle columns center, header keeps its label on one line. */
+.summary-table { width: 100%; border-collapse: collapse; margin: 0.4rem 0 0.8rem; font-size: 0.92rem; }
+.summary-table th, .summary-table td {
+  padding: 0.4rem 0.7rem;
+  border: 1px solid #d5d9e0;
+  vertical-align: top;
+  text-align: left;
+}
+.summary-table th { background: rgba(255, 255, 255, 0.65); font-weight: 600; white-space: nowrap; }
+.summary-table td:first-child { min-width: 11rem; white-space: nowrap; }
+.summary-table th:not(:first-child):not(:last-child),
+.summary-table td:not(:first-child):not(:last-child) { text-align: center; }
+
+/* Lists and paragraphs inside cards */
+.card ul, .card ol { margin: 0.4rem 0; padding-left: 1.5rem; }
+.card li { margin-bottom: 0.3rem; }
+.card p { margin: 0.5rem 0; }
+.card p:first-child { margin-top: 0; }
+
+/* Supply-chain issue rows — used by issueList for bullets that
+ * uniformly start with a `file:line` reference. The location renders
+ * in a dark bar above the description so the eye picks up the path
+ * separately from the prose. */
+.issue-list { margin: 0.6rem 0; }
+.issue-row {
+  margin-bottom: 0.7rem;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 6px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.55);
+}
+.issue-loc {
+  background: #2d333b;
+  color: #adbac7;
+  padding: 0.3rem 0.7rem;
+  font-family: "SF Mono", "Fira Code", Menlo, Consolas, monospace;
+  font-size: 0.78rem;
+}
+.issue-loc a { color: #7ee787; text-decoration: none; }
+.issue-loc a:hover { text-decoration: underline; }
+.issue-loc code { background: none; padding: 0; color: inherit; font-size: 1em; }
+.issue-desc { padding: 0.55rem 0.8rem; }
+.issue-desc code { font-size: 0.85em; }
+
+/* Verdict highlight in metadata table */
+.verdict { font-weight: 700; }
+
+/* GitHub reference tooltips — shown on hover for #N links */
+.gh-tooltip {
+  position: absolute;
+  background: #1f2328;
+  color: #e6edf3;
+  padding: 0.55em 0.75em;
+  border-radius: 6px;
+  font-size: 0.82rem;
+  line-height: 1.4;
+  max-width: 380px;
+  z-index: 100;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s;
+  box-shadow: 0 3px 12px rgba(0,0,0,0.28);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+.gh-tooltip-state {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 0.15em 0.5em;
+  border-radius: 999px;
+  margin-right: 0.4em;
+  vertical-align: baseline;
+  white-space: nowrap;
+}
+.gh-state-open { background: #238636; color: #fff; }
+.gh-state-closed { background: #848d97; color: #fff; }
+.gh-state-merged { background: #8957e5; color: #fff; }
+.gh-tooltip-title { vertical-align: baseline; }
+
+/* Mobile */
+@media (max-width: 640px) {
+  body { padding: 1rem 0.5rem; }
+  .card { padding: 0.9rem 1rem; }
+  pre code { font-size: 0.72rem; }
+}
+
+/* Reproducers and patches, collapsed so a long block keeps the next finding on screen */
+details.fold { margin: 0.8rem 0; border: 1px solid #d0d7de; border-radius: 8px; overflow: hidden; }
+details.fold > summary { cursor: pointer; padding: 0.45rem 0.9rem; font-size: 0.8rem; font-weight: 600; color: #57606a; background: #f6f8fa; user-select: none; }
+details.fold > summary:hover { background: #eef1f4; }
+details.fold[open] > summary { border-bottom: 1px solid #d0d7de; }
+details.fold pre { border-radius: 0 !important; }
+details.fold .code-file-header { margin-top: 0; border-radius: 0; }
+
+  </style>
+</head>
+<body>
+  <main>
+    <h1>CI Failures: 2026-W51</h1>
+
+    <table class="meta-table">
+      <tr><td>Date</td><td>2026-12-20 01:30</td></tr>
+      <tr><td>Repo</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2">rancher-sandbox/rancher-desktop-2</a></td></tr>
+      <tr><td>Period</td><td>2026-W51 (Sat 2026-12-12 – Fri 2026-12-18)</td></tr>
+      <tr><td>Verdict</td><td><span class="verdict">82 failed jobs</span> &mdash; 30 on <code>main</code>, 33 known flakes, 46 proven</td></tr>
+    </table>
+
+    <hr>
+
+    <hr>
+    <h2 id="at-a-glance">At a glance <a href="#at-a-glance" class="pilcrow">&#182;</a></h2>
+
+    <div class="card card-neutral">
+    <table>
+      <thead><tr><th></th><th>this period</th><th>prev week</th><th>Δ</th><th>4-week avg</th></tr></thead>
+      <tbody>
+        <tr><td>failed jobs</td><td>82</td><td>80</td><td>▲ +2</td><td>71.2</td></tr>
+        <tr><td>on <code>main</code></td><td>30</td><td>30</td><td>—</td><td>28.2</td></tr>
+        <tr><td>known flakes</td><td>33</td><td>51</td><td>▼ -18</td><td>32.2</td></tr>
+        <tr><td>proven flakes (re-run went green)</td><td>46</td><td>44</td><td>▲ +2</td><td>31.8</td></tr>
+        <tr><td>unrecognized</td><td>15</td><td>16</td><td>▼ -1</td><td>27.8</td></tr>
+        <tr><td>awaiting analysis (<code>main</code>)</td><td>0</td><td>0</td><td>—</td><td>0.0</td></tr>
+        <tr><td>jobs run (outside the quarantine)</td><td>9320</td><td>8058</td><td>▲ +1262</td><td>7087.8</td></tr>
+        <tr><td>failure rate</td><td>0.9%</td><td>1.0%</td><td>▼ -0.1pp</td><td>1.0%</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <hr>
+    <h2 id="assessment">Assessment <a href="#assessment" class="pilcrow">&#182;</a></h2>
+
+    <div class="card card-neutral">
+    <p>The failure rate held at 0.9% of 9,320 jobs, against 1.0% the week before. Windows BATS runners that lost contact with GitHub are still the largest single cause, and they are why jobs without a log rose to 34 from 13. Of the 732 Windows BATS jobs that ran past five minutes, 33 ended that way (4.5%), against 2.5% in W50 and 5.0% in W49. So the jump has two causes. More Windows BATS jobs ran past five minutes, and the share of them that lost the runner is back near the top of its range since early October, 1.44% to 5.31%. Those runners account for 14 of the 30 failures on <code>main</code>.</p>
+    <p>The one real break on <code>main</code> is Dependabot&#39;s daily npm scan. On every weekday this week, GitHub refused to open the corepack 0.36.0 to 0.37.0 pull request with 400 &quot;invalid or unauthorized changes&quot;, and RD1&#39;s scan fails the same way. Nobody has found the cause yet, so that update won&#39;t open until someone does. The rest of <code>main</code>&#39;s failures came from outside services (the Go module proxy, Docker Hub, GitHub&#39;s artifact upload, yarn&#39;s downloads) and from single hits of test flakes. One of those single hits is an rdd bug, though. An <code>rdd --timeout</code> command exited 1 instead of 4, because its deadline expired inside client-go&#39;s rate limiter, and that error doesn&#39;t wrap <code>context.DeadlineExceeded</code>.</p>
+    <p>On a PR branch, <code>TestContainerdPortResyncOrder</code> failed once on Windows. Its last check waits a fixed 300 ms for two applies that a slow runner can&#39;t finish in time. The test is already on <code>main</code>, and polling until a deadline instead of sleeping would fix it.</p>
+    </div>
+    <hr>
+    <h2 id="known-flakes">Known flakes <a href="#known-flakes" class="pilcrow">&#182;</a></h2>
+
+    <div class="card card-neutral">
+    <table>
+      <thead><tr><th>flake</th><th>jobs</th><th><code>main</code></th><th>prev wk</th><th>Δ</th><th>4-wk avg</th><th>fix</th><th>what it is</th></tr></thead>
+      <tbody>
+        <tr><td><code>go-proxy-module-fetch</code></td><td>7</td><td>2</td><td>5</td><td>▲ +2</td><td>5.2</td><td>—</td><td>Go module fetch failed on proxy.golang.org, sum.golang.org or googleapis (timeout, connection reset, stream error or HTTP 5xx) during build</td></tr>
+        <tr><td><code>dependabot-pr-create-rejected</code></td><td>5</td><td>5</td><td>0</td><td>▲ +5</td><td>0.0</td><td>—</td><td>GitHub refused to open the pull request for one Dependabot update, with 400 &quot;invalid or unauthorized changes&quot;; a real break that recurs on every scan, not a flake</td></tr>
+        <tr><td><code>docker-hub-unreachable</code></td><td>4</td><td>1</td><td>11</td><td>▼ -7</td><td>4.8</td><td>—</td><td>Guest can&#39;t reach Docker Hub during a pull (registry-1, auth, or cloudfront CDN), with a DNS/TCP timeout, no-such-host, 5xx/429, HTTP client timeout, connection reset, network unreachable, TLS handshake timeout, a manifest 401, or dropped transfer, any OS</td></tr>
+        <tr><td><code>cli-rate-limiter-deadline-exit-code</code></td><td>2</td><td>1</td><td>0</td><td>▲ +2</td><td>0.0</td><td>—</td><td>an rdd --timeout command exited 1 instead of 4 because its deadline expired inside client-go&#39;s rate limiter, whose error does not wrap context.DeadlineExceeded, so cliexit.Classify never saw a timeout</td></tr>
+        <tr><td><code>github-artifact-upload-unreachable</code></td><td>2</td><td>2</td><td>0</td><td>▲ +2</td><td>0.2</td><td>—</td><td>GitHub&#39;s artifact upload service was unreachable when the job uploaded its support bundle</td></tr>
+        <tr><td><code>limavm-readiness-timeout</code></td><td>2</td><td>0</td><td>1</td><td>▲ +1</td><td>0.5</td><td>—</td><td>a wait on a LimaVM condition expired; seen both when the VM or control plane started slowly and when the wait command missed the controller&#39;s status update</td></tr>
+        <tr><td><code>yarn-postinstall-network-drop</code></td><td>2</td><td>2</td><td>2</td><td>—</td><td>0.5</td><td>—</td><td>a yarn postinstall download failed at the transport level (connection closed, reset or timed out) rather than with an HTTP status; the runner&#39;s network, nothing to fix here</td></tr>
+        <tr><td><code>checkout-github-unreachable</code></td><td>1</td><td>0</td><td>0</td><td>▲ +1</td><td>0.2</td><td>—</td><td>actions/checkout could not reach github.com (a DNS failure, a connect timeout, or a dropped connection) and gave up, so the job died before any repo code ran. The runner could not reach GitHub, and nothing in the repo needs a fix.</td></tr>
+        <tr><td><code>container-status-wait-timeout</code></td><td>1</td><td>1</td><td>1</td><td>—</td><td>0.8</td><td>—</td><td>rdd ctl wait on a Container mirror&#39;s status expired. Seen once as a lost watch update (the mirror changed and the waiter never saw it) and once as a Docker start event that never reached the watcher (the mirror never changed).</td></tr>
+        <tr><td><code>docker-hub-token-refused-on-runner</code></td><td>1</td><td>0</td><td>0</td><td>▲ +1</td><td>0.0</td><td>—</td><td>The runner asked Docker Hub&#39;s token endpoint for an anonymous token while building the rdd-client generator image for <code>Verify generated files</code>, and the endpoint refused it with 401 &quot;incorrect username or password&quot;. The workflow doesn&#39;t log in to Docker Hub, so the fault was Docker Hub&#39;s</td></tr>
+        <tr><td><code>jest-subsecond-test-timeout</code></td><td>1</td><td>0</td><td>5</td><td>▼ -4</td><td>3.2</td><td>—</td><td>a Jest test overran a per-test timeout of under a second; latch.spec.ts gives its tests 100 ms, and a loaded runner can overrun that</td></tr>
+        <tr><td><code>vm-start-containerd-socket-unreachable</code></td><td>1</td><td>0</td><td>0</td><td>▲ +1</td><td>0.0</td><td>—</td><td>after a VM start reached Running=True, rdd could not connect to containerd through the host-side socket forward, so <code>rdd set</code> timed out waiting for the App state; each time we read the artifacts, Lima&#39;s hostagent had failed to set up that forward</td></tr>
+        <tr><td><code>vm-start-stalled-after-good-starts</code></td><td>1</td><td>1</td><td>3</td><td>▼ -2</td><td>1.8</td><td>—</td><td>a VM start after earlier good starts stayed <code>Starting</code> until <code>rdd set running=true</code> timed out on the App state; the job log can&#39;t tell the mechanisms apart (kubeconfig probe hang, slow guest boot, k3s stall)</td></tr>
+        <tr><td><code>windows-rdd-file-still-locked</code></td><td>1</td><td>0</td><td>0</td><td>▲ +1</td><td>0.2</td><td>—</td><td>an rdd command on Windows could not remove or rotate a file the previous control plane still held open, because the liveness check reads the daemon as stopped once it closes its interrupt event, which happens before the process exits</td></tr>
+        <tr><td><code>windows-ssh-keygen-timeout</code></td><td>1</td><td>0</td><td>0</td><td>▲ +1</td><td>0.2</td><td>—</td><td>TestEnsureSSHKeysAt&#39;s first ssh-keygen call, the one that generates the key, ran past ensureSSHKeysAt&#39;s 30-second timeout. Each hit came from a job where unrelated packages also ran several times slower than usual, so we suspect a slow runner.</td></tr>
+        <tr><td><code>yarn-got-oncancel-after-settled-crash</code></td><td>1</td><td>0</td><td>1</td><td>—</td><td>1.8</td><td>—</td><td>Yarn&#39;s bundled got scheduled a retry for a request that had already settled, and the retry timer&#39;s uncaught error killed Yarn mid-install; Yarn fixed the crash in 4.18.1 (yarnpkg/berry#7249)</td></tr>
+      </tbody>
+    </table>
+    <p>Silent this period (fired in the previous 4 weeks): <code>windows-try-timing</code> (fix in proposed), <code>app-readiness-timeout</code>, <code>bats-assert-line-empty-output</code>, <code>bats-nerdctl-assert-output-empty</code>, <code>brew-source-build-gnu-download-timeout</code>, <code>codesign-timestamp-unavailable</code>, <code>corepack-yarn-download-unreachable</code>, <code>demo-wait-timeout</code>, <code>docker-hub-unreachable-on-runner</code>, <code>github-release-5xx</code>, <code>github-release-618-jwt-expired</code>, <code>npm-registry-unreachable</code>, <code>package-result-needed-job-failed</code>, <code>postinstall-unzip-missing</code>, <code>vault-login-transport-error</code>, <code>yarn-got-tls-write-ecanceled</code>. No fix named there has merged, so the silence is not evidence one works. For the rest, either the fix landed or the matcher rotted — check which.</p>
+    </div>
+    <hr>
+    <h2 id="proven-flakes-46">Proven flakes (46) <a href="#proven-flakes-46" class="pilcrow">&#182;</a></h2>
+
+    <div class="card card-neutral">
+    <p>These failed, and the identical job then passed on a re-run of the same commit. The code did not change, so the failure was never the developer&#39;s diff.</p>
+    <table>
+      <thead><tr><th>when</th><th>job</th><th>branch</th><th>job name</th><th>what failed</th><th>matcher</th><th>went green after</th></tr></thead>
+      <tbody>
+        <tr><td>Sat 12 01:06</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/48910566444/job/150424577049">150424577049</a></td><td><code>rdd/containerd</code></td><td><code>RDD Unit tests (windows-latest)</code></td><td><code>go test :: TestContainerdPortResyncOrder</code></td><td><strong>none — write one</strong></td><td>0.7h</td></tr>
+        <tr><td>Sat 12 03:38</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/48926275079/job/150477459072">150477459072</a></td><td><code>main</code></td><td><code>BATS (macos-15-intel, bats-app)</code></td><td>rdd ctl wait on a Container mirror&#39;s status expired. Seen once as a l…</td><td><code>container-status-wait-timeout</code></td><td>167.0h</td></tr>
+        <tr><td>Sat 12 08:35</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/48953014256/job/150564471284">150564471284</a></td><td><code>rddepman/docker-ce/29.10.1-to-29.10.2</code></td><td><code>BATS (windows-latest, bats-nerdctl)</code></td><td><em>no log</em></td><td><em>no log</em></td><td>11.7h</td></tr>
+        <tr><td>Mon 14 16:54</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/49340817346/job/151835344321">151835344321</a></td><td><code>main</code></td><td><code>BATS (macos-15-intel, bats-app)</code></td><td>a VM start after earlier good starts stayed <code>Starting</code> until `rdd set…</td><td><code>vm-start-stalled-after-good-starts</code></td><td>105.6h</td></tr>
+        <tr><td>Mon 14 17:24</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/49347230209/job/151858419392">151858419392</a></td><td><code>main</code></td><td><code>BATS (windows-latest, bats-docker)</code></td><td><em>no log</em></td><td><em>no log</em></td><td>118.2h</td></tr>
+        <tr><td>Mon 14 19:07</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/49368597563/job/151935031500">151935031500</a></td><td><code>main</code></td><td><code>BATS (macos-15-intel, bats-nerdctl)</code></td><td>Go module fetch failed on proxy.golang.org, sum.golang.org or googlea…</td><td><code>go-proxy-module-fetch</code></td><td>106.1h</td></tr>
+        <tr><td>Mon 14 21:09</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/49393382492/job/152023436611">152023436611</a></td><td><code>bats-others-target</code></td><td><code>BATS (windows-latest, bats-docker)</code></td><td><em>no log</em></td><td><em>no log</em></td><td>2.1h</td></tr>
+        <tr><td>Mon 14 23:41</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/49421903276/job/152124293775">152124293775</a></td><td><code>app-vm-type-status</code></td><td><code>BATS (windows-latest, bats-others)</code></td><td><em>no log</em></td><td><em>no log</em></td><td>0.1h</td></tr>
+        <tr><td>Tue 15 00:47</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/49432248289/job/152160148217">152160148217</a></td><td><code>main</code></td><td><code>BATS (windows-latest, bats-lima)</code></td><td><em>no log</em></td><td><em>no log</em></td><td>110.5h</td></tr>
+        <tr><td>Tue 15 17:38</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/49604985798/job/152758397964">152758397964</a></td><td><code>main</code></td><td><code>BATS (windows-latest, bats-nerdctl)</code></td><td><em>no log</em></td><td><em>no log</em></td><td>93.9h</td></tr>
+        <tr><td>Tue 15 19:48</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/49631701509/job/152854363709">152854363709</a></td><td><code>app-vm-type-host-check</code></td><td><code>BATS (windows-latest, bats-nerdctl)</code></td><td><em>no log</em></td><td><em>no log</em></td><td>0.3h</td></tr>
+        <tr><td>Tue 15 19:48</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/49631701509/job/152854363873">152854363873</a></td><td><code>app-vm-type-host-check</code></td><td><code>BATS (windows-latest, bats-app-engines)</code></td><td><em>no log</em></td><td><em>no log</em></td><td>0.3h</td></tr>
+        <tr><td>Tue 15 19:48</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/49631704584/job/152854365404">152854365404</a></td><td><code>limavm-template-host-check</code></td><td><code>BATS (windows-latest, bats-lima)</code></td><td><em>no log</em></td><td><em>no log</em></td><td>0.1h</td></tr>
+        <tr><td>Tue 15 22:39</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/49665388542/job/152975012739">152975012739</a></td><td><code>main</code></td><td><code>BATS (macos-15-intel, bats-others)</code></td><td>Guest can&#39;t reach Docker Hub during a pull (registry-1, auth, or clou…</td><td><code>docker-hub-unreachable</code></td><td>76.4h</td></tr>
+        <tr><td>Wed 16 01:05</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/49689567468/job/153059547120">153059547120</a></td><td><code>main</code></td><td><code>BATS (macos-15-intel, bats-lima)</code></td><td><code>verify start fails with Lima&#39;s error when lima.yaml cannot load :: assert_output 1</code></td><td><strong>none — write one</strong></td><td>74.1h</td></tr>
+        <tr><td>Wed 16 01:44</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/49695363804/job/153079195151">153079195151</a></td><td><code>limavm-template-host-check</code></td><td><code>BATS (macos-15-intel, bats-lima)</code></td><td>a wait on a LimaVM condition expired; seen both when the VM or contro…</td><td><code>limavm-readiness-timeout</code></td><td>0.8h</td></tr>
+        <tr><td>Wed 16 01:44</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/49695363804/job/153079195292">153079195292</a></td><td><code>limavm-template-host-check</code></td><td><code>BATS (windows-latest, bats-app-engines)</code></td><td><em>no log</em></td><td><em>no log</em></td><td>0.3h</td></tr>
+        <tr><td>Wed 16 16:17</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/49843940923/job/153584786033">153584786033</a></td><td><code>dependabot/go_modules/rdd/k8s.io/kubernetes-1.37.4</code></td><td><code>BATS (macos-15-intel, bats-docker)</code></td><td>Go module fetch failed on proxy.golang.org, sum.golang.org or googlea…</td><td><code>go-proxy-module-fetch</code></td><td>0.7h</td></tr>
+        <tr><td>Wed 16 16:17</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/49843940923/job/153584786136">153584786136</a></td><td><code>dependabot/go_modules/rdd/k8s.io/kubernetes-1.37.4</code></td><td><code>BATS (macos-15-intel, bats-lima)</code></td><td>a wait on a LimaVM condition expired; seen both when the VM or contro…</td><td><code>limavm-readiness-timeout</code></td><td>0.5h</td></tr>
+        <tr><td>Wed 16 16:17</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/49843940923/job/153584786161">153584786161</a></td><td><code>dependabot/go_modules/rdd/k8s.io/kubernetes-1.37.4</code></td><td><code>BATS (macos-15-intel, bats-app-engines)</code></td><td>after a VM start reached Running=True, rdd could not connect to conta…</td><td><code>vm-start-containerd-socket-unreachable</code></td><td>0.4h</td></tr>
+        <tr><td>Wed 16 16:55</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/49852340540/job/153614822939">153614822939</a></td><td><code>main</code></td><td><code>BATS (macos-15-intel, bats-nerdctl)</code></td><td>Go module fetch failed on proxy.golang.org, sum.golang.org or googlea…</td><td><code>go-proxy-module-fetch</code></td><td>58.5h</td></tr>
+        <tr><td>Wed 16 16:56</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/49852555334/job/153615589997">153615589997</a></td><td><code>main</code></td><td><code>Lint TypeScript (windows-latest)</code></td><td>a yarn postinstall download failed at the transport level (connection…</td><td><code>yarn-postinstall-network-drop</code></td><td>58.3h</td></tr>
+        <tr><td>Wed 16 16:57</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/49852663631/job/153616007046">153616007046</a></td><td><code>main</code></td><td><code>BATS (windows-latest, bats-others)</code></td><td><em>no log</em></td><td><em>no log</em></td><td>70.4h</td></tr>
+        <tr><td>Wed 16 17:20</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/49857836531/job/153634348582">153634348582</a></td><td><code>image-copier</code></td><td><code>BATS (macos-15-intel, bats-nerdctl)</code></td><td>Go module fetch failed on proxy.golang.org, sum.golang.org or googlea…</td><td><code>go-proxy-module-fetch</code></td><td>2.1h</td></tr>
+        <tr><td>Wed 16 17:20</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/49857836531/job/153703909057">153703909057</a></td><td><code>image-copier</code></td><td><code>BATS (macos-15-intel, bats-nerdctl)</code></td><td>Guest can&#39;t reach Docker Hub during a pull (registry-1, auth, or clou…</td><td><code>docker-hub-unreachable</code></td><td>0.2h</td></tr>
+        <tr><td>Wed 16 18:48</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/49876357635/job/153699989515">153699989515</a></td><td><code>main</code></td><td><code>BATS (windows-latest, bats-lima)</code></td><td><em>no log</em></td><td><em>no log</em></td><td>57.4h</td></tr>
+        <tr><td>Wed 16 20:57</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/49902976889/job/153794994597">153794994597</a></td><td><code>agents-md</code></td><td><code>Verify generated files</code></td><td>The runner asked Docker Hub&#39;s token endpoint for an anonymous token w…</td><td><code>docker-hub-token-refused-on-runner</code></td><td>0.3h</td></tr>
+        <tr><td>Wed 16 21:23</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/49908387281/job/153814548083">153814548083</a></td><td><code>volume/no-rdx</code></td><td><code>BATS (windows-latest, bats-lima)</code></td><td><em>no log</em></td><td><em>no log</em></td><td>0.9h</td></tr>
+        <tr><td>Wed 16 21:48</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/49913233741/job/153831937701">153831937701</a></td><td><code>main</code></td><td><code>e2e-tests</code></td><td>a yarn postinstall download failed at the transport level (connection…</td><td><code>yarn-postinstall-network-drop</code></td><td>55.2h</td></tr>
+        <tr><td>Thu 17 16:13</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/50098102097/job/154462203511">154462203511</a></td><td><code>dependabot/go_modules/rdd/github.com/diskfs/go-diskfs-1.9.6</code></td><td><code>BATS (windows-latest, bats-app)</code></td><td><em>no log</em></td><td><em>no log</em></td><td>0.3h</td></tr>
+        <tr><td>Thu 17 16:16</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/50098613275/job/154463968059">154463968059</a></td><td><code>dependabot/npm_and_yarn/jsdom-31.1.0</code></td><td><code>Lint TypeScript (macos-latest)</code></td><td><em>no log</em></td><td><em>no log</em></td><td>0.5h</td></tr>
+        <tr><td>Thu 17 17:26</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/50113755509/job/154517452947">154517452947</a></td><td><code>main</code></td><td><code>BATS (macos-15-intel, bats-app-engines)</code></td><td>GitHub&#39;s artifact upload service was unreachable when the job uploade…</td><td><code>github-artifact-upload-unreachable</code></td><td>46.4h</td></tr>
+        <tr><td>Thu 17 17:30</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/50114472867/job/154519949626">154519949626</a></td><td><code>main</code></td><td><code>BATS (windows-latest, bats-docker)</code></td><td><em>no log</em></td><td><em>no log</em></td><td>34.8h</td></tr>
+        <tr><td>Thu 17 17:30</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/50114578132/job/154520292272">154520292272</a></td><td><code>main</code></td><td><code>BATS (windows-latest, bats-nerdctl)</code></td><td><em>no log</em></td><td><em>no log</em></td><td>34.9h</td></tr>
+        <tr><td>Thu 17 18:15</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/50123826913/job/154552823585">154552823585</a></td><td><code>main</code></td><td><code>BATS (macos-15-intel, bats-lima)</code></td><td>an rdd --timeout command exited 1 instead of 4 because its deadline e…</td><td><code>cli-rate-limiter-deadline-exit-code</code></td><td>34.6h</td></tr>
+        <tr><td>Thu 17 22:50</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/50177072978/job/154739988198">154739988198</a></td><td><code>volume/no-rdx</code></td><td><code>BATS (macos-15-intel, bats-others)</code></td><td>actions/checkout could not reach github.com (a DNS failure, a connect…</td><td><code>checkout-github-unreachable</code></td><td>0.9h</td></tr>
+        <tr><td>Thu 17 22:50</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/50177072978/job/154739988490">154739988490</a></td><td><code>volume/no-rdx</code></td><td><code>BATS (windows-latest, bats-docker)</code></td><td><em>no log</em></td><td><em>no log</em></td><td>0.0h</td></tr>
+        <tr><td>Thu 17 23:25</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/50182774880/job/154759817536">154759817536</a></td><td><code>limadisk-design</code></td><td><code>BATS (macos-15-intel, bats-others)</code></td><td>Go module fetch failed on proxy.golang.org, sum.golang.org or googlea…</td><td><code>go-proxy-module-fetch</code></td><td>1.8h</td></tr>
+        <tr><td>Fri 18 08:50</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/50260392934/job/155017427164">155017427164</a></td><td><code>gha-update-k3s-versions</code></td><td><code>BATS (windows-latest, bats-app-engines)</code></td><td><em>no log</em></td><td><em>no log</em></td><td>6.8h</td></tr>
+        <tr><td>Fri 18 16:35</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/50339634781/job/155288562833">155288562833</a></td><td><code>main</code></td><td><code>BATS (windows-latest, bats-others)</code></td><td><em>no log</em></td><td><em>no log</em></td><td>11.5h</td></tr>
+        <tr><td>Fri 18 16:54</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/50343315649/job/155301427945">155301427945</a></td><td><code>main</code></td><td><code>BATS (macos-15-intel, bats-app-engines)</code></td><td>GitHub&#39;s artifact upload service was unreachable when the job uploade…</td><td><code>github-artifact-upload-unreachable</code></td><td>12.2h</td></tr>
+        <tr><td>Fri 18 20:22</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/50380934299/job/155433263518">155433263518</a></td><td><code>rdd/rdx/resources-only</code></td><td><code>BATS (windows-latest, bats-others)</code></td><td>an rdd command on Windows could not remove or rotate a file the previ…</td><td><code>windows-rdd-file-still-locked</code></td><td>0.3h</td></tr>
+        <tr><td>Fri 18 20:22</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/50380934299/job/155433263520">155433263520</a></td><td><code>rdd/rdx/resources-only</code></td><td><code>BATS (macos-15-intel, bats-nerdctl)</code></td><td>Go module fetch failed on proxy.golang.org, sum.golang.org or googlea…</td><td><code>go-proxy-module-fetch</code></td><td>0.8h</td></tr>
+        <tr><td>Fri 18 21:31</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/50392664711/job/155474537622">155474537622</a></td><td><code>limavm-template-host-check</code></td><td><code>Jest Tests</code></td><td>Yarn&#39;s bundled got scheduled a retry for a request that had already s…</td><td><code>yarn-got-oncancel-after-settled-crash</code></td><td>0.2h</td></tr>
+        <tr><td>Fri 18 21:31</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/50392664638/job/155474572839">155474572839</a></td><td><code>limavm-template-host-check</code></td><td><code>BATS (macos-15-intel, bats-nerdctl)</code></td><td>Go module fetch failed on proxy.golang.org, sum.golang.org or googlea…</td><td><code>go-proxy-module-fetch</code></td><td>0.7h</td></tr>
+        <tr><td>Fri 18 22:56</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/50405960062/job/155520203706">155520203706</a></td><td><code>main</code></td><td><code>BATS (windows-latest, bats-app)</code></td><td><em>no log</em></td><td><em>no log</em></td><td>16.5h</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <hr>
+    <h2 id="trend">Trend <a href="#trend" class="pilcrow">&#182;</a></h2>
+
+    <div class="card card-neutral">
+    <table>
+      <thead><tr><th>flake</th><th>2026-W46</th><th>2026-W47</th><th>2026-W48</th><th>2026-W49</th><th>2026-W50</th><th>2026-W51</th></tr></thead>
+      <tbody>
+        <tr><td><code>github-release-5xx</code></td><td>31</td><td>2</td><td>1</td><td>·</td><td>·</td><td>·</td></tr>
+        <tr><td><code>go-proxy-module-fetch</code></td><td>3</td><td>4</td><td>9</td><td>3</td><td>5</td><td>7</td></tr>
+        <tr><td><code>docker-hub-unreachable</code></td><td>5</td><td>1</td><td>2</td><td>5</td><td>11</td><td>4</td></tr>
+        <tr><td><code>github-artifact-api-html-response</code></td><td>19</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td></tr>
+        <tr><td><code>package-result-needed-job-failed</code></td><td>·</td><td>·</td><td>4</td><td>5</td><td>7</td><td>·</td></tr>
+        <tr><td><code>jest-subsecond-test-timeout</code></td><td>1</td><td>1</td><td>5</td><td>2</td><td>5</td><td>1</td></tr>
+        <tr><td><code>vm-start-stalled-after-good-starts</code></td><td>2</td><td>1</td><td>2</td><td>1</td><td>3</td><td>1</td></tr>
+        <tr><td><code>limavm-readiness-timeout</code></td><td>4</td><td>·</td><td>1</td><td>·</td><td>1</td><td>2</td></tr>
+        <tr><td><code>ubuntu-apt-archive-dns</code></td><td>8</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td></tr>
+        <tr><td><code>yarn-got-oncancel-after-settled-crash</code></td><td>·</td><td>1</td><td>·</td><td>5</td><td>1</td><td>1</td></tr>
+        <tr><td><code>github-artifact-upload-unreachable</code></td><td>3</td><td>·</td><td>·</td><td>1</td><td>·</td><td>2</td></tr>
+        <tr><td><code>postinstall-unzip-missing</code></td><td>·</td><td>·</td><td>·</td><td>·</td><td>6</td><td>·</td></tr>
+        <tr><td><code>dependabot-pr-create-rejected</code></td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>5</td></tr>
+        <tr><td><code>cli-rate-limiter-deadline-exit-code</code></td><td>2</td><td>·</td><td>·</td><td>·</td><td>·</td><td>2</td></tr>
+        <tr><td><code>container-status-wait-timeout</code></td><td>·</td><td>·</td><td>1</td><td>1</td><td>1</td><td>1</td></tr>
+        <tr><td><code>yarn-postinstall-network-drop</code></td><td>·</td><td>·</td><td>·</td><td>·</td><td>2</td><td>2</td></tr>
+        <tr><td><code>bats-assert-line-empty-output</code></td><td>·</td><td>1</td><td>·</td><td>2</td><td>·</td><td>·</td></tr>
+        <tr><td><code>brew-source-build-gnu-download-timeout</code></td><td>·</td><td>·</td><td>·</td><td>·</td><td>3</td><td>·</td></tr>
+        <tr><td><code>demo-wait-timeout</code></td><td>·</td><td>·</td><td>1</td><td>1</td><td>1</td><td>·</td></tr>
+        <tr><td><code>docker-hub-unreachable-on-runner</code></td><td>1</td><td>·</td><td>·</td><td>·</td><td>2</td><td>·</td></tr>
+        <tr><td><code>vault-login-transport-error</code></td><td>·</td><td>1</td><td>·</td><td>2</td><td>·</td><td>·</td></tr>
+        <tr><td><code>windows-rdd-file-still-locked</code></td><td>1</td><td>·</td><td>1</td><td>·</td><td>·</td><td>1</td></tr>
+        <tr><td><code>windows-ssh-keygen-timeout</code></td><td>1</td><td>1</td><td>·</td><td>·</td><td>·</td><td>1</td></tr>
+        <tr><td><code>app-readiness-timeout</code></td><td>·</td><td>1</td><td>·</td><td>·</td><td>1</td><td>·</td></tr>
+        <tr><td><code>bats-nerdctl-assert-output-empty</code></td><td>·</td><td>·</td><td>·</td><td>2</td><td>·</td><td>·</td></tr>
+        <tr><td><code>checkout-github-unreachable</code></td><td>·</td><td>1</td><td>·</td><td>·</td><td>·</td><td>1</td></tr>
+        <tr><td><code>codesign-timestamp-unavailable</code></td><td>·</td><td>2</td><td>·</td><td>·</td><td>·</td><td>·</td></tr>
+        <tr><td><code>corepack-yarn-download-unreachable</code></td><td>·</td><td>·</td><td>·</td><td>·</td><td>2</td><td>·</td></tr>
+        <tr><td><code>image-pull-request-settled-timeout</code></td><td>2</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td></tr>
+        <tr><td><code>vm-start-containerd-socket-unreachable</code></td><td>1</td><td>·</td><td>·</td><td>·</td><td>·</td><td>1</td></tr>
+        <tr><td><code>bats-suite-timeout</code></td><td>1</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td></tr>
+        <tr><td><code>docker-hub-token-refused-on-runner</code></td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>1</td></tr>
+        <tr><td><code>github-release-618-jwt-expired</code></td><td>·</td><td>·</td><td>·</td><td>1</td><td>·</td><td>·</td></tr>
+        <tr><td><code>npm-registry-unreachable</code></td><td>·</td><td>·</td><td>·</td><td>1</td><td>·</td><td>·</td></tr>
+        <tr><td><code>windows-try-timing</code></td><td>·</td><td>·</td><td>1</td><td>·</td><td>·</td><td>·</td></tr>
+        <tr><td><code>yarn-got-tls-write-ecanceled</code></td><td>·</td><td>·</td><td>·</td><td>1</td><td>·</td><td>·</td></tr>
+        <tr><td><em>unrecognized</em></td><td>85</td><td>40</td><td>41</td><td>14</td><td>16</td><td>15</td></tr>
+        <tr><td><em>no log</em></td><td>10</td><td>11</td><td>8</td><td>13</td><td>13</td><td>34</td></tr>
+        <tr><td><strong>total failed</strong></td><td>180</td><td>68</td><td>77</td><td>60</td><td>80</td><td>82</td></tr>
+      </tbody>
+    </table>
+    <p>Every column is a complete week, Saturday to Friday, numbered by the ISO week of its Monday. A partial week reads artificially low, so the report excludes the week in progress.</p>
+    </div>
+    <hr>
+    <h2 id="suite-duration-and-headroom">Suite duration and headroom <a href="#suite-duration-and-headroom" class="pilcrow">&#182;</a></h2>
+
+    <div class="card card-neutral">
+    <table>
+      <thead><tr><th>suite</th><th>runs</th><th>p50</th><th>p95</th><th>max</th><th>cap</th><th>p95 of cap</th><th>killed</th></tr></thead>
+      <tbody>
+        <tr><td>BATS (macos-15-intel, bats-app)</td><td>121</td><td>21m10s</td><td>48m24s</td><td>1h10m</td><td>1h15m (moved)</td><td>68%</td><td>0</td></tr>
+        <tr><td>BATS (windows-latest, bats-app)</td><td>115</td><td>15m15s</td><td>31m22s</td><td>35m32s</td><td>1h15m (moved)</td><td>42%</td><td>0</td></tr>
+        <tr><td>BATS (macos-15-intel, bats-app-engines)</td><td>99</td><td>20m19s</td><td>28m15s</td><td>41m46s</td><td>1h15m (moved)</td><td>63%</td><td>0</td></tr>
+        <tr><td>BATS (ubuntu-latest, bats-app)</td><td>123</td><td>9m15s</td><td>20m28s</td><td>21m14s</td><td>1h15m (moved)</td><td>27%</td><td>0</td></tr>
+        <tr><td>BATS (windows-latest, bats-app-engines)</td><td>98</td><td>17m17s</td><td>19m48s</td><td>24m30s</td><td>1h15m (moved)</td><td>44%</td><td>0</td></tr>
+        <tr><td>BATS (macos-15-intel, bats-lima)</td><td>120</td><td>14m00s</td><td>18m39s</td><td>25m42s</td><td>1h15m (moved)</td><td>41%</td><td>0</td></tr>
+        <tr><td>BATS (windows-latest, bats-lima)</td><td>120</td><td>13m16s</td><td>15m31s</td><td>16m26s</td><td>1h15m (moved)</td><td>34%</td><td>0</td></tr>
+        <tr><td>BATS (ubuntu-latest, bats-app-engines)</td><td>100</td><td>8m41s</td><td>10m43s</td><td>12m15s</td><td>1h15m (moved)</td><td>24%</td><td>0</td></tr>
+        <tr><td>BATS (macos-15-intel, bats-docker)</td><td>123</td><td>5m20s</td><td>7m05s</td><td>8m10s</td><td>1h15m (moved)</td><td>15%</td><td>0</td></tr>
+        <tr><td>BATS (ubuntu-latest, bats-lima)</td><td>122</td><td>5m58s</td><td>6m43s</td><td>7m07s</td><td>1h15m (moved)</td><td>14%</td><td>0</td></tr>
+        <tr><td>BATS (windows-latest, bats-docker)</td><td>122</td><td>3m47s</td><td>4m19s</td><td>5m46s</td><td>1h15m (moved)</td><td>9%</td><td>0</td></tr>
+        <tr><td>BATS (ubuntu-latest, bats-docker)</td><td>122</td><td>1m40s</td><td>1m52s</td><td>2m01s</td><td>1h15m (moved)</td><td>4%</td><td>0</td></tr>
+      </tbody>
+    </table>
+    <p>Durations are of the whole step, which also carries work the cap never counts, so <code>p95 of cap</code> reads high. <strong>killed</strong> is the log&#39;s own account of the cap being enforced.</p>
+    <p>&gt; <strong>bats-suite</strong> — the cap doesn&#39;t time make&#39;s up-to-date check before bats starts, or the support bundle and leak cleanup that bats-with-timeout.sh runs after the suite ends. Over about 200 completed runs per suite and OS, on all branches from 2026-11-09 to 2026-11-23, the step ran longer than the elapsed time that bats-with-timeout.sh reports for the suite. On macos it ran 38-67s longer on average, depending on the suite (192s at most), on windows 7-9s and on ubuntu 2-3s. <code>metrics</code> reports the cap&#39;s own clock. Jobs on commits before rancher-desktop-2 PR <a href="https://github.com/rancher-sandbox/rancher-desktop-2/issues/797" class="gh-ref" data-title="RDD: Record where the bats suites spend their time" data-state="merged" data-type="pr">#797</a> (merged 2026-09-24) also include the rdd build, which took up to about ten minutes on a cold Go cache.</p>
+    </div>
+    <hr>
+    <h2 id="failures-on-main-30">Failures on `main` (30) <a href="#failures-on-main-30" class="pilcrow">&#182;</a></h2>
+
+    <div class="card card-neutral">
+    <table>
+      <thead><tr><th>when</th><th>job</th><th>workflow</th><th>job name</th><th>what failed</th><th>verdict</th></tr></thead>
+      <tbody>
+        <tr><td>Sat 12 03:38</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/48926275079/job/150477459072">150477459072</a></td><td>BATS</td><td><code>BATS (macos-15-intel, bats-app)</code></td><td>rdd ctl wait on a Container mirror&#39;s status expired. Seen once as a l…</td><td><code>container-status-wait-timeout</code> ✓</td></tr>
+        <tr><td>Sat 12 03:38</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/48926275079/job/150477459080">150477459080</a></td><td>BATS</td><td><code>BATS (windows-latest, bats-app)</code></td><td><em>no log</em></td><td><em>no log</em></td></tr>
+        <tr><td>Mon 14 16:14</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/49332203669/job/151804179358">151804179358</a></td><td>Dependabot Updates</td><td><code>Dependabot</code></td><td>GitHub refused to open the pull request for one Dependabot update, wi…</td><td><code>dependabot-pr-create-rejected</code></td></tr>
+        <tr><td>Mon 14 16:54</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/49340817346/job/151835344321">151835344321</a></td><td>BATS</td><td><code>BATS (macos-15-intel, bats-app)</code></td><td>a VM start after earlier good starts stayed <code>Starting</code> until `rdd set…</td><td><code>vm-start-stalled-after-good-starts</code> ✓</td></tr>
+        <tr><td>Mon 14 17:24</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/49347230209/job/151858419199">151858419199</a></td><td>BATS</td><td><code>BATS (windows-latest, bats-app)</code></td><td><em>no log</em></td><td><em>no log</em></td></tr>
+        <tr><td>Mon 14 17:24</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/49347230209/job/151858419392">151858419392</a></td><td>BATS</td><td><code>BATS (windows-latest, bats-docker)</code></td><td><em>no log</em></td><td><em>no log</em> ✓</td></tr>
+        <tr><td>Mon 14 19:07</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/49368597563/job/151935031500">151935031500</a></td><td>BATS</td><td><code>BATS (macos-15-intel, bats-nerdctl)</code></td><td>Go module fetch failed on proxy.golang.org, sum.golang.org or googlea…</td><td><code>go-proxy-module-fetch</code> ✓</td></tr>
+        <tr><td>Tue 15 00:47</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/49432248289/job/152160148217">152160148217</a></td><td>BATS</td><td><code>BATS (windows-latest, bats-lima)</code></td><td><em>no log</em></td><td><em>no log</em> ✓</td></tr>
+        <tr><td>Tue 15 16:13</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/49586322811/job/152691186153">152691186153</a></td><td>Dependabot Updates</td><td><code>Dependabot</code></td><td>GitHub refused to open the pull request for one Dependabot update, wi…</td><td><code>dependabot-pr-create-rejected</code></td></tr>
+        <tr><td>Tue 15 17:38</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/49604985798/job/152758397964">152758397964</a></td><td>BATS</td><td><code>BATS (windows-latest, bats-nerdctl)</code></td><td><em>no log</em></td><td><em>no log</em> ✓</td></tr>
+        <tr><td>Tue 15 22:39</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/49665388542/job/152975012739">152975012739</a></td><td>BATS</td><td><code>BATS (macos-15-intel, bats-others)</code></td><td>Guest can&#39;t reach Docker Hub during a pull (registry-1, auth, or clou…</td><td><code>docker-hub-unreachable</code> ✓</td></tr>
+        <tr><td>Wed 16 01:05</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/49689567468/job/153059547120">153059547120</a></td><td>BATS</td><td><code>BATS (macos-15-intel, bats-lima)</code></td><td><code>verify start fails with Lima&#39;s error when lima.yaml cannot load :: assert_output 1</code></td><td><code>one-off</code> ✓ — Proven flake (re-run green 2026-12-18). limavm-running.bats…</td></tr>
+        <tr><td>Wed 16 02:57</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/49705877033/job/153114290268">153114290268</a></td><td>BATS</td><td><code>BATS (windows-latest, bats-app)</code></td><td><em>no log</em></td><td><em>no log</em></td></tr>
+        <tr><td>Wed 16 16:13</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/49843138419/job/153581856951">153581856951</a></td><td>Dependabot Updates</td><td><code>Dependabot</code></td><td>GitHub refused to open the pull request for one Dependabot update, wi…</td><td><code>dependabot-pr-create-rejected</code></td></tr>
+        <tr><td>Wed 16 16:55</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/49852262594/job/153614615791">153614615791</a></td><td>BATS</td><td><code>BATS (windows-latest, bats-others)</code></td><td><em>no log</em></td><td><em>no log</em></td></tr>
+        <tr><td>Wed 16 16:55</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/49852340540/job/153614822939">153614822939</a></td><td>BATS</td><td><code>BATS (macos-15-intel, bats-nerdctl)</code></td><td>Go module fetch failed on proxy.golang.org, sum.golang.org or googlea…</td><td><code>go-proxy-module-fetch</code> ✓</td></tr>
+        <tr><td>Wed 16 16:56</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/49852555334/job/153615589997">153615589997</a></td><td>Lint</td><td><code>Lint TypeScript (windows-latest)</code></td><td>a yarn postinstall download failed at the transport level (connection…</td><td><code>yarn-postinstall-network-drop</code> ✓</td></tr>
+        <tr><td>Wed 16 16:57</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/49852663631/job/153616007046">153616007046</a></td><td>BATS</td><td><code>BATS (windows-latest, bats-others)</code></td><td><em>no log</em></td><td><em>no log</em> ✓</td></tr>
+        <tr><td>Wed 16 18:48</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/49876357635/job/153699989515">153699989515</a></td><td>BATS</td><td><code>BATS (windows-latest, bats-lima)</code></td><td><em>no log</em></td><td><em>no log</em> ✓</td></tr>
+        <tr><td>Wed 16 21:48</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/49913233741/job/153831937701">153831937701</a></td><td>UI E2E Tests</td><td><code>e2e-tests</code></td><td>a yarn postinstall download failed at the transport level (connection…</td><td><code>yarn-postinstall-network-drop</code> ✓</td></tr>
+        <tr><td>Thu 17 16:13</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/50097963021/job/154461617080">154461617080</a></td><td>Dependabot Updates</td><td><code>Dependabot</code></td><td>GitHub refused to open the pull request for one Dependabot update, wi…</td><td><code>dependabot-pr-create-rejected</code></td></tr>
+        <tr><td>Thu 17 17:26</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/50113755509/job/154517452947">154517452947</a></td><td>BATS</td><td><code>BATS (macos-15-intel, bats-app-engines)</code></td><td>GitHub&#39;s artifact upload service was unreachable when the job uploade…</td><td><code>github-artifact-upload-unreachable</code> ✓</td></tr>
+        <tr><td>Thu 17 17:30</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/50114472867/job/154519949626">154519949626</a></td><td>BATS</td><td><code>BATS (windows-latest, bats-docker)</code></td><td><em>no log</em></td><td><em>no log</em> ✓</td></tr>
+        <tr><td>Thu 17 17:30</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/50114578132/job/154520292272">154520292272</a></td><td>BATS</td><td><code>BATS (windows-latest, bats-nerdctl)</code></td><td><em>no log</em></td><td><em>no log</em> ✓</td></tr>
+        <tr><td>Thu 17 18:15</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/50123826913/job/154552823585">154552823585</a></td><td>BATS</td><td><code>BATS (macos-15-intel, bats-lima)</code></td><td>an rdd --timeout command exited 1 instead of 4 because its deadline e…</td><td><code>cli-rate-limiter-deadline-exit-code</code> ✓</td></tr>
+        <tr><td>Fri 18 16:13</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/50335397580/job/155273768000">155273768000</a></td><td>Dependabot Updates</td><td><code>Dependabot</code></td><td>GitHub refused to open the pull request for one Dependabot update, wi…</td><td><code>dependabot-pr-create-rejected</code></td></tr>
+        <tr><td>Fri 18 16:35</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/50339634781/job/155288562833">155288562833</a></td><td>BATS</td><td><code>BATS (windows-latest, bats-others)</code></td><td><em>no log</em></td><td><em>no log</em> ✓</td></tr>
+        <tr><td>Fri 18 16:54</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/50343315649/job/155301427945">155301427945</a></td><td>BATS</td><td><code>BATS (macos-15-intel, bats-app-engines)</code></td><td>GitHub&#39;s artifact upload service was unreachable when the job uploade…</td><td><code>github-artifact-upload-unreachable</code> ✓</td></tr>
+        <tr><td>Fri 18 17:20</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/50348119968/job/155318087155">155318087155</a></td><td>BATS</td><td><code>BATS (windows-latest, bats-others)</code></td><td><em>no log</em></td><td><em>no log</em></td></tr>
+        <tr><td>Fri 18 22:56</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/50405960062/job/155520203706">155520203706</a></td><td>BATS</td><td><code>BATS (windows-latest, bats-app)</code></td><td><em>no log</em></td><td><em>no log</em> ✓</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <hr>
+    <h2 id="by-workflow">By workflow <a href="#by-workflow" class="pilcrow">&#182;</a></h2>
+
+    <div class="card card-neutral">
+    <table>
+      <thead><tr><th>workflow</th><th>jobs</th><th>known flake</th><th>unrecognized</th><th>on <code>main</code></th></tr></thead>
+      <tbody>
+        <tr><td>BATS</td><td>63</td><td>22</td><td>8</td><td>23</td></tr>
+        <tr><td>Lint</td><td>13</td><td>5</td><td>7</td><td>1</td></tr>
+        <tr><td>Dependabot Updates</td><td>5</td><td>5</td><td>0</td><td>5</td></tr>
+        <tr><td>UI E2E Tests</td><td>1</td><td>1</td><td>0</td><td>1</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <hr>
+    <h2 id="pr-branch-failures-52-jobs-across-18-branches">PR-branch failures (52 jobs across 18 branches) <a href="#pr-branch-failures-52-jobs-across-18-branches" class="pilcrow">&#182;</a></h2>
+
+    <div class="card card-neutral">
+    <p>A failure here is usually the branch&#39;s own work in progress, not CI health. Counted, not analyzed — except where a known flake fired.</p>
+    <table>
+      <thead><tr><th>branch</th><th>jobs</th><th>known flake</th><th>unrecognized</th><th>most common failure</th></tr></thead>
+      <tbody>
+        <tr><td><code>image-copier</code></td><td>12</td><td>3</td><td>7</td><td><code>deleting Image mirror removes the containerd image :: arguments in resource/name form may not have more than one slash</code></td></tr>
+        <tr><td><code>limavm-template-host-check</code></td><td>9</td><td>3</td><td>3</td><td>Go module fetch failed on proxy.golang.org, sum.golang.org or googlea…</td></tr>
+        <tr><td><code>dependabot/go_modules/rdd/k8s.io/kubernetes-1.37.4</code></td><td>5</td><td>4</td><td>0</td><td>Go module fetch failed on proxy.golang.org, sum.golang.org or googlea…</td></tr>
+        <tr><td><code>volume/no-rdx</code></td><td>4</td><td>1</td><td>1</td><td><code>job error :: pkg/controllers/app/engine/controllers/docker_volume_files_test.go:119</code></td></tr>
+        <tr><td><code>app-vm-type-status</code></td><td>3</td><td>1</td><td>0</td><td>an rdd --timeout command exited 1 instead of 4 because its deadline e…</td></tr>
+        <tr><td><code>review-guidance</code></td><td>3</td><td>1</td><td>0</td><td>a Jest test overran a per-test timeout of under a second; latch.spec.…</td></tr>
+        <tr><td><code>app-vm-type-host-check</code></td><td>2</td><td>0</td><td>0</td><td>—</td></tr>
+        <tr><td><code>dependabot/go_modules/rdd/github.com/golangci/golangci-lint/v2-2.16.0</code></td><td>2</td><td>1</td><td>0</td><td>Guest can&#39;t reach Docker Hub during a pull (registry-1, auth, or clou…</td></tr>
+        <tr><td><code>rdd/containerd</code></td><td>2</td><td>0</td><td>2</td><td><code>go test :: TestContainerdPortResyncOrder</code></td></tr>
+        <tr><td><code>rdd/rdx/resources-only</code></td><td>2</td><td>2</td><td>0</td><td>Go module fetch failed on proxy.golang.org, sum.golang.org or googlea…</td></tr>
+        <tr><td><code>agents-md</code></td><td>1</td><td>1</td><td>0</td><td>The runner asked Docker Hub&#39;s token endpoint for an anonymous token w…</td></tr>
+        <tr><td><code>bats-others-target</code></td><td>1</td><td>0</td><td>0</td><td>—</td></tr>
+        <tr><td><code>dependabot/go_modules/rdd/github.com/diskfs/go-diskfs-1.9.6</code></td><td>1</td><td>0</td><td>0</td><td>—</td></tr>
+        <tr><td><code>dependabot/npm_and_yarn/jsdom-31.1.0</code></td><td>1</td><td>0</td><td>0</td><td>—</td></tr>
+        <tr><td><code>gha-update-k3s-versions</code></td><td>1</td><td>0</td><td>0</td><td>—</td></tr>
+        <tr><td><code>limadisk-design</code></td><td>1</td><td>1</td><td>0</td><td>Go module fetch failed on proxy.golang.org, sum.golang.org or googlea…</td></tr>
+        <tr><td><code>rddepman/docker-ce/29.10.1-to-29.10.2</code></td><td>1</td><td>0</td><td>0</td><td>—</td></tr>
+        <tr><td><code>rddepman/nerdctl/2.4.3-to-2.4.4</code></td><td>1</td><td>0</td><td>1</td><td><code>go test :: TestTableMatchesGuestNerdctl</code></td></tr>
+      </tbody>
+    </table>
+    <details>
+    <summary>Every PR-branch failure, by branch</summary>
+    <p><em></em><code>image-copier</code><em></em> (12)</p>
+    <table>
+      <thead><tr><th>when</th><th>job</th><th>workflow</th><th>job name</th><th>what failed</th><th>verdict</th></tr></thead>
+      <tbody>
+        <tr><td>Wed 16 02:47</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/49704497162/job/153109700506">153109700506</a></td><td>BATS</td><td><code>BATS (ubuntu-latest, bats-app-engines)</code></td><td><code>deleting Image mirror removes the containerd image :: arguments in resource/name form may not have more than one slash</code></td><td>unrecognized</td></tr>
+        <tr><td>Wed 16 02:47</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/49704497162/job/153109700507">153109700507</a></td><td>BATS</td><td><code>BATS (macos-15-intel, bats-app-engines)</code></td><td><code>deleting Image mirror removes the containerd image :: arguments in resource/name form may not have more than one slash</code></td><td>unrecognized</td></tr>
+        <tr><td>Wed 16 02:47</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/49704497162/job/153109700619">153109700619</a></td><td>BATS</td><td><code>BATS (windows-latest, bats-app-engines)</code></td><td><code>deleting Image mirror removes the containerd image :: arguments in resource/name form may not have more than one slash</code></td><td>unrecognized</td></tr>
+        <tr><td>Wed 16 06:36</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/49736334031/job/153214241775">153214241775</a></td><td>BATS</td><td><code>BATS (windows-latest, bats-app-engines)</code></td><td><code>a pod runs an image built by nerdctl :: guest sh</code></td><td>unrecognized</td></tr>
+        <tr><td>Wed 16 17:20</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/49857836531/job/153634348582">153634348582</a></td><td>BATS</td><td><code>BATS (macos-15-intel, bats-nerdctl)</code></td><td>Go module fetch failed on proxy.golang.org, sum.golang.org or googlea…</td><td><code>go-proxy-module-fetch</code> ✓</td></tr>
+        <tr><td>Wed 16 17:20</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/49857836531/job/153703909057">153703909057</a></td><td>BATS</td><td><code>BATS (macos-15-intel, bats-nerdctl)</code></td><td>Guest can&#39;t reach Docker Hub during a pull (registry-1, auth, or clou…</td><td><code>docker-hub-unreachable</code> ✓</td></tr>
+        <tr><td>Thu 17 04:25</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/49975595853/job/154044160656">154044160656</a></td><td>BATS</td><td><code>BATS (macos-15-intel, bats-nerdctl)</code></td><td><code>build creates an image from a Dockerfile :: run_e</code></td><td>unrecognized</td></tr>
+        <tr><td>Thu 17 04:25</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/49975595853/job/154044161352">154044161352</a></td><td>BATS</td><td><code>BATS (windows-latest, bats-lima)</code></td><td><em>no log</em></td><td><em>no log</em></td></tr>
+        <tr><td>Thu 17 05:44</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/49986038902/job/154078271312">154078271312</a></td><td>Lint</td><td><code>RDD Unit tests (windows-latest)</code></td><td>TestEnsureSSHKeysAt&#39;s first ssh-keygen call, the one that generates t…</td><td><code>windows-ssh-keygen-timeout</code></td></tr>
+        <tr><td>Thu 17 07:41</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/50002951542/job/154133484759">154133484759</a></td><td>BATS</td><td><code>BATS (windows-latest, bats-app-engines)</code></td><td><em>no log</em></td><td><em>no log</em></td></tr>
+        <tr><td>Thu 17 19:17</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/50136354019/job/154596953770">154596953770</a></td><td>Lint</td><td><code>RDD Unit tests (windows-latest)</code></td><td><code>go test :: TestFaultSweep</code></td><td>unrecognized</td></tr>
+        <tr><td>Thu 17 19:17</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/50136354019/job/154818858387">154818858387</a></td><td>Lint</td><td><code>RDD Unit tests (windows-latest)</code></td><td><code>go test :: TestFaultSweep</code></td><td>unrecognized</td></tr>
+      </tbody>
+    </table>
+    <p><em></em><code>limavm-template-host-check</code><em></em> (9)</p>
+    <table>
+      <thead><tr><th>when</th><th>job</th><th>workflow</th><th>job name</th><th>what failed</th><th>verdict</th></tr></thead>
+      <tbody>
+        <tr><td>Sat 12 03:56</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/48927938913/job/150482924326">150482924326</a></td><td>BATS</td><td><code>BATS (windows-latest, bats-lima)</code></td><td><em>no log</em></td><td><em>no log</em></td></tr>
+        <tr><td>Sat 12 03:56</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/48927938913/job/150482924328">150482924328</a></td><td>BATS</td><td><code>BATS (macos-15-intel, bats-app)</code></td><td><code>NodePort service is reachable from the host :: rdd kubectl</code></td><td>unrecognized</td></tr>
+        <tr><td>Tue 15 19:48</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/49631704584/job/152854365404">152854365404</a></td><td>BATS</td><td><code>BATS (windows-latest, bats-lima)</code></td><td><em>no log</em></td><td><em>no log</em> ✓</td></tr>
+        <tr><td>Tue 15 23:50</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/49677635506/job/153018222722">153018222722</a></td><td>Lint</td><td><code>RDD Unit tests (ubuntu-latest)</code></td><td><code>go test :: TestConfigMapValidator_ValidateCreate_QEMUArch</code></td><td>unrecognized</td></tr>
+        <tr><td>Wed 16 01:23</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/49692302757/job/153068840153">153068840153</a></td><td>Lint</td><td><code>Lint RDD (windows-latest)</code></td><td><code>job error :: pkg/hostinfo/vmtypes_qemu.go:20:6: func checkQEMU is unused (unused)</code></td><td>unrecognized</td></tr>
+        <tr><td>Wed 16 01:44</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/49695363804/job/153079195151">153079195151</a></td><td>BATS</td><td><code>BATS (macos-15-intel, bats-lima)</code></td><td>a wait on a LimaVM condition expired; seen both when the VM or contro…</td><td><code>limavm-readiness-timeout</code> ✓</td></tr>
+        <tr><td>Wed 16 01:44</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/49695363804/job/153079195292">153079195292</a></td><td>BATS</td><td><code>BATS (windows-latest, bats-app-engines)</code></td><td><em>no log</em></td><td><em>no log</em> ✓</td></tr>
+        <tr><td>Fri 18 21:31</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/50392664711/job/155474537622">155474537622</a></td><td>Lint</td><td><code>Jest Tests</code></td><td>Yarn&#39;s bundled got scheduled a retry for a request that had already s…</td><td><code>yarn-got-oncancel-after-settled-crash</code> ✓</td></tr>
+        <tr><td>Fri 18 21:31</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/50392664638/job/155474572839">155474572839</a></td><td>BATS</td><td><code>BATS (macos-15-intel, bats-nerdctl)</code></td><td>Go module fetch failed on proxy.golang.org, sum.golang.org or googlea…</td><td><code>go-proxy-module-fetch</code> ✓</td></tr>
+      </tbody>
+    </table>
+    <p><em></em><code>dependabot/go_modules/rdd/k8s.io/kubernetes-1.37.4</code><em></em> (5)</p>
+    <table>
+      <thead><tr><th>when</th><th>job</th><th>workflow</th><th>job name</th><th>what failed</th><th>verdict</th></tr></thead>
+      <tbody>
+        <tr><td>Wed 16 16:14</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/49843377342/job/153582797429">153582797429</a></td><td>BATS</td><td><code>BATS (macos-15-intel, bats-others)</code></td><td>Guest can&#39;t reach Docker Hub during a pull (registry-1, auth, or clou…</td><td><code>docker-hub-unreachable</code></td></tr>
+        <tr><td>Wed 16 16:14</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/49843377342/job/153582797575">153582797575</a></td><td>BATS</td><td><code>BATS (windows-latest, bats-docker)</code></td><td><em>no log</em></td><td><em>no log</em></td></tr>
+        <tr><td>Wed 16 16:17</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/49843940923/job/153584786033">153584786033</a></td><td>BATS</td><td><code>BATS (macos-15-intel, bats-docker)</code></td><td>Go module fetch failed on proxy.golang.org, sum.golang.org or googlea…</td><td><code>go-proxy-module-fetch</code> ✓</td></tr>
+        <tr><td>Wed 16 16:17</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/49843940923/job/153584786136">153584786136</a></td><td>BATS</td><td><code>BATS (macos-15-intel, bats-lima)</code></td><td>a wait on a LimaVM condition expired; seen both when the VM or contro…</td><td><code>limavm-readiness-timeout</code> ✓</td></tr>
+        <tr><td>Wed 16 16:17</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/49843940923/job/153584786161">153584786161</a></td><td>BATS</td><td><code>BATS (macos-15-intel, bats-app-engines)</code></td><td>after a VM start reached Running=True, rdd could not connect to conta…</td><td><code>vm-start-containerd-socket-unreachable</code> ✓</td></tr>
+      </tbody>
+    </table>
+    <p><em></em><code>volume/no-rdx</code><em></em> (4)</p>
+    <table>
+      <thead><tr><th>when</th><th>job</th><th>workflow</th><th>job name</th><th>what failed</th><th>verdict</th></tr></thead>
+      <tbody>
+        <tr><td>Wed 16 21:23</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/49908387281/job/153814548083">153814548083</a></td><td>BATS</td><td><code>BATS (windows-latest, bats-lima)</code></td><td><em>no log</em></td><td><em>no log</em> ✓</td></tr>
+        <tr><td>Thu 17 22:18</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/50171336336/job/154719934596">154719934596</a></td><td>Lint</td><td><code>Lint RDD (ubuntu-latest)</code></td><td><code>job error :: pkg/controllers/app/engine/controllers/docker_volume_files_test.go:119</code></td><td>unrecognized</td></tr>
+        <tr><td>Thu 17 22:50</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/50177072978/job/154739988198">154739988198</a></td><td>BATS</td><td><code>BATS (macos-15-intel, bats-others)</code></td><td>actions/checkout could not reach github.com (a DNS failure, a connect…</td><td><code>checkout-github-unreachable</code> ✓</td></tr>
+        <tr><td>Thu 17 22:50</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/50177072978/job/154739988490">154739988490</a></td><td>BATS</td><td><code>BATS (windows-latest, bats-docker)</code></td><td><em>no log</em></td><td><em>no log</em> ✓</td></tr>
+      </tbody>
+    </table>
+    <p><em></em><code>app-vm-type-status</code><em></em> (3)</p>
+    <table>
+      <thead><tr><th>when</th><th>job</th><th>workflow</th><th>job name</th><th>what failed</th><th>verdict</th></tr></thead>
+      <tbody>
+        <tr><td>Sat 12 03:50</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/48927381391/job/150481100271">150481100271</a></td><td>BATS</td><td><code>BATS (windows-latest, bats-app)</code></td><td><em>no log</em></td><td><em>no log</em></td></tr>
+        <tr><td>Mon 14 22:20</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/49407362287/job/152073130477">152073130477</a></td><td>BATS</td><td><code>BATS (macos-15-intel, bats-lima)</code></td><td>an rdd --timeout command exited 1 instead of 4 because its deadline e…</td><td><code>cli-rate-limiter-deadline-exit-code</code></td></tr>
+        <tr><td>Mon 14 23:41</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/49421903276/job/152124293775">152124293775</a></td><td>BATS</td><td><code>BATS (windows-latest, bats-others)</code></td><td><em>no log</em></td><td><em>no log</em> ✓</td></tr>
+      </tbody>
+    </table>
+    <p><em></em><code>review-guidance</code><em></em> (3)</p>
+    <table>
+      <thead><tr><th>when</th><th>job</th><th>workflow</th><th>job name</th><th>what failed</th><th>verdict</th></tr></thead>
+      <tbody>
+        <tr><td>Fri 18 19:12</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/50368759005/job/155389883226">155389883226</a></td><td>BATS</td><td><code>BATS (windows-latest, bats-app)</code></td><td><em>no log</em></td><td><em>no log</em></td></tr>
+        <tr><td>Fri 18 19:16</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/50369575514/job/155392682408">155392682408</a></td><td>Lint</td><td><code>Jest Tests</code></td><td>a Jest test overran a per-test timeout of under a second; latch.spec.…</td><td><code>jest-subsecond-test-timeout</code></td></tr>
+        <tr><td>Fri 18 19:20</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/50370272136/job/155395145695">155395145695</a></td><td>BATS</td><td><code>BATS (windows-latest, bats-nerdctl)</code></td><td><em>no log</em></td><td><em>no log</em></td></tr>
+      </tbody>
+    </table>
+    <p><em></em><code>app-vm-type-host-check</code><em></em> (2)</p>
+    <table>
+      <thead><tr><th>when</th><th>job</th><th>workflow</th><th>job name</th><th>what failed</th><th>verdict</th></tr></thead>
+      <tbody>
+        <tr><td>Tue 15 19:48</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/49631701509/job/152854363709">152854363709</a></td><td>BATS</td><td><code>BATS (windows-latest, bats-nerdctl)</code></td><td><em>no log</em></td><td><em>no log</em> ✓</td></tr>
+        <tr><td>Tue 15 19:48</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/49631701509/job/152854363873">152854363873</a></td><td>BATS</td><td><code>BATS (windows-latest, bats-app-engines)</code></td><td><em>no log</em></td><td><em>no log</em> ✓</td></tr>
+      </tbody>
+    </table>
+    <p><em></em><code>dependabot/go_modules/rdd/github.com/golangci/golangci-lint/v2-2.16.0</code><em></em> (2)</p>
+    <table>
+      <thead><tr><th>when</th><th>job</th><th>workflow</th><th>job name</th><th>what failed</th><th>verdict</th></tr></thead>
+      <tbody>
+        <tr><td>Wed 16 16:14</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/49843312797/job/153582575000">153582575000</a></td><td>BATS</td><td><code>BATS (macos-15-intel, bats-nerdctl)</code></td><td>Guest can&#39;t reach Docker Hub during a pull (registry-1, auth, or clou…</td><td><code>docker-hub-unreachable</code></td></tr>
+        <tr><td>Wed 16 16:14</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/49843312797/job/153582575129">153582575129</a></td><td>BATS</td><td><code>BATS (windows-latest, bats-nerdctl)</code></td><td><em>no log</em></td><td><em>no log</em></td></tr>
+      </tbody>
+    </table>
+    <p><em></em><code>rdd/containerd</code><em></em> (2)</p>
+    <table>
+      <thead><tr><th>when</th><th>job</th><th>workflow</th><th>job name</th><th>what failed</th><th>verdict</th></tr></thead>
+      <tbody>
+        <tr><td>Sat 12 01:06</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/48910566444/job/150424577049">150424577049</a></td><td>Lint</td><td><code>RDD Unit tests (windows-latest)</code></td><td><code>go test :: TestContainerdPortResyncOrder</code></td><td><code>one-off</code> ✓ — Proven flake (re-run green 0.7h later). rdd/containerd bran…</td></tr>
+        <tr><td>Sat 12 01:06</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/48910566177/job/150424589031">150424589031</a></td><td>BATS</td><td><code>BATS (windows-latest, bats-app)</code></td><td><code>provision steps run once per boot, inside the network namespace :: assert_line</code></td><td>unrecognized</td></tr>
+      </tbody>
+    </table>
+    <p><em></em><code>rdd/rdx/resources-only</code><em></em> (2)</p>
+    <table>
+      <thead><tr><th>when</th><th>job</th><th>workflow</th><th>job name</th><th>what failed</th><th>verdict</th></tr></thead>
+      <tbody>
+        <tr><td>Fri 18 20:22</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/50380934299/job/155433263518">155433263518</a></td><td>BATS</td><td><code>BATS (windows-latest, bats-others)</code></td><td>an rdd command on Windows could not remove or rotate a file the previ…</td><td><code>windows-rdd-file-still-locked</code> ✓</td></tr>
+        <tr><td>Fri 18 20:22</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/50380934299/job/155433263520">155433263520</a></td><td>BATS</td><td><code>BATS (macos-15-intel, bats-nerdctl)</code></td><td>Go module fetch failed on proxy.golang.org, sum.golang.org or googlea…</td><td><code>go-proxy-module-fetch</code> ✓</td></tr>
+      </tbody>
+    </table>
+    <p><em></em><code>agents-md</code><em></em> (1)</p>
+    <table>
+      <thead><tr><th>when</th><th>job</th><th>workflow</th><th>job name</th><th>what failed</th><th>verdict</th></tr></thead>
+      <tbody>
+        <tr><td>Wed 16 20:57</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/49902976889/job/153794994597">153794994597</a></td><td>Lint</td><td><code>Verify generated files</code></td><td>The runner asked Docker Hub&#39;s token endpoint for an anonymous token w…</td><td><code>docker-hub-token-refused-on-runner</code> ✓</td></tr>
+      </tbody>
+    </table>
+    <p><em></em><code>bats-others-target</code><em></em> (1)</p>
+    <table>
+      <thead><tr><th>when</th><th>job</th><th>workflow</th><th>job name</th><th>what failed</th><th>verdict</th></tr></thead>
+      <tbody>
+        <tr><td>Mon 14 21:09</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/49393382492/job/152023436611">152023436611</a></td><td>BATS</td><td><code>BATS (windows-latest, bats-docker)</code></td><td><em>no log</em></td><td><em>no log</em> ✓</td></tr>
+      </tbody>
+    </table>
+    <p><em></em><code>dependabot/go_modules/rdd/github.com/diskfs/go-diskfs-1.9.6</code><em></em> (1)</p>
+    <table>
+      <thead><tr><th>when</th><th>job</th><th>workflow</th><th>job name</th><th>what failed</th><th>verdict</th></tr></thead>
+      <tbody>
+        <tr><td>Thu 17 16:13</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/50098102097/job/154462203511">154462203511</a></td><td>BATS</td><td><code>BATS (windows-latest, bats-app)</code></td><td><em>no log</em></td><td><em>no log</em> ✓</td></tr>
+      </tbody>
+    </table>
+    <p><em></em><code>dependabot/npm_and_yarn/jsdom-31.1.0</code><em></em> (1)</p>
+    <table>
+      <thead><tr><th>when</th><th>job</th><th>workflow</th><th>job name</th><th>what failed</th><th>verdict</th></tr></thead>
+      <tbody>
+        <tr><td>Thu 17 16:16</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/50098613275/job/154463968059">154463968059</a></td><td>Lint</td><td><code>Lint TypeScript (macos-latest)</code></td><td><em>no log</em></td><td><em>no log</em> ✓</td></tr>
+      </tbody>
+    </table>
+    <p><em></em><code>gha-update-k3s-versions</code><em></em> (1)</p>
+    <table>
+      <thead><tr><th>when</th><th>job</th><th>workflow</th><th>job name</th><th>what failed</th><th>verdict</th></tr></thead>
+      <tbody>
+        <tr><td>Fri 18 08:50</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/50260392934/job/155017427164">155017427164</a></td><td>BATS</td><td><code>BATS (windows-latest, bats-app-engines)</code></td><td><em>no log</em></td><td><em>no log</em> ✓</td></tr>
+      </tbody>
+    </table>
+    <p><em></em><code>limadisk-design</code><em></em> (1)</p>
+    <table>
+      <thead><tr><th>when</th><th>job</th><th>workflow</th><th>job name</th><th>what failed</th><th>verdict</th></tr></thead>
+      <tbody>
+        <tr><td>Thu 17 23:25</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/50182774880/job/154759817536">154759817536</a></td><td>BATS</td><td><code>BATS (macos-15-intel, bats-others)</code></td><td>Go module fetch failed on proxy.golang.org, sum.golang.org or googlea…</td><td><code>go-proxy-module-fetch</code> ✓</td></tr>
+      </tbody>
+    </table>
+    <p><em></em><code>rddepman/docker-ce/29.10.1-to-29.10.2</code><em></em> (1)</p>
+    <table>
+      <thead><tr><th>when</th><th>job</th><th>workflow</th><th>job name</th><th>what failed</th><th>verdict</th></tr></thead>
+      <tbody>
+        <tr><td>Sat 12 08:35</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/48953014256/job/150564471284">150564471284</a></td><td>BATS</td><td><code>BATS (windows-latest, bats-nerdctl)</code></td><td><em>no log</em></td><td><em>no log</em> ✓</td></tr>
+      </tbody>
+    </table>
+    <p><em></em><code>rddepman/nerdctl/2.4.3-to-2.4.4</code><em></em> (1)</p>
+    <table>
+      <thead><tr><th>when</th><th>job</th><th>workflow</th><th>job name</th><th>what failed</th><th>verdict</th></tr></thead>
+      <tbody>
+        <tr><td>Wed 16 08:33</td><td><a href="https://github.com/rancher-sandbox/rancher-desktop-2/actions/runs/49754454099/job/153273721640">153273721640</a></td><td>Lint</td><td><code>RDD Unit tests (ubuntu-latest)</code></td><td><code>go test :: TestTableMatchesGuestNerdctl</code></td><td>unrecognized</td></tr>
+      </tbody>
+    </table>
+    </details>
+    </div>
+    <hr>
+    <h2 id="unrecognized-failure-surfaces">Unrecognized failure surfaces <a href="#unrecognized-failure-surfaces" class="pilcrow">&#182;</a></h2>
+
+    <div class="card card-neutral">
+    <p>Grouped by failing test <strong>and</strong> failing command. A surface spanning several unrelated branches is a candidate flake worth a matcher; one confined to a single branch is that branch&#39;s own breakage.</p>
+    <table>
+      <thead><tr><th>jobs</th><th>branches</th><th>failing test :: failing command</th></tr></thead>
+      <tbody>
+        <tr><td>3</td><td>1</td><td><code>deleting Image mirror removes the containerd image :: arguments in resource/name form may not have more than one slash</code></td></tr>
+        <tr><td>2</td><td>1</td><td><code>go test :: TestFaultSweep</code></td></tr>
+        <tr><td>1</td><td>1</td><td><code>NodePort service is reachable from the host :: rdd kubectl</code></td></tr>
+        <tr><td>1</td><td>1</td><td><code>a pod runs an image built by nerdctl :: guest sh</code></td></tr>
+        <tr><td>1</td><td>1</td><td><code>build creates an image from a Dockerfile :: run_e</code></td></tr>
+        <tr><td>1</td><td>1</td><td><code>go test :: TestConfigMapValidator_ValidateCreate_QEMUArch</code></td></tr>
+        <tr><td>1</td><td>1</td><td><code>go test :: TestContainerdPortResyncOrder</code></td></tr>
+        <tr><td>1</td><td>1</td><td><code>go test :: TestTableMatchesGuestNerdctl</code></td></tr>
+        <tr><td>1</td><td>1</td><td><code>job error :: pkg/controllers/app/engine/controllers/docker_volume_files_test.go:119</code></td></tr>
+        <tr><td>1</td><td>1</td><td><code>job error :: pkg/hostinfo/vmtypes_qemu.go:20:6: func checkQEMU is unused (unused)</code></td></tr>
+        <tr><td>1</td><td>1</td><td><code>provision steps run once per boot, inside the network namespace :: assert_line</code></td></tr>
+        <tr><td>1</td><td>1</td><td><code>verify start fails with Lima&#39;s error when lima.yaml cannot load :: assert_output 1</code></td></tr>
+      </tbody>
+    </table>
+    <details>
+    <summary>How this report is built</summary>
+    <p><code>ci-sweep weekly --week 2026-W51</code> over <code>sweep.db</code>, one row per <strong>failed job</strong> — a run can fail on one matrix leg out of many, so the job is the unit.</p>
+    <ul>
+      <li><strong>Known flake</strong> — a job whose log matched a <code>matchers.yaml</code> pattern. Pattern matching only, no LLM.</li>
+      <li><strong>One flake per job</strong> — when several matchers fire, the job counts under the one whose surface appears <strong>earliest</strong> in the log, because the first failure is the root and what follows is fallout: a suite killed at its wall-clock cap logs a failed wait on the way out. The others are recorded but not counted, and only a true tie is left uncounted.</li>
+      <li><strong>Proven flake</strong> — the identical job passed on a re-run of the same commit, so the code cannot be at fault.</li>
+      <li><strong>Unrecognized</strong> — no matcher fired. On <code>main</code> it earns analysis; on a PR branch it earns only a count, because PR failures are dev breakage, not CI health.</li>
+      <li><strong>No log</strong> — the log expired or was never uploaded, so the sweep could not classify the failure. A data gap, not a clean bill.</li>
+      <li><strong>What failed</strong> — for a known flake, the matcher&#39;s summary; otherwise the failing test and command, or the job error for a failure that never reached its tests. <code>--fetch</code> names the rest, at one download each.</li>
+      <li>Counts cover only jobs the sweep recorded. A period never swept reads as zero failures.</li>
+    </ul>
+    </details>
+    </div>
+  </main>
+  <script>window.Prism = window.Prism || {}; Prism.manual = true;</script>
+  <script>
+/**
+ * Minified by jsDelivr using Terser v5.39.0.
+ * Original file: /npm/prismjs@1.29.0/prism.js
+ *
+ * Do NOT use SRI with dynamically generated files! More information: https://www.jsdelivr.com/using-sri-with-dynamic-files
+ */
+var _self="undefined"!=typeof window?window:"undefined"!=typeof WorkerGlobalScope&&self instanceof WorkerGlobalScope?self:{},Prism=function(e){var t=/(?:^|\s)lang(?:uage)?-([\w-]+)(?=\s|$)/i,n=0,a={},r={manual:e.Prism&&e.Prism.manual,disableWorkerMessageHandler:e.Prism&&e.Prism.disableWorkerMessageHandler,util:{encode:function e(t){return t instanceof s?new s(t.type,e(t.content),t.alias):Array.isArray(t)?t.map(e):t.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/\u00a0/g," ")},type:function(e){return Object.prototype.toString.call(e).slice(8,-1)},objId:function(e){return e.__id||Object.defineProperty(e,"__id",{value:++n}),e.__id},clone:function e(t,n){var a,s;switch(n=n||{},r.util.type(t)){case"Object":if(s=r.util.objId(t),n[s])return n[s];for(var i in a={},n[s]=a,t)t.hasOwnProperty(i)&&(a[i]=e(t[i],n));return a;case"Array":return s=r.util.objId(t),n[s]?n[s]:(a=[],n[s]=a,t.forEach((function(t,r){a[r]=e(t,n)})),a);default:return t}},getLanguage:function(e){for(;e;){var n=t.exec(e.className);if(n)return n[1].toLowerCase();e=e.parentElement}return"none"},setLanguage:function(e,n){e.className=e.className.replace(RegExp(t,"gi"),""),e.classList.add("language-"+n)},currentScript:function(){if("undefined"==typeof document)return null;if("currentScript"in document)return document.currentScript;try{throw new Error}catch(a){var e=(/at [^(\r\n]*\((.*):[^:]+:[^:]+\)$/i.exec(a.stack)||[])[1];if(e){var t=document.getElementsByTagName("script");for(var n in t)if(t[n].src==e)return t[n]}return null}},isActive:function(e,t,n){for(var a="no-"+t;e;){var r=e.classList;if(r.contains(t))return!0;if(r.contains(a))return!1;e=e.parentElement}return!!n}},languages:{plain:a,plaintext:a,text:a,txt:a,extend:function(e,t){var n=r.util.clone(r.languages[e]);for(var a in t)n[a]=t[a];return n},insertBefore:function(e,t,n,a){var s=(a=a||r.languages)[e],i={};for(var o in s)if(s.hasOwnProperty(o)){if(o==t)for(var l in n)n.hasOwnProperty(l)&&(i[l]=n[l]);n.hasOwnProperty(o)||(i[o]=s[o])}var u=a[e];return a[e]=i,r.languages.DFS(r.languages,(function(t,n){n===u&&t!=e&&(this[t]=i)})),i},DFS:function e(t,n,a,s){s=s||{};var i=r.util.objId;for(var o in t)if(t.hasOwnProperty(o)){n.call(t,o,t[o],a||o);var l=t[o],u=r.util.type(l);"Object"!==u||s[i(l)]?"Array"!==u||s[i(l)]||(s[i(l)]=!0,e(l,n,o,s)):(s[i(l)]=!0,e(l,n,null,s))}}},plugins:{},highlightAll:function(e,t){r.highlightAllUnder(document,e,t)},highlightAllUnder:function(e,t,n){var a={callback:n,container:e,selector:'code[class*="language-"], [class*="language-"] code, code[class*="lang-"], [class*="lang-"] code'};r.hooks.run("before-highlightall",a),a.elements=Array.prototype.slice.apply(a.container.querySelectorAll(a.selector)),r.hooks.run("before-all-elements-highlight",a);for(var s,i=0;s=a.elements[i++];)r.highlightElement(s,!0===t,a.callback)},highlightElement:function(t,n,a){var s=r.util.getLanguage(t),i=r.languages[s];r.util.setLanguage(t,s);var o=t.parentElement;o&&"pre"===o.nodeName.toLowerCase()&&r.util.setLanguage(o,s);var l={element:t,language:s,grammar:i,code:t.textContent};function u(e){l.highlightedCode=e,r.hooks.run("before-insert",l),l.element.innerHTML=l.highlightedCode,r.hooks.run("after-highlight",l),r.hooks.run("complete",l),a&&a.call(l.element)}if(r.hooks.run("before-sanity-check",l),(o=l.element.parentElement)&&"pre"===o.nodeName.toLowerCase()&&!o.hasAttribute("tabindex")&&o.setAttribute("tabindex","0"),!l.code)return r.hooks.run("complete",l),void(a&&a.call(l.element));if(r.hooks.run("before-highlight",l),l.grammar)if(n&&e.Worker){var g=new Worker(r.filename);g.onmessage=function(e){u(e.data)},g.postMessage(JSON.stringify({language:l.language,code:l.code,immediateClose:!0}))}else u(r.highlight(l.code,l.grammar,l.language));else u(r.util.encode(l.code))},highlight:function(e,t,n){var a={code:e,grammar:t,language:n};if(r.hooks.run("before-tokenize",a),!a.grammar)throw new Error('The language "'+a.language+'" has no grammar.');return a.tokens=r.tokenize(a.code,a.grammar),r.hooks.run("after-tokenize",a),s.stringify(r.util.encode(a.tokens),a.language)},tokenize:function(e,t){var n=t.rest;if(n){for(var a in n)t[a]=n[a];delete t.rest}var r=new l;return u(r,r.head,e),o(e,r,t,r.head,0),function(e){var t=[],n=e.head.next;for(;n!==e.tail;)t.push(n.value),n=n.next;return t}(r)},hooks:{all:{},add:function(e,t){var n=r.hooks.all;n[e]=n[e]||[],n[e].push(t)},run:function(e,t){var n=r.hooks.all[e];if(n&&n.length)for(var a,s=0;a=n[s++];)a(t)}},Token:s};function s(e,t,n,a){this.type=e,this.content=t,this.alias=n,this.length=0|(a||"").length}function i(e,t,n,a){e.lastIndex=t;var r=e.exec(n);if(r&&a&&r[1]){var s=r[1].length;r.index+=s,r[0]=r[0].slice(s)}return r}function o(e,t,n,a,l,c){for(var d in n)if(n.hasOwnProperty(d)&&n[d]){var p=n[d];p=Array.isArray(p)?p:[p];for(var m=0;m<p.length;++m){if(c&&c.cause==d+","+m)return;var h=p[m],f=h.inside,v=!!h.lookbehind,b=!!h.greedy,y=h.alias;if(b&&!h.pattern.global){var F=h.pattern.toString().match(/[imsuy]*$/)[0];h.pattern=RegExp(h.pattern.source,F+"g")}for(var x=h.pattern||h,k=a.next,w=l;k!==t.tail&&!(c&&w>=c.reach);w+=k.value.length,k=k.next){var A=k.value;if(t.length>e.length)return;if(!(A instanceof s)){var P,$=1;if(b){if(!(P=i(x,w,e,v))||P.index>=e.length)break;var S=P.index,E=P.index+P[0].length,_=w;for(_+=k.value.length;S>=_;)_+=(k=k.next).value.length;if(w=_-=k.value.length,k.value instanceof s)continue;for(var j=k;j!==t.tail&&(_<E||"string"==typeof j.value);j=j.next)$++,_+=j.value.length;$--,A=e.slice(w,_),P.index-=w}else if(!(P=i(x,0,A,v)))continue;S=P.index;var C=P[0],L=A.slice(0,S),z=A.slice(S+C.length),O=w+A.length;c&&O>c.reach&&(c.reach=O);var T=k.prev;if(L&&(T=u(t,T,L),w+=L.length),g(t,T,$),k=u(t,T,new s(d,f?r.tokenize(C,f):C,y,C)),z&&u(t,k,z),$>1){var M={cause:d+","+m,reach:O};o(e,t,n,k.prev,w,M),c&&M.reach>c.reach&&(c.reach=M.reach)}}}}}}function l(){var e={value:null,prev:null,next:null},t={value:null,prev:e,next:null};e.next=t,this.head=e,this.tail=t,this.length=0}function u(e,t,n){var a=t.next,r={value:n,prev:t,next:a};return t.next=r,a.prev=r,e.length++,r}function g(e,t,n){for(var a=t.next,r=0;r<n&&a!==e.tail;r++)a=a.next;t.next=a,a.prev=t,e.length-=r}if(e.Prism=r,s.stringify=function e(t,n){if("string"==typeof t)return t;if(Array.isArray(t)){var a="";return t.forEach((function(t){a+=e(t,n)})),a}var s={type:t.type,content:e(t.content,n),tag:"span",classes:["token",t.type],attributes:{},language:n},i=t.alias;i&&(Array.isArray(i)?Array.prototype.push.apply(s.classes,i):s.classes.push(i)),r.hooks.run("wrap",s);var o="";for(var l in s.attributes)o+=" "+l+'="'+(s.attributes[l]||"").replace(/"/g,"&quot;")+'"';return"<"+s.tag+' class="'+s.classes.join(" ")+'"'+o+">"+s.content+"</"+s.tag+">"},!e.document)return e.addEventListener?(r.disableWorkerMessageHandler||e.addEventListener("message",(function(t){var n=JSON.parse(t.data),a=n.language,s=n.code,i=n.immediateClose;e.postMessage(r.highlight(s,r.languages[a],a)),i&&e.close()}),!1),r):r;var c=r.util.currentScript();function d(){r.manual||r.highlightAll()}if(c&&(r.filename=c.src,c.hasAttribute("data-manual")&&(r.manual=!0)),!r.manual){var p=document.readyState;"loading"===p||"interactive"===p&&c&&c.defer?document.addEventListener("DOMContentLoaded",d):window.requestAnimationFrame?window.requestAnimationFrame(d):window.setTimeout(d,16)}return r}(_self);
+/**
+ * Prism: Lightweight, robust, elegant syntax highlighting
+ *
+ * @license MIT <https://opensource.org/licenses/MIT>
+ * @author Lea Verou <https://lea.verou.me>
+ * @namespace
+ * @public
+ */"undefined"!=typeof module&&module.exports&&(module.exports=Prism),"undefined"!=typeof global&&(global.Prism=Prism),Prism.languages.markup={comment:{pattern:/<!--(?:(?!<!--)[\s\S])*?-->/,greedy:!0},prolog:{pattern:/<\?[\s\S]+?\?>/,greedy:!0},doctype:{pattern:/<!DOCTYPE(?:[^>"'[\]]|"[^"]*"|'[^']*')+(?:\[(?:[^<"'\]]|"[^"]*"|'[^']*'|<(?!!--)|<!--(?:[^-]|-(?!->))*-->)*\]\s*)?>/i,greedy:!0,inside:{"internal-subset":{pattern:/(^[^\[]*\[)[\s\S]+(?=\]>$)/,lookbehind:!0,greedy:!0,inside:null},string:{pattern:/"[^"]*"|'[^']*'/,greedy:!0},punctuation:/^<!|>$|[[\]]/,"doctype-tag":/^DOCTYPE/i,name:/[^\s<>'"]+/}},cdata:{pattern:/<!\[CDATA\[[\s\S]*?\]\]>/i,greedy:!0},tag:{pattern:/<\/?(?!\d)[^\s>\/=$<%]+(?:\s(?:\s*[^\s>\/=]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s'">=]+(?=[\s>]))|(?=[\s/>])))+)?\s*\/?>/,greedy:!0,inside:{tag:{pattern:/^<\/?[^\s>\/]+/,inside:{punctuation:/^<\/?/,namespace:/^[^\s>\/:]+:/}},"special-attr":[],"attr-value":{pattern:/=\s*(?:"[^"]*"|'[^']*'|[^\s'">=]+)/,inside:{punctuation:[{pattern:/^=/,alias:"attr-equals"},{pattern:/^(\s*)["']|["']$/,lookbehind:!0}]}},punctuation:/\/?>/,"attr-name":{pattern:/[^\s>\/]+/,inside:{namespace:/^[^\s>\/:]+:/}}}},entity:[{pattern:/&[\da-z]{1,8};/i,alias:"named-entity"},/&#x?[\da-f]{1,8};/i]},Prism.languages.markup.tag.inside["attr-value"].inside.entity=Prism.languages.markup.entity,Prism.languages.markup.doctype.inside["internal-subset"].inside=Prism.languages.markup,Prism.hooks.add("wrap",(function(e){"entity"===e.type&&(e.attributes.title=e.content.replace(/&amp;/,"&"))})),Object.defineProperty(Prism.languages.markup.tag,"addInlined",{value:function(e,t){var n={};n["language-"+t]={pattern:/(^<!\[CDATA\[)[\s\S]+?(?=\]\]>$)/i,lookbehind:!0,inside:Prism.languages[t]},n.cdata=/^<!\[CDATA\[|\]\]>$/i;var a={"included-cdata":{pattern:/<!\[CDATA\[[\s\S]*?\]\]>/i,inside:n}};a["language-"+t]={pattern:/[\s\S]+/,inside:Prism.languages[t]};var r={};r[e]={pattern:RegExp(/(<__[^>]*>)(?:<!\[CDATA\[(?:[^\]]|\](?!\]>))*\]\]>|(?!<!\[CDATA\[)[\s\S])*?(?=<\/__>)/.source.replace(/__/g,(function(){return e})),"i"),lookbehind:!0,greedy:!0,inside:a},Prism.languages.insertBefore("markup","cdata",r)}}),Object.defineProperty(Prism.languages.markup.tag,"addAttribute",{value:function(e,t){Prism.languages.markup.tag.inside["special-attr"].push({pattern:RegExp(/(^|["'\s])/.source+"(?:"+e+")"+/\s*=\s*(?:"[^"]*"|'[^']*'|[^\s'">=]+(?=[\s>]))/.source,"i"),lookbehind:!0,inside:{"attr-name":/^[^\s=]+/,"attr-value":{pattern:/=[\s\S]+/,inside:{value:{pattern:/(^=\s*(["']|(?!["'])))\S[\s\S]*(?=\2$)/,lookbehind:!0,alias:[t,"language-"+t],inside:Prism.languages[t]},punctuation:[{pattern:/^=/,alias:"attr-equals"},/"|'/]}}}})}}),Prism.languages.html=Prism.languages.markup,Prism.languages.mathml=Prism.languages.markup,Prism.languages.svg=Prism.languages.markup,Prism.languages.xml=Prism.languages.extend("markup",{}),Prism.languages.ssml=Prism.languages.xml,Prism.languages.atom=Prism.languages.xml,Prism.languages.rss=Prism.languages.xml,function(e){var t=/(?:"(?:\\(?:\r\n|[\s\S])|[^"\\\r\n])*"|'(?:\\(?:\r\n|[\s\S])|[^'\\\r\n])*')/;e.languages.css={comment:/\/\*[\s\S]*?\*\//,atrule:{pattern:RegExp("@[\\w-](?:"+/[^;{\s"']|\s+(?!\s)/.source+"|"+t.source+")*?"+/(?:;|(?=\s*\{))/.source),inside:{rule:/^@[\w-]+/,"selector-function-argument":{pattern:/(\bselector\s*\(\s*(?![\s)]))(?:[^()\s]|\s+(?![\s)])|\((?:[^()]|\([^()]*\))*\))+(?=\s*\))/,lookbehind:!0,alias:"selector"},keyword:{pattern:/(^|[^\w-])(?:and|not|only|or)(?![\w-])/,lookbehind:!0}}},url:{pattern:RegExp("\\burl\\((?:"+t.source+"|"+/(?:[^\\\r\n()"']|\\[\s\S])*/.source+")\\)","i"),greedy:!0,inside:{function:/^url/i,punctuation:/^\(|\)$/,string:{pattern:RegExp("^"+t.source+"$"),alias:"url"}}},selector:{pattern:RegExp("(^|[{}\\s])[^{}\\s](?:[^{};\"'\\s]|\\s+(?![\\s{])|"+t.source+")*(?=\\s*\\{)"),lookbehind:!0},string:{pattern:t,greedy:!0},property:{pattern:/(^|[^-\w\xA0-\uFFFF])(?!\s)[-_a-z\xA0-\uFFFF](?:(?!\s)[-\w\xA0-\uFFFF])*(?=\s*:)/i,lookbehind:!0},important:/!important\b/i,function:{pattern:/(^|[^-a-z0-9])[-a-z0-9]+(?=\()/i,lookbehind:!0},punctuation:/[(){};:,]/},e.languages.css.atrule.inside.rest=e.languages.css;var n=e.languages.markup;n&&(n.tag.addInlined("style","css"),n.tag.addAttribute("style","css"))}(Prism),Prism.languages.clike={comment:[{pattern:/(^|[^\\])\/\*[\s\S]*?(?:\*\/|$)/,lookbehind:!0,greedy:!0},{pattern:/(^|[^\\:])\/\/.*/,lookbehind:!0,greedy:!0}],string:{pattern:/(["'])(?:\\(?:\r\n|[\s\S])|(?!\1)[^\\\r\n])*\1/,greedy:!0},"class-name":{pattern:/(\b(?:class|extends|implements|instanceof|interface|new|trait)\s+|\bcatch\s+\()[\w.\\]+/i,lookbehind:!0,inside:{punctuation:/[.\\]/}},keyword:/\b(?:break|catch|continue|do|else|finally|for|function|if|in|instanceof|new|null|return|throw|try|while)\b/,boolean:/\b(?:false|true)\b/,function:/\b\w+(?=\()/,number:/\b0x[\da-f]+\b|(?:\b\d+(?:\.\d*)?|\B\.\d+)(?:e[+-]?\d+)?/i,operator:/[<>]=?|[!=]=?=?|--?|\+\+?|&&?|\|\|?|[?*/~^%]/,punctuation:/[{}[\];(),.:]/},Prism.languages.javascript=Prism.languages.extend("clike",{"class-name":[Prism.languages.clike["class-name"],{pattern:/(^|[^$\w\xA0-\uFFFF])(?!\s)[_$A-Z\xA0-\uFFFF](?:(?!\s)[$\w\xA0-\uFFFF])*(?=\.(?:constructor|prototype))/,lookbehind:!0}],keyword:[{pattern:/((?:^|\})\s*)catch\b/,lookbehind:!0},{pattern:/(^|[^.]|\.\.\.\s*)\b(?:as|assert(?=\s*\{)|async(?=\s*(?:function\b|\(|[$\w\xA0-\uFFFF]|$))|await|break|case|class|const|continue|debugger|default|delete|do|else|enum|export|extends|finally(?=\s*(?:\{|$))|for|from(?=\s*(?:['"]|$))|function|(?:get|set)(?=\s*(?:[#\[$\w\xA0-\uFFFF]|$))|if|implements|import|in|instanceof|interface|let|new|null|of|package|private|protected|public|return|static|super|switch|this|throw|try|typeof|undefined|var|void|while|with|yield)\b/,lookbehind:!0}],function:/#?(?!\s)[_$a-zA-Z\xA0-\uFFFF](?:(?!\s)[$\w\xA0-\uFFFF])*(?=\s*(?:\.\s*(?:apply|bind|call)\s*)?\()/,number:{pattern:RegExp(/(^|[^\w$])/.source+"(?:"+/NaN|Infinity/.source+"|"+/0[bB][01]+(?:_[01]+)*n?/.source+"|"+/0[oO][0-7]+(?:_[0-7]+)*n?/.source+"|"+/0[xX][\dA-Fa-f]+(?:_[\dA-Fa-f]+)*n?/.source+"|"+/\d+(?:_\d+)*n/.source+"|"+/(?:\d+(?:_\d+)*(?:\.(?:\d+(?:_\d+)*)?)?|\.\d+(?:_\d+)*)(?:[Ee][+-]?\d+(?:_\d+)*)?/.source+")"+/(?![\w$])/.source),lookbehind:!0},operator:/--|\+\+|\*\*=?|=>|&&=?|\|\|=?|[!=]==|<<=?|>>>?=?|[-+*/%&|^!=<>]=?|\.{3}|\?\?=?|\?\.?|[~:]/}),Prism.languages.javascript["class-name"][0].pattern=/(\b(?:class|extends|implements|instanceof|interface|new)\s+)[\w.\\]+/,Prism.languages.insertBefore("javascript","keyword",{regex:{pattern:RegExp(/((?:^|[^$\w\xA0-\uFFFF."'\])\s]|\b(?:return|yield))\s*)/.source+/\//.source+"(?:"+/(?:\[(?:[^\]\\\r\n]|\\.)*\]|\\.|[^/\\\[\r\n])+\/[dgimyus]{0,7}/.source+"|"+/(?:\[(?:[^[\]\\\r\n]|\\.|\[(?:[^[\]\\\r\n]|\\.|\[(?:[^[\]\\\r\n]|\\.)*\])*\])*\]|\\.|[^/\\\[\r\n])+\/[dgimyus]{0,7}v[dgimyus]{0,7}/.source+")"+/(?=(?:\s|\/\*(?:[^*]|\*(?!\/))*\*\/)*(?:$|[\r\n,.;:})\]]|\/\/))/.source),lookbehind:!0,greedy:!0,inside:{"regex-source":{pattern:/^(\/)[\s\S]+(?=\/[a-z]*$)/,lookbehind:!0,alias:"language-regex",inside:Prism.languages.regex},"regex-delimiter":/^\/|\/$/,"regex-flags":/^[a-z]+$/}},"function-variable":{pattern:/#?(?!\s)[_$a-zA-Z\xA0-\uFFFF](?:(?!\s)[$\w\xA0-\uFFFF])*(?=\s*[=:]\s*(?:async\s*)?(?:\bfunction\b|(?:\((?:[^()]|\([^()]*\))*\)|(?!\s)[_$a-zA-Z\xA0-\uFFFF](?:(?!\s)[$\w\xA0-\uFFFF])*)\s*=>))/,alias:"function"},parameter:[{pattern:/(function(?:\s+(?!\s)[_$a-zA-Z\xA0-\uFFFF](?:(?!\s)[$\w\xA0-\uFFFF])*)?\s*\(\s*)(?!\s)(?:[^()\s]|\s+(?![\s)])|\([^()]*\))+(?=\s*\))/,lookbehind:!0,inside:Prism.languages.javascript},{pattern:/(^|[^$\w\xA0-\uFFFF])(?!\s)[_$a-z\xA0-\uFFFF](?:(?!\s)[$\w\xA0-\uFFFF])*(?=\s*=>)/i,lookbehind:!0,inside:Prism.languages.javascript},{pattern:/(\(\s*)(?!\s)(?:[^()\s]|\s+(?![\s)])|\([^()]*\))+(?=\s*\)\s*=>)/,lookbehind:!0,inside:Prism.languages.javascript},{pattern:/((?:\b|\s|^)(?!(?:as|async|await|break|case|catch|class|const|continue|debugger|default|delete|do|else|enum|export|extends|finally|for|from|function|get|if|implements|import|in|instanceof|interface|let|new|null|of|package|private|protected|public|return|set|static|super|switch|this|throw|try|typeof|undefined|var|void|while|with|yield)(?![$\w\xA0-\uFFFF]))(?:(?!\s)[_$a-zA-Z\xA0-\uFFFF](?:(?!\s)[$\w\xA0-\uFFFF])*\s*)\(\s*|\]\s*\(\s*)(?!\s)(?:[^()\s]|\s+(?![\s)])|\([^()]*\))+(?=\s*\)\s*\{)/,lookbehind:!0,inside:Prism.languages.javascript}],constant:/\b[A-Z](?:[A-Z_]|\dx?)*\b/}),Prism.languages.insertBefore("javascript","string",{hashbang:{pattern:/^#!.*/,greedy:!0,alias:"comment"},"template-string":{pattern:/`(?:\\[\s\S]|\$\{(?:[^{}]|\{(?:[^{}]|\{[^}]*\})*\})+\}|(?!\$\{)[^\\`])*`/,greedy:!0,inside:{"template-punctuation":{pattern:/^`|`$/,alias:"string"},interpolation:{pattern:/((?:^|[^\\])(?:\\{2})*)\$\{(?:[^{}]|\{(?:[^{}]|\{[^}]*\})*\})+\}/,lookbehind:!0,inside:{"interpolation-punctuation":{pattern:/^\$\{|\}$/,alias:"punctuation"},rest:Prism.languages.javascript}},string:/[\s\S]+/}},"string-property":{pattern:/((?:^|[,{])[ \t]*)(["'])(?:\\(?:\r\n|[\s\S])|(?!\2)[^\\\r\n])*\2(?=\s*:)/m,lookbehind:!0,greedy:!0,alias:"property"}}),Prism.languages.insertBefore("javascript","operator",{"literal-property":{pattern:/((?:^|[,{])[ \t]*)(?!\s)[_$a-zA-Z\xA0-\uFFFF](?:(?!\s)[$\w\xA0-\uFFFF])*(?=\s*:)/m,lookbehind:!0,alias:"property"}}),Prism.languages.markup&&(Prism.languages.markup.tag.addInlined("script","javascript"),Prism.languages.markup.tag.addAttribute(/on(?:abort|blur|change|click|composition(?:end|start|update)|dblclick|error|focus(?:in|out)?|key(?:down|up)|load|mouse(?:down|enter|leave|move|out|over|up)|reset|resize|scroll|select|slotchange|submit|unload|wheel)/.source,"javascript")),Prism.languages.js=Prism.languages.javascript,function(){if(void 0!==Prism&&"undefined"!=typeof document){Element.prototype.matches||(Element.prototype.matches=Element.prototype.msMatchesSelector||Element.prototype.webkitMatchesSelector);var e={js:"javascript",py:"python",rb:"ruby",ps1:"powershell",psm1:"powershell",sh:"bash",bat:"batch",h:"c",tex:"latex"},t="data-src-status",n="loading",a="loaded",r="pre[data-src]:not(["+t+'="'+a+'"]):not(['+t+'="'+n+'"])';Prism.hooks.add("before-highlightall",(function(e){e.selector+=", "+r})),Prism.hooks.add("before-sanity-check",(function(s){var i=s.element;if(i.matches(r)){s.code="",i.setAttribute(t,n);var o=i.appendChild(document.createElement("CODE"));o.textContent="Loading…";var l=i.getAttribute("data-src"),u=s.language;if("none"===u){var g=(/\.(\w+)$/.exec(l)||[,"none"])[1];u=e[g]||g}Prism.util.setLanguage(o,u),Prism.util.setLanguage(i,u);var c=Prism.plugins.autoloader;c&&c.loadLanguages(u),function(e,t,n){var a=new XMLHttpRequest;a.open("GET",e,!0),a.onreadystatechange=function(){4==a.readyState&&(a.status<400&&a.responseText?t(a.responseText):a.status>=400?n("✖ Error "+a.status+" while fetching file: "+a.statusText):n("✖ Error: File does not exist or is empty"))},a.send(null)}(l,(function(e){i.setAttribute(t,a);var n=function(e){var t=/^\s*(\d+)\s*(?:(,)\s*(?:(\d+)\s*)?)?$/.exec(e||"");if(t){var n=Number(t[1]),a=t[2],r=t[3];return a?r?[n,Number(r)]:[n,void 0]:[n,n]}}(i.getAttribute("data-range"));if(n){var r=e.split(/\r\n?|\n/g),s=n[0],l=null==n[1]?r.length:n[1];s<0&&(s+=r.length),s=Math.max(0,Math.min(s-1,r.length)),l<0&&(l+=r.length),l=Math.max(0,Math.min(l,r.length)),e=r.slice(s,l).join("\n"),i.hasAttribute("data-start")||i.setAttribute("data-start",String(s+1))}o.textContent=e,Prism.highlightElement(o)}),(function(e){i.setAttribute(t,"failed"),o.textContent=e}))}})),Prism.plugins.fileHighlight={highlight:function(e){for(var t,n=(e||document).querySelectorAll(r),a=0;t=n[a++];)Prism.highlightElement(t)}};var s=!1;Prism.fileHighlight=function(){s||(console.warn("Prism.fileHighlight is deprecated. Use `Prism.plugins.fileHighlight.highlight` instead."),s=!0),Prism.plugins.fileHighlight.highlight.apply(this,arguments)}}}();
+//# sourceMappingURL=/sm/1f55244a569fc0911044b5e4725a97872b6d85b0662a3429a809bb62f713c381.map
+  </script>
+  <script>
+/* Deep Review — Prism initialization and line-number wrapping.
+ * Inlined into each generated HTML file by the beautify-review skill.
+ * Runs synchronously at the end of <body> — no event listeners.
+ *
+ * Prerequisite: a preceding <script> must set Prism.manual = true
+ * before the Prism core <script> loads.
+ */
+
+Prism.highlightAll();
+
+document.querySelectorAll('pre[data-start]').forEach(function(pre) {
+  var startLine = parseInt(pre.getAttribute('data-start'), 10) || 1;
+  var hlAttr = pre.getAttribute('data-line') || '';
+
+  /* Parse data-line into a Set of line numbers to highlight.
+   * Accepts comma-separated values: "75,76,77" or ranges: "75-84". */
+  var hlLines = new Set();
+  hlAttr.split(',').forEach(function(part) {
+    part = part.trim();
+    if (!part) return;
+    var m = part.match(/^(\d+)-(\d+)$/);
+    if (m) {
+      for (var i = parseInt(m[1], 10); i <= parseInt(m[2], 10); i++) hlLines.add(i);
+    } else {
+      hlLines.add(parseInt(part, 10));
+    }
+  });
+
+  var code = pre.querySelector('code');
+  if (!code) return;
+
+  var html = code.innerHTML;
+  var lines = html.split('\n');
+  /* Strip a trailing empty line that Prism sometimes leaves. */
+  if (lines.length > 0 && lines[lines.length - 1].trim() === '') lines.pop();
+
+  var wrapped = lines.map(function(line, idx) {
+    var lineNum = startLine + idx;
+    var cls = 'code-line' + (hlLines.has(lineNum) ? ' line-hl' : '');
+    return '<span class="' + cls + '">' + line + '</span>';
+  });
+
+  /* Join with '' (empty string) — NOT '\n'.
+   * Inside <pre>, newlines are literal whitespace. Since .code-line uses
+   * display: block, joining with '\n' produces double line spacing. */
+  code.innerHTML = wrapped.join('');
+  pre.style.counterReset = 'line ' + (startLine - 1);
+});
+
+/* GitHub reference tooltips — show title and state on hover for #N links.
+ * Links must have class="gh-ref" and data-title set by the generator. */
+document.querySelectorAll('a.gh-ref[data-title]').forEach(function(link) {
+  var tip = null;
+
+  link.addEventListener('mouseenter', function() {
+    if (tip) return;
+    tip = document.createElement('div');
+    tip.className = 'gh-tooltip';
+
+    var state = link.getAttribute('data-state') || '';
+    var type = link.getAttribute('data-type') || 'issue';
+    var label = state.charAt(0).toUpperCase() + state.slice(1).toLowerCase();
+
+    var pill = document.createElement('span');
+    pill.className = 'gh-tooltip-state gh-state-' + state;
+    pill.textContent = label + (type === 'pr' ? ' PR' : '');
+
+    var title = document.createElement('span');
+    title.className = 'gh-tooltip-title';
+    title.textContent = link.getAttribute('data-title');
+
+    tip.appendChild(pill);
+    tip.appendChild(title);
+    document.body.appendChild(tip);
+
+    var rect = link.getBoundingClientRect();
+    var tw = tip.offsetWidth;
+    var th = tip.offsetHeight;
+    var left = rect.left + window.scrollX;
+    var top = rect.top + window.scrollY - th - 8;
+
+    if (left + tw > window.innerWidth - 12) left = window.innerWidth - tw - 12;
+    if (left < 4) left = 4;
+    if (top < window.scrollY + 4) top = rect.bottom + window.scrollY + 8;
+
+    tip.style.left = left + 'px';
+    tip.style.top = top + 'px';
+    tip.style.opacity = '1';
+  });
+
+  link.addEventListener('mouseleave', function() {
+    if (tip) { tip.remove(); tip = null; }
+  });
+});
+
+  </script>
+</body>
+</html>
