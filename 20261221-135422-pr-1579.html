@@ -244,6 +244,12 @@ details.fold .code-file-header { margin-top: 0; border-radius: 0; }
     <p>This PR cherry-picks RD1&#39;s wsl-proxy fix for TCP urgent data, and its new files match RD1&#39;s apart from the license headers. The copy loop holds up. On a Linux 7.0 kernel the <code>pkg/utils</code> tests pass 30 times at each of two CPU settings, and the second commit closes the earlier review&#39;s findings, one only in part. One gap needs a test. Deleting the listener&#39;s <code>KeepUrgentDataInline</code> registration doesn&#39;t fail any test, although without it an urgent byte can be silently dropped.</p>
     </div>
     <hr>
+    <h2 id="changes-since-this-review">Changes Since This Review <a href="#changes-since-this-review" class="pilcrow">&#182;</a></h2>
+
+    <div class="card card-neutral">
+    <p>The branch has changed since the review ran: commit <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/0a94e76b8"><code>0a94e76b8</code></a> adds I1&#39;s test. The code that the other findings cite is unchanged.</p>
+    </div>
+    <hr>
     <h2 id="critical-issues" class="section-critical">Critical Issues <a href="#critical-issues" class="pilcrow">&#182;</a></h2>
 
     <div class="card card-critical">
@@ -337,6 +343,7 @@ index 000000000..f31c49d06
 +	require.Equal(t, 1, inline, &quot;SO_OOBINLINE on the accepted socket&quot;)
 +}</code></pre>
       </details>
+    <p><strong>Outcome:</strong> fixed. The patch&#39;s test is commit <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/0a94e76b8"><code>0a94e76b8</code></a> on <code>port-wsl-proxy-urgent-data</code>, with reworded comments. The dialer at <a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/99c601946845dc19589f7759f43f0db1ac961f96/rdd/src/networking/pkg/utils/pipe.go#L20"><code>pipe.go:20</code></a> stays untested.</p>
     </div>
     <hr>
     <h2 id="suggestions" class="section-suggestion">Suggestions <a href="#suggestions" class="pilcrow">&#182;</a></h2>
@@ -392,6 +399,7 @@ index 000000000..f31c49d06
 	}
 }</code></pre>
     <p>Fix: write <code>err :=</code> on both lines. The port of rancher-desktop#11267, planned on top of this PR, makes that change in its first commit (RD1&#39;s <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/660c3c31c"><code>660c3c31c</code></a>), so this PR can leave it.</p>
+    <p><strong>Outcome:</strong> declined. The race predates this PR and exists only in RD2. The stacked rancher-desktop#11267 port&#39;s first commit (RD1 <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/660c3c31c"><code>660c3c31c</code></a>) fixes it.</p>
     </div>
     <div class="card card-suggestion" data-file="rdd/src/networking/pkg/utils/copy_linux.go">
       <div class="finding-title" id="S2">
@@ -470,6 +478,7 @@ func retryWhileQueued(fd int, f func() (int, error)) (int, error) {
 // copyStream forwards every urgent byte: without the option, an urgent byte
 // that is next to be read is dropped when another urgent byte arrives.</code></pre>
     <p>Fix: let <code>receive</code> report the rejection so that <code>copyTCP</code> switches to <code>readBufferSize</code>, or say in the comment at line 115 that the buffer stays small.</p>
+    <p><strong>Outcome:</strong> declined. The code is RD1&#39;s, unchanged, and the branch has no known trigger.</p>
     </div>
     <div class="card card-suggestion" data-file="rdd/src/networking/pkg/utils/copy_linux.go">
       <div class="finding-title" id="S3">
@@ -507,6 +516,7 @@ func copyTCP(dst, src *net.TCPConn, pipe *splicePipe) error {
 	size := readBufferSize
 	if pipe != nil {</code></pre>
     <p>Fix: try the option before creating the pipe, for example by moving the <code>setOOBInline</code> check from <code>copyTCP</code> into <code>copyStream</code>.</p>
+    <p><strong>Outcome:</strong> declined. The code is RD1&#39;s, unchanged. Only MPTCP connections hit it, and the stock WSL kernel has no MPTCP.</p>
     </div>
     <div class="card card-suggestion" data-file="rdd/src/networking/pkg/utils/copy_linux.go">
       <div class="finding-title" id="S4">
@@ -539,6 +549,7 @@ func copyTCP(dst, src *net.TCPConn, pipe *splicePipe) error {
  ...
 -	return retryEINTR(f)
 +	return n, err</code></pre>
+    <p><strong>Outcome:</strong> declined. The code is RD1&#39;s, unchanged. The extra system call doesn&#39;t affect correctness.</p>
     </div>
     <div class="card card-suggestion" data-file="rdd/src/networking/pkg/utils/copy_linux.go">
       <div class="finding-title" id="S5">
@@ -560,6 +571,7 @@ func copyTCP(dst, src *net.TCPConn, pipe *splicePipe) error {
 // without it.</code></pre>
     <p>TCP has one urgent mark. With the option set, a second urgent byte moves the mark, and the first one stays in the stream as ordinary data. And <code>TestCopyStreamKeepsUrgentDataQueuedBeforeStart</code> expects exactly that (<code>&quot;X-z&quot;</code> ordinary, <code>Y</code> urgent). A reader can take &quot;forwards every urgent byte&quot; to mean that every byte arrives urgent. RD1 has the same wording.</p>
     <p>Fix: say that the option keeps the earlier urgent byte in the stream, as ordinary data, instead of letting the kernel drop it.</p>
+    <p><strong>Outcome:</strong> declined. The wording is RD1&#39;s, unchanged, and the test beside it shows the actual behavior.</p>
     </div>
     <hr>
     <h2 id="design-observations" class="section-design">Design Observations <a href="#design-observations" class="pilcrow">&#182;</a></h2>
@@ -567,8 +579,8 @@ func copyTCP(dst, src *net.TCPConn, pipe *splicePipe) error {
     <div class="card card-design">
     <h3 id="concerns">Concerns <a href="#concerns" class="pilcrow">&#182;</a></h3>
     <ul>
-      <li>(in-scope) On a kernel with MPTCP, the listener <code>Control</code> has no effect. Go&#39;s listeners default to MPTCP, and an MPTCP listener rejects <code>SO_OOBINLINE</code>, so the socket it accepts from a plain TCP client starts with the option off (measured on kernel 7.0: <code>SO_OOBINLINE=0</code>, and <code>1</code> with <code>SetMultipathTCP(false)</code>). The comment at <a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/99c601946845dc19589f7759f43f0db1ac961f96/rdd/src/networking/pkg/utils/copy_linux.go#L189-L191"><code>copy_linux.go:189-191</code></a> states this, and adds that the stock WSL kernel has no MPTCP. RD1 merged without deciding whether to disable MPTCP on these listeners, and nobody has decided it for RD2 either. <span class="pill pill-claude">Claude Opus 5.5</span> <span class="pill pill-gemini">Gemini 3.1 Pro</span></li>
-      <li>(future) The table at <a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/99c601946845dc19589f7759f43f0db1ac961f96/rdd/docs/design/networking.md#L179"><code>rdd/docs/design/networking.md:179</code></a> gives <code>wsl-proxy</code>&#39;s systemd unit as &quot;(future)&quot;, and its Future Work section (line 188) plans to run it, but the overlay already installs and enables <code>wsl-proxy.service</code> (<code>rdd/overlay/manifest.yaml:104-105,183-184,311-313</code>). This predates the PR. <span class="pill pill-codex">Codex GPT 6.3 Astra</span></li>
+      <li>(in-scope) On a kernel with MPTCP, the listener <code>Control</code> has no effect. Go&#39;s listeners default to MPTCP, and an MPTCP listener rejects <code>SO_OOBINLINE</code>, so the socket it accepts from a plain TCP client starts with the option off (measured on kernel 7.0: <code>SO_OOBINLINE=0</code>, and <code>1</code> with <code>SetMultipathTCP(false)</code>). The comment at <a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/99c601946845dc19589f7759f43f0db1ac961f96/rdd/src/networking/pkg/utils/copy_linux.go#L189-L191"><code>copy_linux.go:189-191</code></a> states this, and adds that the stock WSL kernel has no MPTCP. RD1 merged without deciding whether to disable MPTCP on these listeners, and nobody has decided it for RD2 either. <span class="pill pill-claude">Claude Opus 5.5</span> <span class="pill pill-gemini">Gemini 3.1 Pro</span> <strong>Outcome:</strong> declined. The comment at <a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/99c601946845dc19589f7759f43f0db1ac961f96/rdd/src/networking/pkg/utils/copy_linux.go#L189-L191"><code>copy_linux.go:189-191</code></a> already documents it, the stock WSL kernel has no MPTCP, and RD1 left MPTCP on.</li>
+      <li>(future) The table at <a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/99c601946845dc19589f7759f43f0db1ac961f96/rdd/docs/design/networking.md#L179"><code>rdd/docs/design/networking.md:179</code></a> gives <code>wsl-proxy</code>&#39;s systemd unit as &quot;(future)&quot;, and its Future Work section (line 188) plans to run it, but the overlay already installs and enables <code>wsl-proxy.service</code> (<code>rdd/overlay/manifest.yaml:104-105,183-184,311-313</code>). This predates the PR. <span class="pill pill-codex">Codex GPT 6.3 Astra</span> <strong>Outcome:</strong> declined. The drift predates the PR, and pending-work tracks it.</li>
     </ul>
     <h3 id="strengths">Strengths <a href="#strengths" class="pilcrow">&#182;</a></h3>
     <ul>
