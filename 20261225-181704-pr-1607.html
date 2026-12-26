@@ -244,6 +244,12 @@ details.fold .code-file-header { margin-top: 0; border-radius: 0; }
     <p>The PR moves rdd to kine 0.17.10, limits Dependabot to kine patch releases, and lets the Kubernetes sync script pick the kine minor. The kine bump is sound. But the sync workflow will fail when we bump Kubernetes to 1.38, because kine 0.18.0 needs Go 1.27.4 and the workflow runs Go 1.27.3 with toolchain switching turned off. Setting <code>GOTOOLCHAIN: auto</code> on two workflow steps fixes that. The two suggestions are optional.</p>
     </div>
     <hr>
+    <h2 id="changes-since-this-review">Changes Since This Review <a href="#changes-since-this-review" class="pilcrow">&#182;</a></h2>
+
+    <div class="card card-neutral">
+    <p>The branch has changed since the review ran. The code cited in I1, S1 and S2 now reads differently, because commit <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/d51224691"><code>d51224691</code></a> replaced <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/1033779e6"><code>1033779e6</code></a> and includes the fixes.</p>
+    </div>
+    <hr>
     <h2 id="critical-issues" class="section-critical">Critical Issues <a href="#critical-issues" class="pilcrow">&#182;</a></h2>
 
     <div class="card card-critical">
@@ -342,6 +348,7 @@ index b8aca2b3d..bbe8fd262 100644
        id: changed
        run: |</code></pre>
       </details>
+    <p><strong>Outcome:</strong> fixed in commit <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/d51224691"><code>d51224691</code></a> with the proposed patch and a reworded comment.</p>
     </div>
     <hr>
     <h2 id="suggestions" class="section-suggestion">Suggestions <a href="#suggestions" class="pilcrow">&#182;</a></h2>
@@ -372,6 +379,7 @@ index b8aca2b3d..bbe8fd262 100644
 +    # to a new minor together with Kubernetes. The script keeps a kine that is
 +    # already built for our Kubernetes minor, so if a newer kine minor is built
 +    # for the same one, bump kine by hand. The version range skips</code></pre>
+    <p><strong>Outcome:</strong> fixed in commit <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/d51224691"><code>d51224691</code></a>, with the sentence reworded.</p>
     </div>
     <div class="card card-suggestion" data-file="rdd/scripts/go-module-k8s-bump/main.go">
       <div class="finding-title" id="S2">
@@ -397,6 +405,7 @@ func findKineVersion(ctx context.Context, current, k8sVersion string) (string, e
 		if err != nil {</code></pre>
     <p>The script asks the module proxy for kine&#39;s release list even when the current kine matches, which is the case on almost every PR that runs it. With all modules cached and <code>GOPROXY=off</code>, the base script exits 0 on the unchanged tree and the new one exits 1. The loop also reads the current kine&#39;s <code>go.mod</code> a second time when neither the current kine nor a newer release matches.</p>
     <p>Fix: test <code>current</code> first and return it on a match. Only then list the releases, and skip <code>current</code> in the loop. With that change the script exits 0 with <code>GOPROXY=off</code>, and it still moves kine 0.16.10 to 0.17.10.</p>
+    <p><strong>Outcome:</strong> fixed in commit <a href="https://github.com/rancher-sandbox/rancher-desktop-2/commit/d51224691"><code>d51224691</code></a>. The script now exits 0 with <code>GOPROXY=off</code> when the current kine matches.</p>
     </div>
     <hr>
     <h2 id="design-observations" class="section-design">Design Observations <a href="#design-observations" class="pilcrow">&#182;</a></h2>
@@ -404,8 +413,8 @@ func findKineVersion(ctx context.Context, current, k8sVersion string) (string, e
     <div class="card card-design">
     <h3 id="concerns">Concerns <a href="#concerns" class="pilcrow">&#182;</a></h3>
     <ul>
-      <li><strong>A late kine move goes into an unrelated PR</strong> (future) <span class="pill pill-claude">Claude Opus 5.6</span>. When no matching kine exists, the only notice is a line in the log of a job that passes. After a matching release appears, the next same-repository PR that changes <code>rdd/go.mod</code> gets the move, in a commit titled &quot;Update Kubernetes go modules&quot; (<a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/1033779e60036b8213216e31e2f3435e0802919b/.github/workflows/go-mod-k8s-sync.yaml#L96"><code>.github/workflows/go-mod-k8s-sync.yaml:96</code></a>). The script takes the newest release at once, so Dependabot&#39;s 7-day cooldown doesn&#39;t apply. Writing the script&#39;s kine messages to the step summary would make both events visible.</li>
-      <li><strong>Moving kine back doesn&#39;t restore the other modules</strong> (future) <span class="pill pill-codex">Codex GPT 6.3 Astra</span>. If someone bumps kine to 0.18.0 on Kubernetes 1.37, the script returns it to 0.17.10 but leaves the newer <code>k8s.io/kube-openapi</code>, and the build still fails. The base also ends in a failed build, so this isn&#39;t a regression. Reverting <code>go.mod</code> and <code>go.sum</code> by hand fixes it.</li>
+      <li><strong>A late kine move goes into an unrelated PR</strong> (future) <span class="pill pill-claude">Claude Opus 5.6</span>. When no matching kine exists, the only notice is a line in the log of a job that passes. After a matching release appears, the next same-repository PR that changes <code>rdd/go.mod</code> gets the move, in a commit titled &quot;Update Kubernetes go modules&quot; (<a href="https://github.com/rancher-sandbox/rancher-desktop-2/blob/1033779e60036b8213216e31e2f3435e0802919b/.github/workflows/go-mod-k8s-sync.yaml#L96"><code>.github/workflows/go-mod-k8s-sync.yaml:96</code></a>). The script takes the newest release at once, so Dependabot&#39;s 7-day cooldown doesn&#39;t apply. Writing the script&#39;s kine messages to the step summary would make both events visible. <strong>Outcome:</strong> declined. A late kine move shows up in the PR&#39;s own <code>go.mod</code> diff, where a reviewer sees it.</li>
+      <li><strong>Moving kine back doesn&#39;t restore the other modules</strong> (future) <span class="pill pill-codex">Codex GPT 6.3 Astra</span>. If someone bumps kine to 0.18.0 on Kubernetes 1.37, the script returns it to 0.17.10 but leaves the newer <code>k8s.io/kube-openapi</code>, and the build still fails. The base also ends in a failed build, so this isn&#39;t a regression. Reverting <code>go.mod</code> and <code>go.sum</code> by hand fixes it. <strong>Outcome:</strong> declined. The base has the same problem, and reverting both files undoes the wrong bump.</li>
     </ul>
     <h3 id="strengths">Strengths <a href="#strengths" class="pilcrow">&#182;</a></h3>
     <ul>
@@ -422,7 +431,7 @@ func findKineVersion(ctx context.Context, current, k8sVersion string) (string, e
       <li>All CI checks that ran on the head commit passed, including the 18 BATS legs, which run rdd with kine 0.17.10. The <code>update-go-mod</code> job runs only the branch that keeps the current kine, as the PR body says, so it can&#39;t show I1.</li>
       <li>On the head commit, <code>go build ./...</code> and <code>go test ./pkg/service/...</code> passed. With Go 1.27.5, the script reproduced all three results in the PR body&#39;s table.</li>
       <li>kine&#39;s own tests for the revision fix passed with <code>-race</code> against rdd&#39;s module graph.</li>
-      <li><code>findKineVersion</code> doesn&#39;t have a unit test. With <code>slices.Reverse</code> removed, the script still passes on the unchanged tree, so CI wouldn&#39;t notice. A test is optional, because the script runs only for maintainers, who review its choice of kine version.</li>
+      <li><code>findKineVersion</code> doesn&#39;t have a unit test. With <code>slices.Reverse</code> removed, the script still passes on the unchanged tree, so CI wouldn&#39;t notice. A test is optional, because the script runs only for maintainers, who review its choice of kine version. <strong>Outcome:</strong> declined, for that reason.</li>
     </ul>
     </div>
     <hr>
